@@ -16,7 +16,6 @@
   const STAR_COUNT = 320;
   const COMETS = [];
 
-  // Star definition: depth layer (0 = distant, 1 = mid, 2 = near), spectral color, coordinates, pulse phase
   const PALETTE = [
     '#ffffff', // Crisp white
     '#f7e8b6', // Warm celestial gold
@@ -62,11 +61,11 @@
   }
 
   // Smooth meteor/comet engine
-  function spawnComet(forcedSpeed) {
-    const startX = Math.random() * (width * 0.8);
-    const startY = Math.random() * (height * 0.3);
+  function spawnComet(forcedSpeed, originX, originY) {
+    const startX = originX !== undefined ? originX : Math.random() * (width * 0.8);
+    const startY = originY !== undefined ? originY : Math.random() * (height * 0.35);
     const angle = 0.58 + (Math.random() - 0.5) * 0.25; // ~33 degrees
-    const speed = forcedSpeed || (420 + Math.random() * 260); // px per second
+    const speed = forcedSpeed || (440 + Math.random() * 240); // px per second
     const length = 90 + Math.random() * 110;
 
     COMETS.push({
@@ -76,58 +75,68 @@
       vy: Math.sin(angle) * speed,
       length: length,
       alpha: 1,
-      decay: 0.85 + Math.random() * 0.45, // fades out per second
-      color: Math.random() < 0.4 ? '#f1c66b' : '#a9c9ed',
+      decay: 0.85 + Math.random() * 0.45,
+      color: Math.random() < 0.45 ? '#f1c66b' : '#a9c9ed',
     });
   }
 
-  let lastManualShower = 0;
-  const manualCooldown = 4000;
+  // Periodic meteor shower: exactly every 1 minute (60,000 ms)
+  const SHOWER_INTERVAL = 60000;
+  let nextShowerTime = performance.now() + SHOWER_INTERVAL;
 
   window.createMeteorShower = function (count) {
-    const now = performance.now();
-    if (now - lastManualShower < manualCooldown) return false;
-    lastManualShower = now;
-    const total = Math.min(count || 6, 12);
+    const total = Math.min(count || 7, 14);
     for (let i = 0; i < total; i++) {
-      setTimeout(() => spawnComet(540 + Math.random() * 200), i * 320 + Math.random() * 400);
+      setTimeout(() => spawnComet(560 + Math.random() * 220), i * 280 + Math.random() * 320);
     }
     return true;
   };
 
-  // A quiet click summons a small, rate-limited shower. Interactive controls remain untouched.
-  document.addEventListener('click', (event) => {
-    if (event.target.closest('a, button, input, textarea, select, audio')) return;
-    window.createMeteorShower(5);
-  }, { passive: true });
+  // Click interaction: spawns exactly 1 meteor/comet originating near click point with a 1.5s cooldown
+  let lastClickTime = 0;
+  const CLICK_COOLDOWN = 1500;
 
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && event.target === document.body) window.createMeteorShower(5);
-  });
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('a, button, input, textarea, select, audio, .chrono-interactive')) return;
+    const now = performance.now();
+    if (now - lastClickTime < CLICK_COOLDOWN) return;
+    lastClickTime = now;
+    
+    // Spawn 1 meteor near the click location with slight upward-left trajectory origin
+    const originX = Math.max(0, event.clientX - (80 + Math.random() * 60));
+    const originY = Math.max(0, event.clientY - (60 + Math.random() * 40));
+    spawnComet(520 + Math.random() * 180, originX, originY);
+  }, { passive: true });
 
   // Render loop
   let lastTime = performance.now();
-  let nextCometTime = performance.now() + 4000 + Math.random() * 6000;
+  let nextAmbientComet = performance.now() + 6000 + Math.random() * 7000;
 
   function render(time) {
     requestAnimationFrame(render);
     const dt = Math.min((time - lastTime) / 1000, 0.1);
     lastTime = time;
 
-    // Auto comet spawner
-    if (time > nextCometTime) {
-      spawnComet();
-      nextCometTime = time + 9000 + Math.random() * 14000;
+    // Trigger scheduled meteor shower every 1 minute
+    if (time >= nextShowerTime) {
+      window.createMeteorShower(8);
+      nextShowerTime = time + SHOWER_INTERVAL;
     }
 
-    // Dynamic scroll offset without jerking or clipping
+    // Occasional subtle ambient comet between showers
+    if (time > nextAmbientComet) {
+      spawnComet();
+      nextAmbientComet = time + 14000 + Math.random() * 16000;
+    }
+
+    // Dynamic scroll offset
     const scrollY = window.scrollY || 0;
 
-    // Draw deep stars
+    // Clear sky
     ctx.clearRect(0, 0, width, height);
 
-    // Subtle celestial gradient haze at center-top
-    const haze = ctx.createRadialGradient(width * 0.5, height * 0.15, 40, width * 0.5, height * 0.35, width * 0.7);
+    // Subtle celestial gradient haze
+    const haze = ctx.createRadialGradient(width * 0.5, height * 0.18, 50, width * 0.5, height * 0.35, width * 0.7);
     haze.addColorStop(0, 'rgba(38, 56, 94, 0.28)');
     haze.addColorStop(0.5, 'rgba(18, 25, 49, 0.14)');
     haze.addColorStop(1, 'rgba(7, 10, 23, 0)');
@@ -136,9 +145,7 @@
 
     for (let i = 0; i < STARS.length; i++) {
       const s = STARS[i];
-      // Parallax factor depends strictly on depth layer
       const factor = s.layer === 0 ? 0.03 : s.layer === 1 ? 0.08 : 0.16;
-      // Wrap coordinates gracefully so stars never vanish on deep scroll
       const currentY = (s.y - scrollY * factor) % height;
       const drawY = currentY < 0 ? currentY + height : currentY;
 
@@ -150,7 +157,6 @@
       ctx.arc(s.x, drawY, s.baseRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Halo for the largest primary stars
       if (s.layer === 2 && alpha > 0.7) {
         ctx.fillStyle = s.color;
         ctx.globalAlpha = (alpha - 0.7) * 0.35;
@@ -169,7 +175,7 @@
       c.y += c.vy * dt;
       c.alpha -= c.decay * dt;
 
-      if (c.alpha <= 0 || c.x > width + 100 || c.y > height + 100) {
+      if (c.alpha <= 0 || c.x > width + 120 || c.y > height + 120) {
         COMETS.splice(i, 1);
         continue;
       }
@@ -189,10 +195,10 @@
       cometCtx.lineTo(tailX, tailY);
       cometCtx.stroke();
 
-      // Head
+      // Core head
       cometCtx.fillStyle = `rgba(255, 255, 255, ${c.alpha})`;
       cometCtx.beginPath();
-      cometCtx.arc(c.x, c.y, 1.4, 0, Math.PI * 2);
+      cometCtx.arc(c.x, c.y, 1.5, 0, Math.PI * 2);
       cometCtx.fill();
     }
   }

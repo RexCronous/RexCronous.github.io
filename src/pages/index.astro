@@ -1,4 +1,7 @@
 ---
+import CelestialChronometer from '../components/CelestialChronometer.astro';
+import AstrolabePlate from '../components/AstrolabePlate.astro';
+
 const plates = [
   {
     numeral: "I",
@@ -103,21 +106,8 @@ const plates = [
         <h1 id="hero-title" class="reveal">CRONOUS</h1>
         <p class="atlas-subtitle reveal"><em>Observations on software, automation &amp; digital horizons.</em></p>
 
-        <div class="armillary reveal" aria-label="Chronometer instrument">
-          <div class="armillary-ring ring-a" aria-hidden="true"></div>
-          <div class="armillary-ring ring-b" aria-hidden="true"></div>
-          <div class="armillary-ring ring-c" aria-hidden="true"></div>
-          <div class="clock" id="clock">
-            <div class="outer-clock-face"><img src="/assets/img/clockNumber.svg" alt="" /></div>
-            <div class="inner-clock-face">
-              <div class="chrono-hand chrono-hour" id="chronoHour"></div>
-              <div class="chrono-hand chrono-min" id="chronoMin"></div>
-              <div class="chrono-hand chrono-sec" id="chronoSec"></div>
-              <div class="chrono-pivot"></div>
-            </div>
-          </div>
-        </div>
-        <p class="dome-caption reveal" id="clockSectorLabel">DIAL I · LOCAL APPARENT TIME · SECTOR 07</p>
+        <CelestialChronometer />
+        <p class="dome-caption reveal" id="clockSectorLabel">DIAL 0 · LOCAL APPARENT TIME · SECTOR DOME</p>
 
         <div class="hero-directives reveal">
           <div class="directive"><b>A.</b> Every dependency has mass — every abstraction must justify its fuel.</div>
@@ -136,29 +126,19 @@ const plates = [
         </div>
 
         <div class="plate-stack">
-          {plates.map((p, i) => (
-            <article class="plate reveal" style={`--delay: ${i * 140}ms`}>
-              <div class="plate-rule" aria-hidden="true"><span>❖</span></div>
-              <div class="plate-top">
-                <span class="plate-numeral">PLATE {p.numeral}</span>
-                <span class="plate-catalog">{p.catalog}</span>
-              </div>
-              <div class="plate-body">
-                <div class="plate-main">
-                  <p class="plate-sub">{p.subtitle}</p>
-                  <h3>{p.title}</h3>
-                  <p class="plate-desc">{p.description}</p>
-                  <ul class="plate-mechanism">
-                    {p.details.map(d => <li>{d}</li>)}
-                  </ul>
-                </div>
-                <div class="plate-side">
-                  <div class="lens" aria-hidden="true"><span>{p.numeral}</span></div>
-                  <div class="tag-list">{p.tags.map(t => <span>{t}</span>)}</div>
-                  <a href={p.href} target="_blank" rel="noreferrer">{p.action} <b>↗</b></a>
-                </div>
-              </div>
-            </article>
+          {plates.map((plate, index) => (
+            <AstrolabePlate
+              numeral={plate.numeral}
+              title={plate.title}
+              subtitle={plate.subtitle}
+              catalog={plate.catalog}
+              description={plate.description}
+              details={plate.details}
+              tags={plate.tags}
+              href={plate.href}
+              action={plate.action}
+              index={index}
+            />
           ))}
         </div>
       </section>

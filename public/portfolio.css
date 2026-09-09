@@ -68,7 +68,7 @@ body::before {
 
 .observatory-hero {
   min-height: 100svh;
-  padding: 8rem 2rem 4rem;
+  padding: 6.5rem 2rem 3rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -77,35 +77,16 @@ body::before {
   text-align: center;
   box-sizing: border-box;
 }
-.epoch-kicker { color: var(--brass); font-family: 'Lilliput Steps', sans-serif; font-size: 0.76rem; letter-spacing: 0.2rem; text-transform: uppercase; }
-.observatory-hero h1 { color: var(--paper); font-family: 'Cherotta', serif; font-size: clamp(4rem, 12vw, 10rem); font-weight: 400; line-height: 0.8; letter-spacing: 0.08rem; margin: 1rem 0 0.8rem; text-shadow: 0 0 30px rgba(214, 154, 58, 0.2); }
-.atlas-subtitle { color: var(--paper-dim); font-family: 'Cherotta', serif; font-size: clamp(1.15rem, 2vw, 1.6rem); margin: 0; }
+.epoch-kicker { color: var(--brass-light); font-family: 'Lilliput Steps', sans-serif; font-size: 0.8rem; letter-spacing: 0.22rem; text-transform: uppercase; margin-bottom: 0.2rem; }
+.observatory-hero h1 { color: #fff9d6; font-family: 'Cherotta', serif; font-size: clamp(4.2rem, 11vw, 8.5rem); font-weight: 400; line-height: 0.85; letter-spacing: 0.08rem; margin: 0.4rem 0 0.6rem; text-shadow: 0 0 35px rgba(241, 198, 107, 0.35); }
+.atlas-subtitle { color: #f4e9c9; font-family: 'Cherotta', serif; font-size: clamp(1.2rem, 2.2vw, 1.75rem); margin: 0; text-shadow: 0 0 16px rgba(0, 0, 0, 0.8); }
 
-.armillary { width: min(56vw, 390px); aspect-ratio: 1; margin: 2.5rem 0 1rem; position: relative; display: grid; place-items: center; }
-.armillary .clock { position: relative !important; inset: auto !important; transform: none !important; opacity: 1 !important; width: 72% !important; z-index: 2; pointer-events: auto; }
-.armillary .outer-clock-face { position: relative; width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; }
-.armillary .outer-clock-face img { width: 100%; height: 100%; filter: drop-shadow(0 0 16px rgba(214, 154, 58, 0.28)); }
-.armillary .inner-clock-face { position: absolute; inset: 0; display: grid; place-items: center; }
-
-/* Refined Horological Hands */
-.chrono-hand { position: absolute; left: 50%; bottom: 50%; transform-origin: 50% 100%; transform: translateX(-50%) rotate(0deg); pointer-events: none; border-radius: 2px 2px 0 0; }
-.chrono-hour { width: 3px; height: 26%; background: linear-gradient(to top, var(--brass), var(--brass-light)); box-shadow: 0 0 8px rgba(241, 198, 107, 0.5); }
-.chrono-min { width: 2px; height: 38%; background: var(--brass-light); box-shadow: 0 0 10px rgba(241, 198, 107, 0.6); }
-.chrono-sec { width: 1px; height: 42%; background: var(--star); box-shadow: 0 0 12px var(--star); }
-.chrono-pivot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--brass-light); border: 2px solid var(--night); box-shadow: 0 0 10px var(--brass); z-index: 5; }
-.armillary-ring { position: absolute; inset: 0; border: 1.5px solid rgba(214, 154, 58, 0.55); border-radius: 50%; pointer-events: none; }
-.ring-a { transform: rotate(27deg) scaleX(0.56); border-color: rgba(241, 198, 107, 0.85); border-width: 1.5px; }
-.ring-b { transform: rotate(-39deg) scaleY(0.48); border-style: dashed; border-color: rgba(214, 154, 58, 0.6); }
-.ring-c { inset: 9%; border-color: rgba(169, 201, 237, 0.45); transform: rotate(18deg) scaleX(0.76); }
-.armillary::before, .armillary::after { content: ''; position: absolute; background: var(--brass); z-index: 3; }
-.armillary::before { width: 5px; height: 5px; border-radius: 50%; box-shadow: 0 0 14px var(--brass); }
-.armillary::after { width: 70%; height: 1px; background: var(--brass-line); }
-.dome-caption { color: var(--star); font-family: 'Lilliput Steps', sans-serif; font-size: 0.72rem; letter-spacing: 0.18rem; }
-.hero-directives { width: min(100%, 720px); display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2rem; text-align: left; border-top: 1px solid var(--brass-line); padding-top: 1rem; }
-.directive { color: var(--paper-dim); font-size: 0.82rem; line-height: 1.6; }
-.directive b { color: var(--brass); font-family: 'Cherotta', serif; font-size: 1.2rem; margin-right: 0.4rem; }
-.descend { color: var(--brass-light); font-family: 'Lilliput Steps', sans-serif; font-size: 0.74rem; letter-spacing: 0.18rem; text-transform: uppercase; text-decoration: none; margin-top: 2.5rem; }
-.descend b { display: block; font-size: 1.5rem; margin-top: 0.4rem; font-family: sans-serif; font-weight: 400; }
+.dome-caption { color: var(--star); font-family: 'Lilliput Steps', sans-serif; font-size: 0.76rem; letter-spacing: 0.18rem; margin-top: 0.4rem; }
+.hero-directives { width: min(100%, 780px); display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 1.5rem; text-align: left; border-top: 1px solid var(--brass-line); padding-top: 1.2rem; }
+.directive { color: #f4e9c9; font-size: 0.9rem; line-height: 1.6; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); }
+.directive b { color: var(--brass-light); font-family: 'Cherotta', serif; font-size: 1.3rem; margin-right: 0.4rem; }
+.descend { color: var(--brass-light); font-family: 'Lilliput Steps', sans-serif; font-size: 0.78rem; letter-spacing: 0.2rem; text-transform: uppercase; text-decoration: none; margin-top: 1.8rem; }
+.descend b { display: block; font-size: 1.4rem; margin-top: 0.2rem; font-family: sans-serif; font-weight: 400; }
 
 .epoch { width: min(100% - 8rem, 1100px); min-height: 100svh; margin: 0 auto; padding: 9rem 0 6rem; box-sizing: border-box; position: relative; }
 .epoch-head { max-width: 680px; margin-bottom: 3.5rem; }
@@ -153,7 +134,7 @@ body::before {
 .log-row a:hover { color: var(--brass-light); }
 .log-note { color: var(--paper-dim); font-size: 0.95rem; line-height: 1.8; margin-top: 2rem; max-width: 570px; }
 
-.epoch-rail { position: fixed; left: 2rem; top: 50%; transform: translateY(-50%); z-index: 85; display: flex; gap: 0.8rem; pointer-events: none; }
+.epoch-rail { display: none; }
 .rail-line { width: 1px; height: 150px; background: rgba(214,154,58,0.2); position: relative; }
 .rail-fill { width: 100%; height: 0; background: var(--brass); box-shadow: 0 0 8px var(--brass); }
 .epoch-rail ol { padding: 0; margin: 0; list-style: none; display: flex; flex-direction: column; justify-content: space-between; }

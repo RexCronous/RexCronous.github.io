@@ -1,7 +1,7 @@
 // Chronometer Observatory runtime: scroll-reactive armillary rings, epoch tracking, clean preloader
 (function () {
   const sky = document.querySelector('.starrySky');
-  const clock = document.querySelector('.armillary .clock');
+  const chronoVessel = document.getElementById('chronoVessel');
   const ringA = document.querySelector('.ring-a');
   const ringB = document.querySelector('.ring-b');
   const ringC = document.querySelector('.ring-c');
@@ -37,11 +37,6 @@
       entries.forEach((e) => {
         if (e.isIntersecting) {
           e.target.classList.add('active');
-          const rec = e.target.closest('#records');
-          if (rec && !firedPlates.has('rec')) {
-            firedPlates.add('rec');
-            try { if (typeof window.createMeteorShower === 'function') window.createMeteorShower(7); } catch (_) {}
-          }
           io.unobserve(e.target);
         }
       });
@@ -88,11 +83,11 @@
 
       if (railFill) railFill.style.height = `${p * 100}%`;
 
-      // Armillary rings rotate with precision
-      if (ringA) ringA.style.transform = `rotate(${27 + p * 120}deg) scaleX(0.56)`;
-      if (ringB) ringB.style.transform = `rotate(${-39 - p * 90}deg) scaleY(0.48)`;
-      if (ringC) ringC.style.transform = `rotate(${18 + p * 60}deg) scaleX(0.76)`;
-      if (clock) clock.style.transform = `rotate(${p * 24}deg)`;
+      // Armillary rings rotate with precision; the vessel stays fixed so the dial stays centered
+      if (ringA) ringA.style.transform = `rotate(${27 + p * 120}deg) scaleX(0.62)`;
+      if (ringB) ringB.style.transform = `rotate(${-39 - p * 90}deg) scaleY(0.55)`;
+      if (ringC) ringC.style.transform = `rotate(${18 + p * 60}deg) scaleX(0.82)`;
+      if (chronoVessel) chronoVessel.style.transform = `rotate(${p * 8}deg)`;
 
       ticking = false;
     });
