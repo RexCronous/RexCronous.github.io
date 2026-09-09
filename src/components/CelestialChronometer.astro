@@ -18,31 +18,14 @@ const numerals = [
 ---
 
 <div class="chrono-instrument-container" aria-label="Analog Celestial Chronometer">
-  <!-- 3D Armillary Gimbal Stage -->
-  <div class="armillary-3d-stage">
-    <!-- Orbital Ring 1: Brass Equator (tilted, spins around Y axis in 3D) -->
-    <div class="ring-pivot pivot-primary">
-      <div class="orbit-3d-ring ring-3d-brass">
-        <span class="ring-bead bead-brass"></span>
-      </div>
-    </div>
+  <!-- Back arcs: these sit behind the clock bezel -->
+  <div class="rings-underlay" aria-hidden="true">
+    <div class="armillary-ring ring-a"></div>
+    <div class="armillary-ring ring-b"></div>
+  </div>
 
-    <!-- Orbital Ring 2: Cyan Coordinate Ring (counter-tilted, spins around X/Y) -->
-    <div class="ring-pivot pivot-secondary">
-      <div class="orbit-3d-ring ring-3d-cyan">
-        <span class="ring-bead bead-cyan"></span>
-      </div>
-    </div>
-
-    <!-- Orbital Ring 3: Meridian Ellipse (slow harmonic precession) -->
-    <div class="ring-pivot pivot-tertiary">
-      <div class="orbit-3d-ring ring-3d-meridian">
-        <span class="ring-bead bead-meridian"></span>
-      </div>
-    </div>
-
-    <!-- Central Chronometer Vessel (Centered at z=0 in 3D space) -->
-    <div class="chrono-vessel" id="chronoVessel">
+  <!-- Central Chronometer Vessel -->
+  <div class="chrono-vessel" id="chronoVessel">
       <!-- Outer Astronomical Bezel -->
       <div class="chrono-bezel">
         <!-- 60-Second Celestial Tick Marks -->
@@ -82,6 +65,13 @@ const numerals = [
       </div>
     </div>
   </div>
+
+  <!-- Front arcs: these pass over the clock face -->
+  <div class="rings-overlay" aria-hidden="true">
+    <div class="armillary-ring ring-a-front"></div>
+    <div class="armillary-ring ring-b-front"></div>
+    <div class="armillary-ring ring-c"></div>
+  </div>
 </div>
 
 <style>
@@ -93,132 +83,68 @@ const numerals = [
     display: grid;
     place-items: center;
     user-select: none;
-    perspective: 1200px;
   }
 
-  /* 3D Scene Root: preserves 3D depth for child rings & clock */
-  .armillary-3d-stage {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    display: grid;
-    place-items: center;
-    transform-style: preserve-3d;
-  }
-
-  /* Orbital Ring Pivots: Positioned in true 3D space with preserve-3d */
-  .ring-pivot {
+  /* Dual-plane layering: underlay sits below dial, overlay sits above dial */
+  .rings-underlay {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-items: center;
-    transform-style: preserve-3d;
+    z-index: 1;
     pointer-events: none;
   }
 
-  /* Ring 1: Primary Celestial Brass Ring (rotates 360deg in 3D around tilted axis) */
-  .pivot-primary {
-    transform: rotateX(68deg) rotateZ(-24deg);
-    transform-style: preserve-3d;
-  }
-  .ring-3d-brass {
-    width: 112%;
-    height: 112%;
-    border: 2.5px solid rgba(241, 198, 107, 0.92);
-    border-radius: 50%;
-    box-shadow: 0 0 16px rgba(214, 154, 58, 0.45), inset 0 0 10px rgba(241, 198, 107, 0.2);
-    animation: spinRing3D 24s linear infinite;
-  }
-
-  /* Ring 2: Secondary Starlight Cyan Ring (reverse tilt and rotation) */
-  .pivot-secondary {
-    transform: rotateY(64deg) rotateZ(32deg);
-    transform-style: preserve-3d;
-  }
-  .ring-3d-cyan {
-    width: 118%;
-    height: 118%;
-    border: 2px dashed rgba(169, 201, 237, 0.85);
-    border-radius: 50%;
-    box-shadow: 0 0 14px rgba(169, 201, 237, 0.35);
-    animation: spinRing3DReverse 32s linear infinite;
-  }
-
-  /* Orbital Ring 3: Tertiary Outer Meridian Ring */
-  .pivot-tertiary {
-    transform: rotateX(42deg) rotateY(28deg);
-    transform-style: preserve-3d;
-  }
-  .ring-3d-meridian {
-    width: 126%;
-    height: 126%;
-    border: 1.5px solid rgba(214, 154, 58, 0.5);
-    border-radius: 50%;
-    animation: precessMeridian 18s ease-in-out infinite alternate;
-  }
-
-  /* Orbit Marker Beads: visible proof of rotation & front/back occlusion */
-  .orbit-3d-ring {
-    position: relative;
-  }
-  .ring-bead {
+  .rings-overlay {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 10px;
-    height: 10px;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .armillary-ring {
+    position: absolute;
+    inset: 0;
     border-radius: 50%;
-    transform: translate(-50%, -50%);
-    animation: beadOrbit 6s linear infinite;
-  }
-  .bead-brass {
-    background: #f1c66b;
-    box-shadow: 0 0 12px #f1c66b;
-  }
-  .bead-cyan {
-    background: #a9c9ed;
-    box-shadow: 0 0 12px #a9c9ed;
-    animation-duration: 9s;
-    animation-direction: reverse;
-  }
-  .bead-meridian {
-    background: #ffffff;
-    box-shadow: 0 0 14px #ffffff;
-    animation-duration: 13s;
+    pointer-events: none;
+    box-sizing: border-box;
+    will-change: transform;
   }
 
-  @keyframes beadOrbit {
-    0% { offset-distance: 0%; }
-    100% { offset-distance: 100%; }
+  /* Ring A: Antique Celestial Brass (Rear arc behind, Front arc overlays dial) */
+  .ring-a {
+    border: 2px solid rgba(241, 198, 107, 0.45);
+    clip-path: polygon(0 0, 100% 0, 100% 50%, 0 50%);
   }
 
-  .ring-bead {
-    offset-path: path("M 0,-95 A 95,95 0 1 1 0,95 A 95,95 0 1 1 0,-95");
-    offset-rotate: 0deg;
+  .ring-a-front {
+    border: 2px solid rgba(241, 198, 107, 0.95);
+    box-shadow: 0 0 16px rgba(241, 198, 107, 0.5), inset 0 0 8px rgba(241, 198, 107, 0.3);
+    clip-path: polygon(0 50%, 100% 50%, 100% 100%, 0 100%);
   }
 
-  /* Real Continuous 3D Rotation Keyframes */
-  @keyframes spinRing3D {
-    0% { transform: rotateZ(0deg); }
-    100% { transform: rotateZ(360deg); }
+  /* Ring B: Starlight Dashed Coordinate Ring (Rear arc behind, Front arc overlays dial) */
+  .ring-b {
+    border: 1.5px dashed rgba(169, 201, 237, 0.35);
+    clip-path: polygon(0 50%, 100% 50%, 100% 100%, 0 100%);
   }
 
-  @keyframes spinRing3DReverse {
-    0% { transform: rotateZ(360deg); }
-    100% { transform: rotateZ(0deg); }
+  .ring-b-front {
+    border: 1.5px dashed rgba(169, 201, 237, 0.85);
+    box-shadow: 0 0 14px rgba(169, 201, 237, 0.4);
+    clip-path: polygon(0 0, 100% 0, 100% 50%, 0 50%);
   }
 
-  @keyframes precessMeridian {
-    0% { transform: rotateZ(-18deg) scale(0.97); }
-    100% { transform: rotateZ(18deg) scale(1.03); }
+  /* Ring C: Outer Meridian Gauge */
+  .ring-c {
+    inset: 6%;
+    border: 1px solid rgba(214, 154, 58, 0.4);
   }
 
-  /* Central Dial Vessel (Sitting at z = 0 inside the 3D space) */
+  /* Central Dial Vessel (Sitting firmly between the underlay and overlay rings) */
   .chrono-vessel {
     width: 72%;
     aspect-ratio: 1;
     position: relative;
-    transform: translateZ(0);
+    z-index: 2;
     display: grid;
     place-items: center;
   }

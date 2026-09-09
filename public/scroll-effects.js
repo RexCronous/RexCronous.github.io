@@ -65,7 +65,48 @@
     epochs.forEach((ep) => epochObserver.observe(ep));
   }
 
-  // Continuous armillary mechanics on scroll
+  // Scroll and continuous armillary ring engine
+  // Combines scroll position with smooth ambient idle drift, rotating back & front arcs simultaneously
+  const ringABack = document.querySelector('.ring-a');
+  const ringAFront = document.querySelector('.ring-a-front');
+  const ringBBack = document.querySelector('.ring-b');
+  const ringBFront = document.querySelector('.ring-b-front');
+  const ringC = document.querySelector('.ring-c');
+  const chronoVessel = document.getElementById('chronoVessel');
+
+  let scrollProgress = 0;
+
+  function updateArmillary() {
+    const time = performance.now();
+    // Gentle idle precession (even without scrolling)
+    const idleA = (time * 0.008) % 360;
+    const idleB = (time * -0.006) % 360;
+    const idleC = Math.sin(time * 0.0008) * 8;
+
+    // Scroll-derived rotation (immediate response to scroll position)
+    const scrollDegA = scrollProgress * 140;
+    const scrollDegB = scrollProgress * -110;
+    const scrollDegC = scrollProgress * 50;
+
+    const totalA = 27 + idleA + scrollDegA;
+    const totalB = -38 + idleB + scrollDegB;
+    const totalC = 16 + idleC + scrollDegC;
+
+    // Both front and back arcs rotate at identical angles to form one continuous ring that weaves
+    if (ringABack) ringABack.style.transform = `rotate(${totalA}deg) scaleX(0.64)`;
+    if (ringAFront) ringAFront.style.transform = `rotate(${totalA}deg) scaleX(0.64)`;
+
+    if (ringBBack) ringBBack.style.transform = `rotate(${totalB}deg) scaleY(0.56)`;
+    if (ringBFront) ringBFront.style.transform = `rotate(${totalB}deg) scaleY(0.56)`;
+
+    if (ringC) ringC.style.transform = `rotate(${totalC}deg) scaleX(0.85)`;
+    if (chronoVessel) chronoVessel.style.transform = `rotate(${scrollProgress * 6}deg)`;
+
+    requestAnimationFrame(updateArmillary);
+  }
+  requestAnimationFrame(updateArmillary);
+
+  // Continuous scroll listener
   let ticking = false;
   function onScroll() {
     if (ticking) return;
@@ -73,16 +114,9 @@
     requestAnimationFrame(() => {
       const y = window.scrollY || 0;
       const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const p = Math.min(1, Math.max(0, y / max));
+      scrollProgress = Math.min(1, Math.max(0, y / max));
 
-      if (railFill) railFill.style.height = `${p * 100}%`;
-
-      // Subtle scroll drift layered over the continuous ambient orbit
-      const container = document.querySelector('.chrono-instrument-container');
-      if (container) {
-        container.style.transform = `perspective(900px) rotateX(${p * 10}deg) rotateY(${-p * 8}deg)`;
-      }
-
+      if (railFill) railFill.style.height = `${scrollProgress * 100}%`;
       ticking = false;
     });
   }
