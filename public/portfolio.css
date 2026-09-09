@@ -1,0 +1,391 @@
+:root {
+  --bg-deep: #070919;
+  --bg-panel: rgba(14, 18, 48, 0.72);
+  --border-subtle: rgba(122, 169, 237, 0.22);
+  --accent-gold: #feaa0a;
+  --accent-blue: #7aa9ed;
+  --accent-violet: #9a1d96;
+  --text-main: #fff9d6;
+  --text-muted: rgba(255, 249, 214, 0.65);
+}
+
+html, body {
+  overflow-y: auto !important;
+  height: auto !important;
+  scroll-behavior: smooth;
+  background-color: var(--bg-deep);
+}
+
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 1.25rem 2.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 90;
+  mix-blend-mode: normal;
+  background: linear-gradient(to bottom, rgba(7, 9, 25, 0.85), transparent);
+  backdrop-filter: blur(8px);
+}
+
+.site-header .wordmark {
+  font-family: 'Android Assasins', sans-serif;
+  color: var(--accent-gold);
+  font-size: 1.25rem;
+  letter-spacing: 0.25rem;
+  text-decoration: none;
+}
+
+.site-header nav a {
+  color: var(--text-muted);
+  text-decoration: none;
+  font-family: 'Metropolis', sans-serif;
+  font-size: 0.85rem;
+  margin-left: 2rem;
+  letter-spacing: 0.1rem;
+  text-transform: uppercase;
+  transition: color 0.3s;
+}
+
+.site-header nav a:hover {
+  color: var(--text-main);
+}
+
+.main-wrapper {
+  opacity: 1 !important;
+  height: auto !important;
+  min-height: 100vh;
+  padding-bottom: 8rem;
+}
+
+.portfolio-section {
+  min-height: 100vh;
+  padding: 8rem 2rem 4rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+}
+
+.hero {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3rem;
+}
+
+.hero-copy {
+  flex: 1.2;
+}
+
+.hero-copy h1 {
+  font-family: 'Android Assasins', sans-serif;
+  font-size: clamp(2.5rem, 5vw, 4.2rem);
+  line-height: 1.1;
+  color: var(--accent-gold);
+  margin: 1rem 0 1.5rem;
+}
+
+.hero-copy h1 em {
+  font-family: 'Cherotta', serif;
+  font-style: italic;
+  color: var(--accent-blue);
+}
+
+.hero-summary {
+  font-family: 'Metropolis', sans-serif;
+  font-size: 1.1rem;
+  line-height: 1.7;
+  color: var(--text-muted);
+  max-width: 32rem;
+}
+
+.eyebrow {
+  font-family: 'Lilliput Steps', sans-serif;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.15rem;
+  color: var(--accent-blue);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #2ecc71;
+  box-shadow: 0 0 8px #2ecc71;
+  display: inline-block;
+}
+
+.clock-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 420px;
+}
+
+.clock-wrap .clock {
+  position: relative !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  opacity: 0.9 !important;
+}
+
+.orbital-label {
+  font-family: 'Lilliput Steps', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.2rem;
+  color: var(--text-muted);
+  margin-top: 1.5rem;
+}
+
+.scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2.5rem;
+  color: var(--accent-gold);
+  text-decoration: none;
+  font-family: 'Metropolis', sans-serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.1rem;
+  text-transform: uppercase;
+}
+
+.section-index {
+  font-family: 'Lilliput Steps', sans-serif;
+  font-size: 0.8rem;
+  color: var(--accent-gold);
+  letter-spacing: 0.2rem;
+  margin-bottom: 1rem;
+}
+
+.split-section {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 4rem;
+  align-items: start;
+}
+
+.section-heading h2 {
+  font-family: 'Android Assasins', sans-serif;
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  color: var(--text-main);
+  line-height: 1.2;
+  margin-top: 0.5rem;
+}
+
+.section-heading h2 em {
+  font-family: 'Cherotta', serif;
+  font-style: italic;
+  color: var(--accent-blue);
+}
+
+.about-copy {
+  font-family: 'Metropolis', sans-serif;
+  line-height: 1.8;
+  color: var(--text-muted);
+}
+
+.about-copy .lead {
+  font-size: 1.25rem;
+  color: var(--text-main);
+  margin-bottom: 1rem;
+}
+
+.skill-line {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.skill-line span {
+  font-family: 'Lilliput Steps', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.15rem;
+  color: var(--accent-gold);
+  text-transform: uppercase;
+}
+
+.skill-line b {
+  font-family: 'Android Assasins', sans-serif;
+  font-weight: normal;
+  font-size: 0.85rem;
+  color: var(--text-main);
+  background: var(--bg-panel);
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+}
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 2rem;
+  margin-top: 3rem;
+}
+
+.project-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  backdrop-filter: blur(12px);
+}
+
+.project-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--accent-blue);
+  box-shadow: 0 12px 32px rgba(25, 25, 112, 0.45);
+}
+
+.project-number {
+  font-family: 'Lilliput Steps', sans-serif;
+  font-size: 1.5rem;
+  color: var(--accent-gold);
+  opacity: 0.5;
+}
+
+.project-card h3 {
+  font-family: 'Android Assasins', sans-serif;
+  font-size: 1.5rem;
+  color: var(--text-main);
+}
+
+.project-card p {
+  font-family: 'Metropolis', sans-serif;
+  color: var(--text-muted);
+  line-height: 1.6;
+  flex-grow: 1;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tag-list span {
+  font-size: 0.75rem;
+  color: var(--accent-blue);
+  background: rgba(122, 169, 237, 0.1);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-family: 'Metropolis', sans-serif;
+}
+
+.project-card a {
+  align-self: flex-start;
+  color: var(--accent-gold);
+  text-decoration: none;
+  font-family: 'Metropolis', sans-serif;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1rem;
+  display: inline-flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.contact-panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 3.5rem 2.5rem;
+  text-align: center;
+  max-width: 680px;
+  margin: 0 auto;
+  backdrop-filter: blur(12px);
+}
+
+.contact-panel h2 {
+  font-family: 'Android Assasins', sans-serif;
+  font-size: 2.5rem;
+  color: var(--text-main);
+  margin: 1rem 0;
+}
+
+.contact-panel h2 em {
+  font-family: 'Cherotta', serif;
+  font-style: italic;
+  color: var(--accent-blue);
+}
+
+.contact-panel p {
+  font-family: 'Metropolis', sans-serif;
+  color: var(--text-muted);
+  line-height: 1.7;
+  margin-bottom: 2rem;
+}
+
+.contact-link {
+  display: inline-block;
+  font-family: 'Android Assasins', sans-serif;
+  font-size: 1rem;
+  color: var(--accent-gold);
+  text-decoration: none;
+  padding: 0.8rem 1.8rem;
+  border: 1px solid var(--accent-gold);
+  border-radius: 4px;
+  letter-spacing: 0.15rem;
+  transition: all 0.3s ease;
+}
+
+.contact-link:hover {
+  background: var(--accent-gold);
+  color: #070919;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--delay, 0ms);
+}
+
+.reveal.active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 860px) {
+  .hero {
+    flex-direction: column-reverse;
+    text-align: center;
+    padding-top: 6rem;
+  }
+  .hero-summary {
+    margin: 0 auto;
+  }
+  .split-section {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  .site-header {
+    padding: 1rem 1.5rem;
+  }
+  .site-header nav {
+    display: none;
+  }
+}

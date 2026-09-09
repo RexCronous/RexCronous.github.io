@@ -1,5 +1,20 @@
 ---
-const siteTitle = "Cronous — Portfolio";
+const projects = [
+  {
+    title: 'Payro',
+    type: 'Payroll operations platform',
+    description: 'A focused payroll system for turning complex company rules into dependable, auditable workflows.',
+    tags: ['.NET', 'PostgreSQL', 'React', 'DevOps'],
+    href: 'https://payro.web.id',
+  },
+  {
+    title: 'Cronous Minecraft',
+    type: 'Modded game infrastructure',
+    description: 'A persistent NeoForge server with Create automation, BlueMap exploration, and operational tooling.',
+    tags: ['NeoForge', 'Create', 'Docker', 'BlueMap'],
+    href: 'https://play.cronous.my.id',
+  },
+];
 ---
 <!doctype html>
 <html lang="en">
@@ -11,19 +26,18 @@ const siteTitle = "Cronous — Portfolio";
     <link rel="stylesheet" href="/assets/css/color-palette.css" />
     <link rel="stylesheet" href="/assets/css/fonts.css" />
     <link rel="stylesheet" href="/assets/css/style.css" />
+    <link rel="stylesheet" href="/portfolio.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pace-js@latest/pace-theme-default.min.css" />
-    <title>{siteTitle}</title>
+    <title>Cronous — Portfolio</title>
     <script src="https://cdn.jsdelivr.net/npm/pace-js@latest/pace.min.js" defer></script>
     <script src="/assets/js/starryNight.js" defer></script>
     <script src="/assets/js/script.js" defer></script>
+    <script src="/scroll-effects.js" defer></script>
   </head>
   <body>
     <div class="preload" id="preloader">
       <div class="container">
-        <div class="logo">
-          <img src="/assets/img/logo.svg" alt="Cronous logo" />
-          <div class="redEyes"></div>
-        </div>
+        <div class="logo"><img src="/assets/img/logo.svg" alt="Cronous logo" /></div>
         <div class="loaded-info">
           <h3 id="start">Welcome to</h3>
           <h1 id="logo" data-value="CRONOUS">CRONOUS</h1>
@@ -38,53 +52,80 @@ const siteTitle = "Cronous — Portfolio";
       <canvas id="cometNight"></canvas>
     </div>
 
-    <section class="header" id="tsparticles2">
-      <div class="clock" id="clock" aria-label="Current time">
-        <div class="outer-clock-face">
-          <img src="/assets/img/clockNumber.svg" alt="" />
+    <header class="site-header">
+      <a class="wordmark" href="#top" aria-label="Back to top">CRONOUS<span>_</span></a>
+      <nav aria-label="Primary navigation">
+        <a href="#about">profile</a>
+        <a href="#projects">projects</a>
+        <a href="#contact">contact</a>
+      </nav>
+    </header>
+
+    <main class="main-wrapper" id="top">
+      <section class="hero portfolio-section" aria-labelledby="hero-title">
+        <div class="hero-copy reveal">
+          <p class="eyebrow"><span class="status-dot"></span> system online · portfolio transmission</p>
+          <h1 id="hero-title">Catching<br /><em>the stars.</em></h1>
+          <p class="hero-summary">I build practical software, resilient infrastructure, and strange little systems that make the digital sky more interesting.</p>
+          <a class="scroll-cue" href="#about"><span>01</span> descend into the archive <b>↓</b></a>
         </div>
-        <div class="inner-clock-face">
-          <div class="hand hour-hand"><img src="/assets/img/hourHand.svg" alt="" /></div>
-          <div class="hand second-hand"><img src="/assets/img/secondHand.svg" alt="" /></div>
-          <div class="hand min-hand"><img src="/assets/img/minuteHand.svg" alt="" /></div>
+        <div class="clock-wrap" aria-label="Current time">
+          <div class="clock" id="clock">
+            <div class="outer-clock-face"><img src="/assets/img/clockNumber.svg" alt="" /></div>
+            <div class="inner-clock-face">
+              <div class="hand hour-hand"><img src="/assets/img/hourHand.svg" alt="" /></div>
+              <div class="hand second-hand"><img src="/assets/img/secondHand.svg" alt="" /></div>
+              <div class="hand min-hand"><img src="/assets/img/minuteHand.svg" alt="" /></div>
+            </div>
+          </div>
+          <span class="orbital-label">LOCAL TIME / 07</span>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <section class="portfolio-section split-section" id="about" aria-labelledby="about-title">
+        <div class="section-index">02 <span>// identity</span></div>
+        <div class="section-heading reveal"><p class="eyebrow">profile & directives</p><h2 id="about-title">Built for the<br /><em>next orbit.</em></h2></div>
+        <div class="about-copy reveal">
+          <p class="lead">Cronous is the working name for a collection of software, automation, and infrastructure experiments.</p>
+          <p>The goal is simple: make complicated systems feel understandable, useful, and a little bit alive. The portfolio will grow as the projects do.</p>
+          <div class="skill-line"><span>current instruments</span><b>FULL-STACK</b><b>DEVOPS</b><b>GAME SYSTEMS</b><b>AI / AUTOMATION</b></div>
+        </div>
+      </section>
+
+      <section class="portfolio-section projects-section" id="projects" aria-labelledby="projects-title">
+        <div class="section-index">03 <span>// transmissions</span></div>
+        <div class="section-heading reveal"><p class="eyebrow">selected deployments</p><h2 id="projects-title">Signals from<br /><em>the field.</em></h2></div>
+        <div class="project-grid">
+          {projects.map((project, index) => (
+            <article class="project-card reveal" style={`--delay: ${index * 120}ms`}>
+              <div class="project-number">0{index + 1}</div>
+              <p class="eyebrow">{project.type}</p>
+              <h3>{project.title}</h3>
+              <p>{project.description}</p>
+              <div class="tag-list">{project.tags.map((tag) => <span>{tag}</span>)}</div>
+              <a href={project.href} target="_blank" rel="noreferrer">open signal <span>↗</span></a>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="portfolio-section contact-section" id="contact" aria-labelledby="contact-title">
+        <div class="section-index">04 <span>// uplink</span></div>
+        <div class="contact-panel reveal">
+          <p class="eyebrow">end of transmission</p>
+          <h2 id="contact-title">Let's make<br /><em>something orbit.</em></h2>
+          <p>More projects are in the constellation. Contact details and social links will be added as this redesign develops.</p>
+          <a class="contact-link" href="https://github.com/RexCronous" target="_blank" rel="noreferrer">github.com/RexCronous ↗</a>
+        </div>
+      </section>
+    </main>
 
     <div class="bgm-player">
       <audio preload="auto" class="music-background" loop src="/assets/misc/audio/Shikisai.mp3"></audio>
-      <button class="bgm-play-btn" type="button" onclick="bgmPlay()" aria-label="Play or pause background music">
-        <img src="/assets/img/disc.svg" alt="" />
-      </button>
-      <div class="bgm-info">
-        <div class="bgm-title">Shikisai</div>
-        <div class="bgm-artist">りりあ。, 澤野弘之</div>
-        <a href="https://youtu.be/ihYk0_0Gm5I?si=uRRTHwdYgCCttcbg" target="_blank" rel="noreferrer" class="bgm-redirect">
-          <img src="/assets/img/redirect-icon.svg" alt="Open track source" />
-        </a>
-      </div>
+      <button class="bgm-play-btn" type="button" onclick="bgmPlay()" aria-label="Play or pause background music"><img src="/assets/img/disc.svg" alt="" /></button>
+      <div class="bgm-info"><div class="bgm-title">Shikisai</div><div class="bgm-artist">りりあ。, 澤野弘之</div></div>
       <button class="bgm-info-btn" type="button" onclick="bgmInfo()" aria-label="Show track information"></button>
-      <div class="bgm-progress-wrapper" onclick="bgmSeek(event)">
-        <div class="bgm-progress-bar" id="bgmProgress">
-          <img src="/assets/img/rocket.png" alt="" />
-          <img src="/assets/img/rocketFlame.png" alt="" />
-        </div>
-      </div>
+      <div class="bgm-progress-wrapper" onclick="bgmSeek(event)"><div class="bgm-progress-bar" id="bgmProgress"><img src="/assets/img/rocket.png" alt="" /><img src="/assets/img/rocketFlame.png" alt="" /></div></div>
     </div>
-
-    <main class="main-wrapper">
-      <section class="about">
-        <div class="item-left">
-          <div class="container">
-            <div class="about-info">
-              <h1>Cronous</h1>
-              <h3>Catching the Stars</h3>
-              <p>Just a random guy writing some sh!t.</p>
-            </div>
-          </div>
-        </div>
-        <div class="item-right"></div>
-      </section>
-    </main>
   </body>
 </html>
