@@ -53,4 +53,21 @@
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
+
+  // Portfolio preloader: the legacy script gates dismissal behind Pace +
+  // a click. Treat the veil as dismissible chrome instead: any click
+  // dismisses it, with a timed fallback so CDN/headless clients can never
+  // trap content behind a transparent overlay (the "gold emblem" collision).
+  const preloader = document.getElementById('preloader');
+  if (preloader) {
+    let dismissed = false;
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      preloader.classList.add('preload-hidden');
+      window.setTimeout(() => { preloader.style.display = 'none'; }, 600);
+    };
+    preloader.addEventListener('click', dismiss);
+    window.setTimeout(dismiss, 4000);
+  }
 })();

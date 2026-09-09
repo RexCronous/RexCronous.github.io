@@ -1,18 +1,26 @@
 ---
 const projects = [
   {
-    title: 'Payro',
-    type: 'Payroll operations platform',
-    description: 'A focused payroll system for turning complex company rules into dependable, auditable workflows.',
-    tags: ['.NET', 'PostgreSQL', 'React', 'DevOps'],
-    href: 'https://payro.web.id',
+    id: "01",
+    title: "Payro",
+    type: "Payroll Operations Platform",
+    status: "Production",
+    description: "Multi-tenant payroll engine turning complex Indonesian enterprise regulations into idempotent, audited calculations and automated salary distributions.",
+    specs: ["Host PostgreSQL Gateway", "Idempotent Calculations", "Multi-Tenant Isolation"],
+    tags: [".NET", "PostgreSQL", "React", "Docker"],
+    href: "https://payro.web.id",
+    actionLabel: "Launch Signal",
   },
   {
-    title: 'Cronous Minecraft',
-    type: 'Modded game infrastructure',
-    description: 'A persistent NeoForge server with Create automation, BlueMap exploration, and operational tooling.',
-    tags: ['NeoForge', 'Create', 'Docker', 'BlueMap'],
-    href: 'https://play.cronous.my.id',
+    id: "02",
+    title: "Cronous Minecraft",
+    type: "NeoForge Dedicated Infrastructure",
+    status: "Operational",
+    description: "Industrial Minecraft automation realm running Create 6.0 on NeoForge 1.21.1, featuring live 3D web map telemetry, custom reflection fixes, and automated container lifecycle.",
+    specs: ["Create 6.0.10", "BlueMap 5.7 Custom Sync", "Ktor Native Telemetry"],
+    tags: ["NeoForge", "Create Mod", "Docker", "BlueMap"],
+    href: "https://play.cronous.my.id",
+    actionLabel: "Connect Node",
   },
 ];
 ---
@@ -21,55 +29,80 @@ const projects = [
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Cronous portfolio — catching the stars." />
+    <meta name="description" content="RexCronous — Engineering the Digital Horizon. Portfolio of practical software, resilient infrastructure, and creative experiments." />
     <link rel="shortcut icon" href="/assets/img/logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/assets/css/color-palette.css" />
     <link rel="stylesheet" href="/assets/css/fonts.css" />
     <link rel="stylesheet" href="/assets/css/style.css" />
     <link rel="stylesheet" href="/portfolio.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pace-js@latest/pace-theme-default.min.css" />
-    <title>Cronous — Portfolio</title>
+    <title>RexCronous — Engineering & Systems Portfolio</title>
     <script src="https://cdn.jsdelivr.net/npm/pace-js@latest/pace.min.js" defer></script>
     <script src="/assets/js/starryNight.js" defer></script>
     <script src="/assets/js/script.js" defer></script>
     <script src="/scroll-effects.js" defer></script>
   </head>
   <body>
+    <!-- Preloader Screen -->
     <div class="preload" id="preloader">
       <div class="container">
         <div class="logo"><img src="/assets/img/logo.svg" alt="Cronous logo" /></div>
         <div class="loaded-info">
           <h3 id="start">Welcome to</h3>
           <h1 id="logo" data-value="CRONOUS">CRONOUS</h1>
-          <h5>press to start</h5>
+          <h5>press anywhere to enter</h5>
         </div>
       </div>
     </div>
 
+    <!-- Canvas Cosmic Layer -->
     <div class="starrySky" aria-hidden="true">
       <img src="/assets/img/header-noise.png" alt="" />
       <canvas id="starryNight"></canvas>
       <canvas id="cometNight"></canvas>
     </div>
 
+    <!-- Top Sci-Fi Navigation Bar -->
     <header class="site-header">
-      <a class="wordmark" href="#top" aria-label="Back to top">CRONOUS<span>_</span></a>
-      <nav aria-label="Primary navigation">
-        <a href="#about">profile</a>
-        <a href="#projects">projects</a>
-        <a href="#contact">contact</a>
+      <a class="wordmark" href="#top" aria-label="Return to top">
+        <span class="hud-bracket">[</span>CRONOUS<span class="pulse-caret">_</span><span class="hud-bracket">]</span>
+      </a>
+      <nav aria-label="System Navigation">
+        <a href="#about"><span class="nav-idx">01</span> Directives</a>
+        <a href="#projects"><span class="nav-idx">02</span> Deployments</a>
+        <a href="#arsenal"><span class="nav-idx">03</span> Arsenal</a>
+        <a href="#contact"><span class="nav-idx">04</span> Uplink</a>
       </nav>
     </header>
 
     <main class="main-wrapper" id="top">
+      <!-- 01: HERO HUD SECTION -->
       <section class="hero portfolio-section" aria-labelledby="hero-title">
         <div class="hero-copy reveal">
-          <p class="eyebrow"><span class="status-dot"></span> system online · portfolio transmission</p>
-          <h1 id="hero-title">Catching<br /><em>the stars.</em></h1>
-          <p class="hero-summary">I build practical software, resilient infrastructure, and strange little systems that make the digital sky more interesting.</p>
-          <a class="scroll-cue" href="#about"><span>01</span> descend into the archive <b>↓</b></a>
+          <div class="terminal-status-badge">
+            <span class="status-dot"></span>
+            <span class="badge-text">STATUS // ORBITAL NODE ACTIVE · WIB (UTC+07)</span>
+          </div>
+          <h1 id="hero-title">
+            Architecting<br />
+            <em>Resilient Reality.</em>
+          </h1>
+          <p class="hero-summary">
+            Specializing in high-reliability distributed services, custom gaming infrastructure, and autonomous system workflows. Translating convoluted technical problems into deterministic, elegant mechanics.
+          </p>
+          <div class="hero-cta-group">
+            <a class="btn-primary" href="#projects">
+              <span>EXPLORE DEPLOYMENTS</span>
+              <span class="btn-icon">→</span>
+            </a>
+            <a class="btn-ghost" href="#about">
+              <span>SYSTEM DIRECTIVES</span>
+            </a>
+          </div>
         </div>
-        <div class="clock-wrap" aria-label="Current time">
+
+        <div class="clock-wrap" aria-label="Analog Telemetry Clock">
+          <div class="hud-ring-decor" aria-hidden="true"></div>
           <div class="clock" id="clock">
             <div class="outer-clock-face"><img src="/assets/img/clockNumber.svg" alt="" /></div>
             <div class="inner-clock-face">
@@ -78,54 +111,192 @@ const projects = [
               <div class="hand min-hand"><img src="/assets/img/minuteHand.svg" alt="" /></div>
             </div>
           </div>
-          <span class="orbital-label">LOCAL TIME / 07</span>
+          <div class="clock-telemetry">
+            <span class="orbital-label">SYS_CLK // BEIJING_JAKARTA CHRONO</span>
+            <span class="orbital-sub">SECTOR 07 · REF_LAT 10.10.0.2</span>
+          </div>
         </div>
       </section>
 
+      <!-- 02: ABOUT / DIRECTIVES -->
       <section class="portfolio-section split-section" id="about" aria-labelledby="about-title">
-        <div class="section-index">02 <span>// identity</span></div>
-        <div class="section-heading reveal"><p class="eyebrow">profile & directives</p><h2 id="about-title">Built for the<br /><em>next orbit.</em></h2></div>
+        <div class="section-meta">
+          <span class="section-index">01 // DIRECTIVES</span>
+          <div class="meta-rule"></div>
+        </div>
+        <div class="section-heading reveal">
+          <p class="eyebrow">CORE ARCHITECTURE</p>
+          <h2 id="about-title">Purpose-built for<br /><em>longevity & control.</em></h2>
+        </div>
         <div class="about-copy reveal">
-          <p class="lead">Cronous is the working name for a collection of software, automation, and infrastructure experiments.</p>
-          <p>The goal is simple: make complicated systems feel understandable, useful, and a little bit alive. The portfolio will grow as the projects do.</p>
-          <div class="skill-line"><span>current instruments</span><b>FULL-STACK</b><b>DEVOPS</b><b>GAME SYSTEMS</b><b>AI / AUTOMATION</b></div>
+          <p class="lead">
+            I am a full-stack systems engineer and infrastructure developer who treats software architecture like orbital mechanics: every dependency has mass, and every abstraction must justify its fuel.
+          </p>
+          <p>
+            Whether implementing zero-data-loss payroll state machines, running bare-metal modded game clusters, or integrating autonomous agent networks, the philosophy is identical: minimal complexity, verifiable correctness, and zero boilerplate.
+          </p>
+          <div class="philosophy-grid">
+            <div class="philo-card">
+              <span class="philo-num">01</span>
+              <h4>Determinism First</h4>
+              <p>Idempotent state transitions and strict validation beats speculative bug recovery every time.</p>
+            </div>
+            <div class="philo-card">
+              <span class="philo-num">02</span>
+              <h4>Bare-Metal Discipline</h4>
+              <p>Native containers, direct network namespaces, and tailored host configurations over bloated vendor wrappers.</p>
+            </div>
+          </div>
         </div>
       </section>
 
+      <!-- 03: FEATURED DEPLOYMENTS -->
       <section class="portfolio-section projects-section" id="projects" aria-labelledby="projects-title">
-        <div class="section-index">03 <span>// transmissions</span></div>
-        <div class="section-heading reveal"><p class="eyebrow">selected deployments</p><h2 id="projects-title">Signals from<br /><em>the field.</em></h2></div>
+        <div class="section-meta">
+          <span class="section-index">02 // DEPLOYMENTS</span>
+          <div class="meta-rule"></div>
+        </div>
+        <div class="section-heading reveal">
+          <p class="eyebrow">ACTIVE MISSIONS & PLATFORMS</p>
+          <h2 id="projects-title">Signals from<br /><em>the operational field.</em></h2>
+        </div>
+        
         <div class="project-grid">
           {projects.map((project, index) => (
-            <article class="project-card reveal" style={`--delay: ${index * 120}ms`}>
-              <div class="project-number">0{index + 1}</div>
-              <p class="eyebrow">{project.type}</p>
+            <article class="project-card reveal" style={`--delay: ${index * 150}ms`}>
+              <div class="card-header">
+                <span class="project-number">{project.id}</span>
+                <span class="project-status-pill">{project.status}</span>
+              </div>
+              <p class="project-type-label">{project.type}</p>
               <h3>{project.title}</h3>
-              <p>{project.description}</p>
-              <div class="tag-list">{project.tags.map((tag) => <span>{tag}</span>)}</div>
-              <a href={project.href} target="_blank" rel="noreferrer">open signal <span>↗</span></a>
+              <p class="project-desc">{project.description}</p>
+              
+              <div class="specs-block">
+                <span class="specs-title">SYSTEM HIGHLIGHTS:</span>
+                <ul>
+                  {project.specs.map(spec => <li>{spec}</li>)}
+                </ul>
+              </div>
+
+              <div class="card-footer">
+                <div class="tag-list">
+                  {project.tags.map((tag) => <span class="tag-badge">{tag}</span>)}
+                </div>
+                <a class="card-action-link" href={project.href} target="_blank" rel="noreferrer">
+                  <span>{project.actionLabel}</span>
+                  <span class="action-arr">↗</span>
+                </a>
+              </div>
             </article>
           ))}
         </div>
       </section>
 
+      <!-- 04: TECHNICAL ARSENAL -->
+      <section class="portfolio-section" id="arsenal" aria-labelledby="arsenal-title">
+        <div class="section-meta">
+          <span class="section-index">03 // ARSENAL</span>
+          <div class="meta-rule"></div>
+        </div>
+        <div class="section-heading reveal">
+          <p class="eyebrow">SYSTEM CAPABILITIES</p>
+          <h2 id="arsenal-title">Field-proven<br /><em>technologies.</em></h2>
+        </div>
+        <div class="arsenal-matrix reveal">
+          <div class="arsenal-category">
+            <div class="cat-header">
+              <span class="cat-dot dot-cyan"></span>
+              <h4>BACKEND & CORE</h4>
+            </div>
+            <div class="arsenal-pills">
+              <span>C# / .NET 10</span>
+              <span>Python 3.11+</span>
+              <span>Node.js / TS</span>
+              <span>PostgreSQL / EF Core</span>
+              <span>REST / SSE / WebSockets</span>
+            </div>
+          </div>
+
+          <div class="arsenal-category">
+            <div class="cat-header">
+              <span class="cat-dot dot-amber"></span>
+              <h4>INFRASTRUCTURE & OPS</h4>
+            </div>
+            <div class="arsenal-pills">
+              <span>Docker & Compose</span>
+              <span>Caddy / Nginx Reverse Proxy</span>
+              <span>Cloudflare Tunneling</span>
+              <span>WireGuard & Tailscale</span>
+              <span>Linux (Arch LTS / Debian)</span>
+            </div>
+          </div>
+
+          <div class="arsenal-category">
+            <div class="cat-header">
+              <span class="cat-dot dot-violet"></span>
+              <h4>CLIENT & EMULATORS</h4>
+            </div>
+            <div class="arsenal-pills">
+              <span>Astro / Vite / React</span>
+              <span>HTML5 Canvas / WebGL</span>
+              <span>NeoForge Modding / Kotlin</span>
+              <span>Custom Audio APIs</span>
+              <span>Responsive CSS Architecture</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05: CONTACT UPLINK -->
       <section class="portfolio-section contact-section" id="contact" aria-labelledby="contact-title">
-        <div class="section-index">04 <span>// uplink</span></div>
+        <div class="section-meta">
+          <span class="section-index">04 // UPLINK</span>
+          <div class="meta-rule"></div>
+        </div>
         <div class="contact-panel reveal">
-          <p class="eyebrow">end of transmission</p>
-          <h2 id="contact-title">Let's make<br /><em>something orbit.</em></h2>
-          <p>More projects are in the constellation. Contact details and social links will be added as this redesign develops.</p>
-          <a class="contact-link" href="https://github.com/RexCronous" target="_blank" rel="noreferrer">github.com/RexCronous ↗</a>
+          <div class="panel-scanner-line" aria-hidden="true"></div>
+          <p class="eyebrow">TRANSMISSION CHANNEL OPEN</p>
+          <h2 id="contact-title">Initiate contact for<br /><em>collaborations or queries.</em></h2>
+          <p>
+            Whether you are discussing high-concurrency architectures, enterprise systems, custom game servers, or exploring new automated workflows—the frequency is monitored.
+          </p>
+          <div class="uplink-links">
+            <a class="uplink-btn" href="https://github.com/RexCronous" target="_blank" rel="noreferrer">
+              <span class="btn-tech-idx">01</span>
+              <span>GITHUB // RexCronous</span>
+              <span class="btn-sub-indicator">OPEN</span>
+            </a>
+            <a class="uplink-btn" href="mailto:admin@cronous.my.id">
+              <span class="btn-tech-idx">02</span>
+              <span>COMMS // admin@cronous.my.id</span>
+              <span class="btn-sub-indicator">SEND</span>
+            </a>
+          </div>
+          <div class="terminal-footnote">
+            <span>[CRONOUS_TELEMETRY] 100.108.127.10 // TAILSCALE CONNECTED</span>
+          </div>
         </div>
       </section>
     </main>
 
+    <!-- Retro BGM Floating Player -->
     <div class="bgm-player">
       <audio preload="auto" class="music-background" loop src="/assets/misc/audio/Shikisai.mp3"></audio>
-      <button class="bgm-play-btn" type="button" onclick="bgmPlay()" aria-label="Play or pause background music"><img src="/assets/img/disc.svg" alt="" /></button>
-      <div class="bgm-info"><div class="bgm-title">Shikisai</div><div class="bgm-artist">りりあ。, 澤野弘之</div></div>
-      <button class="bgm-info-btn" type="button" onclick="bgmInfo()" aria-label="Show track information"></button>
-      <div class="bgm-progress-wrapper" onclick="bgmSeek(event)"><div class="bgm-progress-bar" id="bgmProgress"><img src="/assets/img/rocket.png" alt="" /><img src="/assets/img/rocketFlame.png" alt="" /></div></div>
+      <button class="bgm-play-btn" type="button" onclick="bgmPlay()" aria-label="Play or pause background audio">
+        <img src="/assets/img/disc.svg" alt="" />
+      </button>
+      <div class="bgm-info">
+        <div class="bgm-title">Shikisai</div>
+        <div class="bgm-artist">りりあ。, 澤野弘之</div>
+      </div>
+      <button class="bgm-info-btn" type="button" onclick="bgmInfo()" aria-label="Toggle track details"></button>
+      <div class="bgm-progress-wrapper" onclick="bgmSeek(event)">
+        <div class="bgm-progress-bar" id="bgmProgress">
+          <img src="/assets/img/rocket.png" alt="" />
+          <img src="/assets/img/rocketFlame.png" alt="" />
+        </div>
+      </div>
     </div>
   </body>
 </html>
