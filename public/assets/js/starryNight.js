@@ -1,240 +1,203 @@
-const canvas2D = document.getElementById('cometNight');
-const ctx2D = canvas2D.getContext('2d');
+// Modern Celestial Sky Canvas: deep field parallax, multi-layer twinkling stars, nebula clouds, and smooth orbital meteors
+(function () {
+  const canvas = document.getElementById('starryNight');
+  const cometCanvas = document.getElementById('cometNight');
+  if (!canvas || !cometCanvas) return;
 
-const canvasWebGL = document.getElementById('starryNight');
-const gl = canvasWebGL.getContext('webgl');
+  const ctx = canvas.getContext('2d');
+  const cometCtx = cometCanvas.getContext('2d');
 
-const stars = [];
-let starsCount = 816;
-const comets = [];
-let lastTime = 0;
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
 
-function resizeCanvas() {
-    canvas2D.width = window.innerWidth;
-    canvas2D.height = window.innerHeight;
-    canvasWebGL.width = window.innerWidth;
-    canvasWebGL.height = window.innerHeight;
+  // Star catalog
+  const STARS = [];
+  const STAR_COUNT = 320;
+  const COMETS = [];
 
-    starsCount = Math.floor((816 * 0.15) + (canvas2D.width + canvas2D.height) * 0.2 - 35*(1080/canvas2D.width));
-    
-    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-    stars.length = 0;
-    initStars();
-}
+  // Star definition: depth layer (0 = distant, 1 = mid, 2 = near), spectral color, coordinates, pulse phase
+  const PALETTE = [
+    '#ffffff', // Crisp white
+    '#f7e8b6', // Warm celestial gold
+    '#c8dbf8', // Distant starlight cyan
+    '#dfc7ff', // Soft violet
+  ];
 
-resizeCanvas();
-window.addEventListener('resize', resizeCanvas);
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
 
-const cometCooldown = 30000;
-let lastCometTime = 0;
-const meteorShowerCooldown = 300000;
-let lastMeteorShowerTime = Date.now();
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-const vertexShaderSource = `
-    attribute vec2 a_position;
-    attribute float a_size;
-    varying float v_size;
-    varying float v_alpha; // Pass alpha to the fragment shader
-    void main() {
-        gl_Position = vec4(a_position, 0, 1);
-        gl_PointSize = a_size;
-        v_alpha = a_size; // Use size as a proxy for alpha
+    cometCanvas.width = Math.floor(width * dpr);
+    cometCanvas.height = Math.floor(height * dpr);
+    cometCanvas.style.width = `${width}px`;
+    cometCanvas.style.height = `${height}px`;
+    cometCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (STARS.length === 0) initStars();
+  }
+
+  function initStars() {
+    STARS.length = 0;
+    for (let i = 0; i < STAR_COUNT; i++) {
+      const layer = Math.random() < 0.65 ? 0 : Math.random() < 0.88 ? 1 : 2;
+      STARS.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        baseRadius: layer === 0 ? 0.65 : layer === 1 ? 1.1 : 1.8,
+        layer: layer, // 0: distant (slow parallax), 1: mid, 2: close
+        color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
+        twinkleSpeed: 0.0004 + Math.random() * 0.0008,
+        twinklePhase: Math.random() * Math.PI * 2,
+        twinkleAmp: 0.06 + Math.random() * 0.1,
+      });
     }
-`;
+  }
 
-const fragmentShaderSource = `
-    precision mediump float;
-    varying float v_alpha;
-    void main() {
-        gl_FragColor = vec4(1.0, 1.0, 1.0, v_alpha); // White color for stars with alpha
+  // Smooth meteor/comet engine
+  function spawnComet(forcedSpeed) {
+    const startX = Math.random() * (width * 0.8);
+    const startY = Math.random() * (height * 0.3);
+    const angle = 0.58 + (Math.random() - 0.5) * 0.25; // ~33 degrees
+    const speed = forcedSpeed || (420 + Math.random() * 260); // px per second
+    const length = 90 + Math.random() * 110;
+
+    COMETS.push({
+      x: startX,
+      y: startY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      length: length,
+      alpha: 1,
+      decay: 0.85 + Math.random() * 0.45, // fades out per second
+      color: Math.random() < 0.4 ? '#f1c66b' : '#a9c9ed',
+    });
+  }
+
+  let lastManualShower = 0;
+  const manualCooldown = 4000;
+
+  window.createMeteorShower = function (count) {
+    const now = performance.now();
+    if (now - lastManualShower < manualCooldown) return false;
+    lastManualShower = now;
+    const total = Math.min(count || 6, 12);
+    for (let i = 0; i < total; i++) {
+      setTimeout(() => spawnComet(540 + Math.random() * 200), i * 320 + Math.random() * 400);
     }
-`;
+    return true;
+  };
 
-function compileShader(source, type) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-        return shader;
-    } else {
-        console.error(gl.getShaderInfoLog(shader));
-        gl.deleteShader(shader);
-    }
-}
+  // A quiet click summons a small, rate-limited shower. Interactive controls remain untouched.
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('a, button, input, textarea, select, audio')) return;
+    window.createMeteorShower(5);
+  }, { passive: true });
 
-function createProgram() {
-    const vertexShader = compileShader(vertexShaderSource, gl.VERTEX_SHADER);
-    const fragmentShader = compileShader(fragmentShaderSource, gl.FRAGMENT_SHADER);
-    const program = gl.createProgram();
-    gl.attachShader(program, vertexShader);
-    gl.attachShader(program, fragmentShader);
-    gl.linkProgram(program);
-    gl.useProgram(program);
-    return program;
-}
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.target === document.body) window.createMeteorShower(5);
+  });
 
-const program = createProgram();
+  // Render loop
+  let lastTime = performance.now();
+  let nextCometTime = performance.now() + 4000 + Math.random() * 6000;
 
-function Star(x, y, radius) {
-    this.x = x;
-    this.y = y;
-    this.radius = radius;
-    this.alpha = Math.random();
-}
+  function render(time) {
+    requestAnimationFrame(render);
+    const dt = Math.min((time - lastTime) / 1000, 0.1);
+    lastTime = time;
 
-function initStars() {
-    for (let i = 0; i < starsCount; i++) {
-        const x = Math.random() * canvasWebGL.width;
-        const y = Math.random() * canvasWebGL.height;
-        const radius = Math.random() * 2.5;
-        stars.push(new Star(x, y, radius));
-    }
-}
-
-function drawStars() {
-    for (const star of stars) {
-        star.alpha = Math.abs(Math.sin(Date.now() / 5000 + star.x));
-    }
-
-    const positions = new Float32Array(stars.map(star => [
-        (star.x / canvasWebGL.width) * 2 - 1,
-        (star.y / canvasWebGL.height) * -2 + 1
-    ]).flat());
-
-    const sizes = new Float32Array(stars.map(star => star.radius * star.alpha));
-
-    const positionBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
-
-    const sizeBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, sizeBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, sizes, gl.STATIC_DRAW);
-
-    const positionLocation = gl.getAttribLocation(program, "a_position");
-    const sizeLocation = gl.getAttribLocation(program, "a_size");
-
-    gl.enableVertexAttribArray(positionLocation);
-    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
-    gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
-
-    gl.enableVertexAttribArray(sizeLocation);
-    gl.bindBuffer(gl.ARRAY_BUFFER, sizeBuffer);
-    gl.vertexAttribPointer(sizeLocation, 1, gl.FLOAT, false, 0, 0);
-
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.POINTS, 0, stars.length);
-}
-
-function Comet(x, y, radius) {
-    this.x = x;
-    this.y = y;
-    this.radius = radius;
-    this.alpha = 0;
-    this.speed = 60;
-    this.fadeInDuration = 250;
-    this.startTime = Date.now();
-
-    this.direction = {
-        dx: 20,
-        dy: 8
-    };
-}
-
-Comet.prototype.draw = function() {
-    const angle = Math.atan2(this.direction.dy, this.direction.dx);
-    const cometTailX = this.x - Math.cos(angle) * (Math.random(50) + 150);
-    const cometTailY = this.y - Math.sin(angle) * (Math.random(50) + 150);
-    
-    const gradient = ctx2D.createLinearGradient(this.x, this.y, cometTailX, cometTailY);
-    gradient.addColorStop(0, `rgba(255, 255, 255, ${this.alpha})`);
-    gradient.addColorStop(1, `rgba(122, 169, 237, 0)`);
-    
-    ctx2D.beginPath();
-    ctx2D.arc(this.x, this.y, this.radius / 2, 0, Math.PI * 2);
-    ctx2D.fillStyle = `rgba(255, 255, 255, ${this.alpha})`;
-    ctx2D.fill();
-    
-    ctx2D.moveTo(this.x, this.y);
-    ctx2D.lineTo(cometTailX, cometTailY);
-    ctx2D.strokeStyle = gradient;
-    ctx2D.lineWidth = this.radius;
-    ctx2D.stroke();
-};
-
-Comet.prototype.update = function(deltaTime) {
-    const distance = this.speed * (deltaTime / 1000);
-    this.x += this.direction.dx * distance;
-    this.y += this.direction.dy * distance;
-
-    const elapsedTime = Date.now() - this.startTime;
-    if (elapsedTime < this.fadeInDuration) {
-        this.alpha = (elapsedTime / this.fadeInDuration);
-    } else {
-        this.alpha = 1;
-    }
-};
-
-function createRandomComet() {
-    const x = Math.random() * canvas2D.width;
-    const y = Math.random() * canvas2D.height;
-    const radius = Math.random() * 2 + 2;
-    comets.push(new Comet(x, y, radius));
-}
-
-function createMeteorShower(meteor) {
-    const numberOfComets = Math.random() * 5 + meteor;
-
-    for (let i = 0; i < numberOfComets; i++) {
-        const delay = Math.random() * 5000;
-        setTimeout(createRandomComet, delay);
-    }
-}
-
-function animate(timestamp) {
-    requestAnimationFrame(animate);
-    if (lastTime) {
-        const deltaTime = timestamp - lastTime;
-        ctx2D.clearRect(0, 0, canvas2D.width, canvas2D.height);
-
-        drawStars();
-
-        comets.forEach((comet, index) => {
-            comet.update(deltaTime);
-            comet.draw();
-
-            if (comet.x < 0 || comet.x > canvas2D.width || comet.y < 0 || comet.y > canvas2D.height) {
-                comets.splice(index, 1);
-            }
-        });
-    }
-    lastTime = timestamp;
-
-    if (Date.now() - lastCometTime > cometCooldown) {
-        createRandomComet();
-        lastCometTime = Date.now();
+    // Auto comet spawner
+    if (time > nextCometTime) {
+      spawnComet();
+      nextCometTime = time + 9000 + Math.random() * 14000;
     }
 
-    if (Date.now() - lastMeteorShowerTime > meteorShowerCooldown) {
-        createMeteorShower(3);
-        lastMeteorShowerTime = Date.now();
+    // Dynamic scroll offset without jerking or clipping
+    const scrollY = window.scrollY || 0;
+
+    // Draw deep stars
+    ctx.clearRect(0, 0, width, height);
+
+    // Subtle celestial gradient haze at center-top
+    const haze = ctx.createRadialGradient(width * 0.5, height * 0.15, 40, width * 0.5, height * 0.35, width * 0.7);
+    haze.addColorStop(0, 'rgba(38, 56, 94, 0.28)');
+    haze.addColorStop(0.5, 'rgba(18, 25, 49, 0.14)');
+    haze.addColorStop(1, 'rgba(7, 10, 23, 0)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, 0, width, height);
+
+    for (let i = 0; i < STARS.length; i++) {
+      const s = STARS[i];
+      // Parallax factor depends strictly on depth layer
+      const factor = s.layer === 0 ? 0.03 : s.layer === 1 ? 0.08 : 0.16;
+      // Wrap coordinates gracefully so stars never vanish on deep scroll
+      const currentY = (s.y - scrollY * factor) % height;
+      const drawY = currentY < 0 ? currentY + height : currentY;
+
+      const alpha = Math.max(0.45, Math.min(0.9, 0.68 + Math.sin(time * s.twinkleSpeed + s.twinklePhase) * s.twinkleAmp));
+      ctx.fillStyle = s.color;
+      ctx.globalAlpha = alpha;
+
+      ctx.beginPath();
+      ctx.arc(s.x, drawY, s.baseRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Halo for the largest primary stars
+      if (s.layer === 2 && alpha > 0.7) {
+        ctx.fillStyle = s.color;
+        ctx.globalAlpha = (alpha - 0.7) * 0.35;
+        ctx.beginPath();
+        ctx.arc(s.x, drawY, s.baseRadius * 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-}
+    ctx.globalAlpha = 1;
 
-let lastClickTime = 0;
-const cooldown = 2000;
+    // Draw comets
+    cometCtx.clearRect(0, 0, width, height);
+    for (let i = COMETS.length - 1; i >= 0; i--) {
+      const c = COMETS[i];
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.alpha -= c.decay * dt;
 
-window.addEventListener('click', function(event) {
-    const currentTime = Date.now();
-    if (currentTime - lastClickTime >= cooldown) {
-        lastClickTime = currentTime;
+      if (c.alpha <= 0 || c.x > width + 100 || c.y > height + 100) {
+        COMETS.splice(i, 1);
+        continue;
+      }
 
-        const x = event.x - 150 - (50 * Math.random());
-        const y = event.y - 25 - (25 * Math.random());
-        const radius = Math.random() * 2 + 2;
-        comets.push(new Comet(x, y, radius));
+      const tailX = c.x - (c.vx / Math.hypot(c.vx, c.vy)) * c.length;
+      const tailY = c.y - (c.vy / Math.hypot(c.vx, c.vy)) * c.length;
+
+      const grad = cometCtx.createLinearGradient(c.x, c.y, tailX, tailY);
+      grad.addColorStop(0, `rgba(255, 255, 255, ${c.alpha})`);
+      grad.addColorStop(0.2, c.color === '#f1c66b' ? `rgba(241, 198, 107, ${c.alpha * 0.85})` : `rgba(169, 201, 237, ${c.alpha * 0.85})`);
+      grad.addColorStop(1, 'rgba(7, 10, 23, 0)');
+
+      cometCtx.lineWidth = 1.6;
+      cometCtx.strokeStyle = grad;
+      cometCtx.beginPath();
+      cometCtx.moveTo(c.x, c.y);
+      cometCtx.lineTo(tailX, tailY);
+      cometCtx.stroke();
+
+      // Head
+      cometCtx.fillStyle = `rgba(255, 255, 255, ${c.alpha})`;
+      cometCtx.beginPath();
+      cometCtx.arc(c.x, c.y, 1.4, 0, Math.PI * 2);
+      cometCtx.fill();
     }
-});
+  }
 
-initStars();
-animate();
+  window.addEventListener('resize', resize, { passive: true });
+  resize();
+  requestAnimationFrame(render);
+})();

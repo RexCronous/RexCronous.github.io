@@ -212,22 +212,23 @@ body {
 
 .starrySky {
     position: fixed;
+    inset: 0;
     height: 100vh;
     width: 100vw;
-    background-color: #0b1026;
+    background-color: #070a17;
     user-select: none;
+    pointer-events: none;
+    z-index: 0;
 }
 
 .starrySky img {
     position: absolute;
-    mix-blend-mode: color-burn;
-    width: calc(3 * 100vw);
-    height: calc(3 * 100vh);
-    left: -100%;
-    top: -100%;
+    mix-blend-mode: overlay;
+    width: 100%;
+    height: 100%;
+    inset: 0;
     pointer-events: none;
-    animation: galaxyNoise 180s linear 0s infinite;   
-    opacity: 0.5;
+    opacity: 0.18;
 }
 
 .starrySky canvas {

@@ -82,7 +82,17 @@ body::before {
 .atlas-subtitle { color: var(--paper-dim); font-family: 'Cherotta', serif; font-size: clamp(1.15rem, 2vw, 1.6rem); margin: 0; }
 
 .armillary { width: min(56vw, 390px); aspect-ratio: 1; margin: 2.5rem 0 1rem; position: relative; display: grid; place-items: center; }
-.armillary .clock { position: relative !important; inset: auto !important; transform: none !important; opacity: 0.88 !important; width: 72% !important; z-index: 2; }
+.armillary .clock { position: relative !important; inset: auto !important; transform: none !important; opacity: 1 !important; width: 72% !important; z-index: 2; pointer-events: auto; }
+.armillary .outer-clock-face { position: relative; width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; }
+.armillary .outer-clock-face img { width: 100%; height: 100%; filter: drop-shadow(0 0 16px rgba(214, 154, 58, 0.28)); }
+.armillary .inner-clock-face { position: absolute; inset: 0; display: grid; place-items: center; }
+
+/* Refined Horological Hands */
+.chrono-hand { position: absolute; left: 50%; bottom: 50%; transform-origin: 50% 100%; transform: translateX(-50%) rotate(0deg); pointer-events: none; border-radius: 2px 2px 0 0; }
+.chrono-hour { width: 3px; height: 26%; background: linear-gradient(to top, var(--brass), var(--brass-light)); box-shadow: 0 0 8px rgba(241, 198, 107, 0.5); }
+.chrono-min { width: 2px; height: 38%; background: var(--brass-light); box-shadow: 0 0 10px rgba(241, 198, 107, 0.6); }
+.chrono-sec { width: 1px; height: 42%; background: var(--star); box-shadow: 0 0 12px var(--star); }
+.chrono-pivot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--brass-light); border: 2px solid var(--night); box-shadow: 0 0 10px var(--brass); z-index: 5; }
 .armillary-ring { position: absolute; inset: 0; border: 1.5px solid rgba(214, 154, 58, 0.55); border-radius: 50%; pointer-events: none; }
 .ring-a { transform: rotate(27deg) scaleX(0.56); border-color: rgba(241, 198, 107, 0.85); border-width: 1.5px; }
 .ring-b { transform: rotate(-39deg) scaleY(0.48); border-style: dashed; border-color: rgba(214, 154, 58, 0.6); }

@@ -10,6 +10,26 @@
   const epochItems = document.querySelectorAll('.epoch-rail li');
   const firedPlates = new Set();
 
+  // Chronometer horology clock driver (smooth, high-precision astronomical time)
+  const hHand = document.getElementById('chronoHour');
+  const mHand = document.getElementById('chronoMin');
+  const sHand = document.getElementById('chronoSec');
+
+  function tickClock() {
+    const now = new Date();
+    const ms = now.getMilliseconds();
+    const s = now.getSeconds() + ms / 1000;
+    const m = now.getMinutes() + s / 60;
+    const h = (now.getHours() % 12) + m / 60;
+
+    if (sHand) sHand.style.transform = `translateX(-50%) rotate(${s * 6}deg)`;
+    if (mHand) mHand.style.transform = `translateX(-50%) rotate(${m * 6}deg)`;
+    if (hHand) hHand.style.transform = `translateX(-50%) rotate(${h * 30}deg)`;
+
+    requestAnimationFrame(tickClock);
+  }
+  tickClock();
+
   // Scroll reveal
   const revealEls = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window && revealEls.length) {
@@ -68,12 +88,7 @@
 
       if (railFill) railFill.style.height = `${p * 100}%`;
 
-      if (sky) {
-        sky.style.transform = `translateY(${y * 0.1}px) scale(${1 + p * 0.06})`;
-        sky.style.filter = `brightness(${1 - p * 0.28}) saturate(${1 + p * 0.2})`;
-      }
-
-      // Counter-rotate the armillary astronomical coordinate rings
+      // Armillary rings rotate with precision
       if (ringA) ringA.style.transform = `rotate(${27 + p * 120}deg) scaleX(0.56)`;
       if (ringB) ringB.style.transform = `rotate(${-39 - p * 90}deg) scaleY(0.48)`;
       if (ringC) ringC.style.transform = `rotate(${18 + p * 60}deg) scaleX(0.76)`;
