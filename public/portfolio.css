@@ -102,9 +102,31 @@ html, body {
   font-family: 'Metropolis', sans-serif;
   font-size: 1.1rem;
   line-height: 1.7;
-  color: var(--text-muted);
+  color: #fff9d6;
+  text-shadow: 0 1px 10px rgba(7, 9, 25, 0.9);
   max-width: 32rem;
+} 
+
+.hero-copy .eyebrow,
+.scroll-cue {
+  color: #b9d4ff;
+  text-shadow: 0 1px 8px rgba(7, 9, 25, 0.9);
 }
+
+.hero-copy {
+  position: relative;
+  z-index: 2;
+} 
+
+.hero-copy h1 em {
+  color: #b9d4ff;
+  text-shadow: 0 1px 10px rgba(7, 9, 25, 0.9);
+} 
+
+.scroll-cue span,
+.scroll-cue b {
+  color: var(--accent-gold);
+} 
 
 .eyebrow {
   font-family: 'Lilliput Steps', sans-serif;
@@ -377,22 +399,25 @@ html, body {
   .hero {
     flex-direction: column-reverse;
     text-align: center;
-    padding-top: 4.5rem;
-    gap: 1.5rem;
+    padding-top: 4rem;
+    gap: 1.25rem;
   }
   .clock-wrap {
     min-height: auto;
-    margin-bottom: 0.5rem;
+    margin-bottom: 1rem;
   }
   .clock-wrap .clock {
-    width: min(65vw, 240px) !important;
+    width: min(50vw, 190px) !important;
+    margin: 0 auto;
   }
   .orbital-label {
-    margin-top: 0.75rem;
-    font-size: 0.7rem;
+    margin-top: 0.5rem;
+    font-size: 0.68rem;
   }
   .hero-summary {
     margin: 0 auto;
+    font-size: 0.98rem;
+    color: #fff9d6;
   }
   .split-section {
     grid-template-columns: 1fr;
