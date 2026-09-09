@@ -1,88 +1,83 @@
-// Scroll-reactive cosmic background, Section HUD tracking, and Clock Horology Sync
+// Chronometer Observatory runtime: scroll-reactive armillary rings, epoch tracking, clean preloader
 (function () {
   const sky = document.querySelector('.starrySky');
-  const heroClock = document.querySelector('.clock-wrap .clock');
+  const clock = document.querySelector('.armillary .clock');
+  const ringA = document.querySelector('.ring-a');
+  const ringB = document.querySelector('.ring-b');
+  const ringC = document.querySelector('.ring-c');
+  const railFill = document.getElementById('hudTrackerFill');
   const sectorLabel = document.getElementById('clockSectorLabel');
-  const trackerFill = document.getElementById('hudTrackerFill');
-  const trackerId = document.getElementById('hudCurrentId');
-  const trackerName = document.getElementById('hudCurrentName');
-  const firedSections = new Set();
+  const epochItems = document.querySelectorAll('.epoch-rail li');
+  const firedPlates = new Set();
 
-  // Reveal elements on scroll
+  // Scroll reveal
   const revealEls = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window && revealEls.length) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('active');
-            
-            // Fire meteor shower on projects entry
-            const section = entry.target.closest('#projects');
-            if (section && !firedSections.has('projects')) {
-              firedSections.add('projects');
-              try {
-                if (typeof window.createMeteorShower === 'function') {
-                  window.createMeteorShower(8);
-                }
-              } catch (_) {}
-            }
-            io.unobserve(entry.target);
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add('active');
+          const rec = e.target.closest('#records');
+          if (rec && !firedPlates.has('rec')) {
+            firedPlates.add('rec');
+            try { if (typeof window.createMeteorShower === 'function') window.createMeteorShower(7); } catch (_) {}
           }
-        });
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -5% 0px' }
-    );
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -4% 0px' });
     revealEls.forEach((el) => io.observe(el));
   } else {
     revealEls.forEach((el) => el.classList.add('active'));
   }
 
-  // Section HUD Tracker via IntersectionObserver
-  const sections = document.querySelectorAll('section[data-hud-id]');
-  if ('IntersectionObserver' in window && sections.length) {
-    const sectionObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const secId = entry.target.getAttribute('data-hud-id');
-            const secName = entry.target.getAttribute('data-hud-name');
-            if (trackerId) trackerId.textContent = secId;
-            if (trackerName) trackerName.textContent = secName;
-            if (sectorLabel) sectorLabel.textContent = `SYS_CLK // SECTOR ${secId}: ${secName}`;
+  // Epoch observer for rail + dome caption
+  const epochs = document.querySelectorAll('section[data-hud-id]');
+  if ('IntersectionObserver' in window && epochs.length) {
+    const epochObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const id = entry.target.getAttribute('data-hud-id');
+          const name = entry.target.getAttribute('data-hud-name');
+          const secId = entry.target.id;
+          if (sectorLabel) {
+            sectorLabel.textContent = `DIAL ${id} · SECTOR ${name.toUpperCase()} · ALIGNED`;
           }
-        });
-      },
-      { threshold: 0.3 }
-    );
-    sections.forEach((sec) => sectionObserver.observe(sec));
+          epochItems.forEach((li) => {
+            if (li.getAttribute('data-epoch') === secId) {
+              li.style.color = '#f1c66b';
+            } else {
+              li.style.color = '';
+            }
+          });
+        }
+      });
+    }, { threshold: 0.35 });
+    epochs.forEach((ep) => epochObserver.observe(ep));
   }
 
-  // Parallax + Clock Horology Sync with Scroll
+  // Continuous armillary mechanics on scroll
   let ticking = false;
   function onScroll() {
     if (ticking) return;
     ticking = true;
     requestAnimationFrame(() => {
       const y = window.scrollY || 0;
-      const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const progress = Math.min(1, Math.max(0, y / docHeight));
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const p = Math.min(1, Math.max(0, y / max));
 
-      // Update vertical HUD tracker fill
-      if (trackerFill) {
-        trackerFill.style.height = `${progress * 100}%`;
-      }
+      if (railFill) railFill.style.height = `${p * 100}%`;
 
-      // Parallax cosmic canvas
       if (sky) {
-        sky.style.transform = `translateY(${y * 0.12}px) scale(${1 + progress * 0.08})`;
-        sky.style.filter = `brightness(${1 - progress * 0.35}) saturate(${1 + progress * 0.3})`;
+        sky.style.transform = `translateY(${y * 0.1}px) scale(${1 + p * 0.06})`;
+        sky.style.filter = `brightness(${1 - p * 0.28}) saturate(${1 + p * 0.2})`;
       }
 
-      // Subtle clock counter-drift
-      if (heroClock) {
-        heroClock.style.transform = `translateY(${y * -0.06}px) rotate(${progress * 12}deg)`;
-      }
+      // Counter-rotate the armillary astronomical coordinate rings
+      if (ringA) ringA.style.transform = `rotate(${27 + p * 120}deg) scaleX(0.56)`;
+      if (ringB) ringB.style.transform = `rotate(${-39 - p * 90}deg) scaleY(0.48)`;
+      if (ringC) ringC.style.transform = `rotate(${18 + p * 60}deg) scaleX(0.76)`;
+      if (clock) clock.style.transform = `rotate(${p * 24}deg)`;
 
       ticking = false;
     });
@@ -90,102 +85,66 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // Mobile Navigation Drawer Toggle
-  const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-  const mobileDrawer = document.getElementById('mobileDrawer');
-  const mobileDrawerClose = document.getElementById('mobileDrawerClose');
-  const drawerLinks = document.querySelectorAll('.drawer-item');
+  // Mobile menu
+  const menuBtn = document.getElementById('mobileMenuBtn');
+  const drawer = document.getElementById('mobileDrawer');
+  const closeBtn = document.getElementById('mobileDrawerClose');
+  const links = document.querySelectorAll('.drawer-item');
 
-  function openDrawer() {
-    if (mobileDrawer) {
-      mobileDrawer.classList.add('drawer-open');
-      mobileDrawer.setAttribute('aria-hidden', 'false');
-      if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'true');
-    }
-  }
+  function open() { if (drawer) { drawer.classList.add('drawer-open'); drawer.setAttribute('aria-hidden', 'false'); } }
+  function close() { if (drawer) { drawer.classList.remove('drawer-open'); drawer.setAttribute('aria-hidden', 'true'); } }
 
-  function closeDrawer() {
-    if (mobileDrawer) {
-      mobileDrawer.classList.remove('drawer-open');
-      mobileDrawer.setAttribute('aria-hidden', 'true');
-      if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'false');
-    }
-  }
+  if (menuBtn) menuBtn.addEventListener('click', open);
+  if (closeBtn) closeBtn.addEventListener('click', close);
+  links.forEach((l) => l.addEventListener('click', close));
 
-  if (mobileMenuBtn) mobileMenuBtn.addEventListener('click', openDrawer);
-  if (mobileDrawerClose) mobileDrawerClose.addEventListener('click', closeDrawer);
-  drawerLinks.forEach((link) => link.addEventListener('click', closeDrawer));
-
-  // Self-Contained Preloader Dismissal
-  const preloader = document.getElementById('preloader');
-  if (preloader) {
-    let dismissed = false;
-    const dismissPreloader = () => {
-      if (dismissed) return;
-      dismissed = true;
-      preloader.classList.add('preload-hidden');
-      window.setTimeout(() => {
-        preloader.style.display = 'none';
-      }, 600);
+  // Self-contained preloader dismissal
+  const pre = document.getElementById('preloader');
+  if (pre) {
+    let gone = false;
+    const dismiss = () => {
+      if (gone) return;
+      gone = true;
+      pre.classList.add('preload-hidden');
+      window.setTimeout(() => { pre.style.display = 'none'; }, 600);
     };
-
-    preloader.addEventListener('click', dismissPreloader);
-    preloader.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        dismissPreloader();
-      }
-    });
-    // Fallback auto-dismiss (immediate for headless/automated QA captures,
-    // short delay for real visitors so the welcome veil is still seen).
-    const autoDelay = navigator.webdriver ? 50 : 800;
-    window.setTimeout(dismissPreloader, autoDelay);
+    pre.addEventListener('click', dismiss);
+    pre.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dismiss(); } });
+    const delay = navigator.webdriver ? 30 : 600;
+    window.setTimeout(dismiss, delay);
   }
 
-  // Floating BGM Player Controller
-  const bgmPlayer = document.getElementById('bgmPlayerComponent');
+  // BGM Player
   const audio = document.getElementById('bgmAudio');
   const playBtn = document.getElementById('bgmPlayBtn');
   const infoBtn = document.getElementById('bgmInfoBtn');
-  const progressWrap = document.getElementById('bgmProgressWrap');
-  const progressBar = document.getElementById('bgmProgress');
+  const pWrap = document.getElementById('bgmProgressWrap');
+  const pBar = document.getElementById('bgmProgress');
+  const pComp = document.getElementById('bgmPlayerComponent');
 
   if (audio && playBtn) {
     playBtn.addEventListener('click', () => {
       if (audio.paused) {
-        audio.play().then(() => {
-          if (bgmPlayer) bgmPlayer.classList.add('bgm-play');
-          playBtn.setAttribute('aria-label', 'Pause background audio');
-        }).catch(() => {});
+        audio.play().then(() => { if (pComp) pComp.classList.add('bgm-play'); }).catch(() => {});
       } else {
         audio.pause();
-        if (bgmPlayer) bgmPlayer.classList.remove('bgm-play');
-        playBtn.setAttribute('aria-label', 'Play background audio');
+        if (pComp) pComp.classList.remove('bgm-play');
       }
     });
-
     audio.addEventListener('timeupdate', () => {
-      if (progressBar && audio.duration) {
-        const pct = (audio.currentTime / audio.duration) * 100;
-        progressBar.style.width = `${pct}%`;
+      if (pBar && audio.duration) {
+        pBar.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
       }
     });
   }
-
-  if (infoBtn && bgmPlayer) {
-    infoBtn.addEventListener('click', () => {
-      bgmPlayer.classList.toggle('info-opened');
-    });
+  if (infoBtn && pComp) {
+    infoBtn.addEventListener('click', () => { pComp.classList.toggle('info-opened'); });
   }
-
-  if (progressWrap && audio) {
-    progressWrap.addEventListener('click', (e) => {
-      const rect = progressWrap.getBoundingClientRect();
-      const clickX = e.clientX - rect.left;
-      const width = rect.width;
-      if (audio.duration && width > 0) {
-        audio.currentTime = (clickX / width) * audio.duration;
-      }
+  if (pWrap && audio) {
+    pWrap.addEventListener('click', (e) => {
+      const r = pWrap.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      if (audio.duration && r.width > 0) audio.currentTime = (x / r.width) * audio.duration;
     });
   }
 })();

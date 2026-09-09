@@ -1,38 +1,26 @@
 ---
-const projects = [
+const plates = [
   {
-    id: "01",
+    numeral: "I",
     title: "Payro",
-    type: "Payroll Operations Platform",
-    status: "Production",
-    description: "Multi-tenant payroll engine turning complex Indonesian enterprise regulations into idempotent, audited calculations and automated salary distributions.",
-    specs: ["Host PostgreSQL Gateway", "Idempotent Calculations", "Multi-Tenant Isolation"],
-    tags: [".NET", "PostgreSQL", "React", "Docker"],
+    subtitle: "The Chronometric Ledger",
+    catalog: "RA 19h 22m · DEC +07° · EPOCH 2026.7",
+    description: "Indonesian payroll is a moving target: regional contributions, retroactive adjustments, recalculations that must never rewrite history. Payro answers with an immutable snapshot pipeline — every run a pure, deterministic projection, every tenant sealed in its own schema.",
+    details: ["Immutable payroll snapshots", "Idempotent calculation pipeline", "Per-tenant schema isolation"],
+    tags: [".NET 10", "PostgreSQL", "React 19", "Docker"],
     href: "https://payro.web.id",
-    actionLabel: "Launch Signal",
-    architecture: {
-      problem: "Traditional HR software breaks on retroactive adjustments and lacks auditability during payroll recalculations.",
-      solution: "Engineered immutable payroll snapshots and an idempotent calculation pipeline with strict tenant isolation at the database layer.",
-      stack: "C# / .NET 10, Entity Framework Core, PostgreSQL, React 19, Docker Compose, Cloudflare Tunnel",
-      metrics: "Sub-second batch recalculations across multi-tiered corporate salary schedules"
-    }
+    action: "Open the ledger",
   },
   {
-    id: "02",
-    title: "Cronous Minecraft",
-    type: "NeoForge Dedicated Infrastructure",
-    status: "Operational",
-    description: "Industrial Minecraft automation realm running Create 6.0 on NeoForge 1.21.1, featuring live 3D web map telemetry, custom reflection fixes, and automated container lifecycle.",
-    specs: ["Create 6.0.10", "BlueMap 5.7 Custom Sync", "Ktor Native Telemetry"],
-    tags: ["NeoForge", "Create Mod", "Docker", "BlueMap"],
+    numeral: "II",
+    title: "Cronous S2",
+    subtitle: "The Clockwork World Engine",
+    catalog: "RA 21h 07m · DEC −11° · EPOCH 2026.6",
+    description: "A NeoForge 1.21.1 realm driven by Create 6.0 kinetics — crushers, trains, contraptions. When BlueMap 5.7 choked on curved-track geometry, custom reflection handlers and an embedded Ktor telemetry stream kept the world observable without touching the tick loop.",
+    details: ["Create 6.0.10 automation", "BlueMap reflection patches", "Ktor live telemetry · restic mirrors"],
+    tags: ["NeoForge", "Kotlin", "Docker", "BlueMap"],
     href: "https://play.cronous.my.id",
-    actionLabel: "Connect Node",
-    architecture: {
-      problem: "BlueMap 5.7 failed to reflect complex Create mod curved tracks and contraptions on NeoForge 1.21.1, causing client/server reflection crashes.",
-      solution: "Implemented custom runtime reflection patches, Ktor real-time server telemetry streaming, and automated local/remote backup pipelines.",
-      stack: "NeoForge 1.21.1, Kotlin, itzg/minecraft-server, Docker Compose, Caddy Reverse Proxy, WireGuard",
-      metrics: "99.9% automated uptime with hourly zero-downtime world snapshots"
-    }
+    action: "Enter the engine room",
   },
 ];
 ---
@@ -41,125 +29,84 @@ const projects = [
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="RexCronous — Engineering the Digital Horizon. Portfolio of practical software, resilient infrastructure, and creative experiments." />
-    
-    <!-- Open Graph & Social Cards -->
-    <meta property="og:title" content="RexCronous — Engineering & Systems Portfolio" />
-    <meta property="og:description" content="High-reliability distributed services, custom gaming infrastructure, and autonomous system workflows." />
+    <meta name="description" content="Cronous Observatory — observations on software, automation, and digital horizons." />
+    <meta property="og:title" content="Cronous Observatory" />
+    <meta property="og:description" content="Software and infrastructure, catalogued like celestial instruments." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://cronous.my.id" />
     <meta property="og:image" content="https://cronous.my.id/assets/img/logo.svg" />
     <meta name="twitter:card" content="summary_large_image" />
-
     <link rel="shortcut icon" href="/assets/img/logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/assets/css/color-palette.css" />
     <link rel="stylesheet" href="/assets/css/fonts.css" />
     <link rel="stylesheet" href="/assets/css/style.css" />
     <link rel="stylesheet" href="/portfolio.css" />
-    
-    <title>RexCronous — Engineering & Systems Portfolio</title>
+    <title>Cronous Observatory</title>
     <script src="/assets/js/starryNight.js" defer></script>
     <script src="/scroll-effects.js" defer></script>
   </head>
   <body>
-    <!-- Clean Self-Contained Preloader (No Pace CDN dependency) -->
-    <div class="preload" id="preloader" role="button" tabindex="0" aria-label="Dismiss preloader and enter system">
+    <div class="preload" id="preloader" role="button" tabindex="0" aria-label="Dismiss and enter the observatory">
       <div class="container">
-        <div class="logo">
-          <img src="/assets/img/logo.svg" alt="Cronous Logo" />
-        </div>
+        <div class="logo"><img src="/assets/img/logo.svg" alt="Cronous seal" /></div>
         <div class="loaded-info">
-          <h3 id="start">Welcome to</h3>
+          <h3 id="start">The observatory opens</h3>
           <h1 id="logo" data-value="CRONOUS">CRONOUS</h1>
-          <h5 class="preloader-prompt">click anywhere to launch</h5>
+          <h5 class="preloader-prompt">touch to lift the veil</h5>
         </div>
       </div>
     </div>
 
-    <!-- Canvas Cosmic Layer -->
     <div class="starrySky" aria-hidden="true">
       <img src="/assets/img/header-noise.png" alt="" />
       <canvas id="starryNight"></canvas>
       <canvas id="cometNight"></canvas>
     </div>
 
-    <!-- Top Sci-Fi Navigation Bar -->
     <header class="site-header">
-      <a class="wordmark" href="#top" aria-label="Return to top">
-        <span class="hud-bracket">[</span>CRONOUS<span class="pulse-caret">_</span><span class="hud-bracket">]</span>
-      </a>
-      
-      <nav class="desktop-nav" aria-label="System Navigation">
-        <a href="#about"><span class="nav-idx">01</span> Directives</a>
-        <a href="#projects"><span class="nav-idx">02</span> Deployments</a>
-        <a href="#case-studies"><span class="nav-idx">03</span> Case Studies</a>
-        <a href="#arsenal"><span class="nav-idx">04</span> Arsenal</a>
-        <a href="#contact"><span class="nav-idx">05</span> Uplink</a>
+      <a class="wordmark" href="#top" aria-label="Return to dome">Cronous <span>Observatory</span></a>
+      <nav class="desktop-nav" aria-label="Epochs">
+        <a href="#records"><i>I</i> Records</a>
+        <a href="#arsenal"><i>II</i> Arsenal</a>
+        <a href="#telegraph"><i>III</i> Telegraph</a>
       </nav>
-
-      <!-- Mobile Navigation Drawer Trigger -->
-      <button class="mobile-menu-trigger" id="mobileMenuBtn" aria-expanded="false" aria-label="Toggle system menu">
-        <span class="hud-bracket">[</span>MENU<span class="hud-bracket">]</span>
-      </button>
+      <button class="mobile-menu-trigger" id="mobileMenuBtn" aria-expanded="false" aria-label="Open index">[ INDEX ]</button>
     </header>
 
-    <!-- Mobile Navigation Drawer Overlay -->
     <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
       <div class="drawer-header">
-        <span class="drawer-title">SYSTEM_CHRONO // NAVIGATION</span>
-        <button class="drawer-close" id="mobileDrawerClose" aria-label="Close menu">[CLOSE]</button>
+        <span class="drawer-title">OBSERVATORY INDEX</span>
+        <button class="drawer-close" id="mobileDrawerClose" aria-label="Close index">[ CLOSE ]</button>
       </div>
       <nav class="drawer-links">
-        <a href="#about" class="drawer-item"><span class="nav-idx">01 //</span> DIRECTIVES</a>
-        <a href="#projects" class="drawer-item"><span class="nav-idx">02 //</span> DEPLOYMENTS</a>
-        <a href="#case-studies" class="drawer-item"><span class="nav-idx">03 //</span> CASE STUDIES</a>
-        <a href="#arsenal" class="drawer-item"><span class="nav-idx">04 //</span> ARSENAL</a>
-        <a href="#contact" class="drawer-item"><span class="nav-idx">05 //</span> UPLINK</a>
+        <a href="#records" class="drawer-item"><span class="nav-idx">I ·</span> ASTROLABE RECORDS</a>
+        <a href="#arsenal" class="drawer-item"><span class="nav-idx">II ·</span> MECHANICAL ARSENAL</a>
+        <a href="#telegraph" class="drawer-item"><span class="nav-idx">III ·</span> CELESTIAL TELEGRAPH</a>
       </nav>
-      <div class="drawer-footer">
-        <span>SECTOR 07 · REF 10.10.0.2</span>
-      </div>
+      <div class="drawer-footer"><span>WIB UTC+07 · DOME 07</span></div>
     </div>
 
-    <!-- Fixed Section HUD Progress Indicator -->
-    <aside class="section-hud-tracker" aria-hidden="true">
-      <div class="hud-tracker-line">
-        <div class="hud-tracker-fill" id="hudTrackerFill"></div>
-      </div>
-      <div class="hud-tracker-label">
-        <span class="hud-sec-id" id="hudCurrentId">01</span>
-        <span class="hud-sec-name" id="hudCurrentName">HERO</span>
-      </div>
+    <aside class="epoch-rail" aria-hidden="true">
+      <div class="rail-line"><div class="rail-fill" id="hudTrackerFill"></div></div>
+      <ol>
+        <li data-epoch="hero"><b>0</b><span>Dome</span></li>
+        <li data-epoch="records"><b>I</b><span>Records</span></li>
+        <li data-epoch="arsenal"><b>II</b><span>Arsenal</span></li>
+        <li data-epoch="telegraph"><b>III</b><span>Telegraph</span></li>
+      </ol>
     </aside>
 
     <main class="main-wrapper" id="top">
-      <!-- 01: HERO HUD SECTION -->
-      <section class="hero portfolio-section" id="hero" data-hud-id="01" data-hud-name="ORIGIN" aria-labelledby="hero-title">
-        <div class="hero-copy reveal">
-          <div class="terminal-status-badge">
-            <span class="status-dot"></span>
-            <span class="badge-text">STATUS // ORBITAL NODE ACTIVE · WIB (UTC+07)</span>
-          </div>
-          <h1 id="hero-title">
-            Architecting<br />
-            <em>Resilient Reality.</em>
-          </h1>
-          <p class="hero-summary">
-            Specializing in high-reliability distributed services, custom gaming infrastructure, and autonomous system workflows. Translating convoluted technical problems into deterministic, elegant mechanics.
-          </p>
-          <div class="hero-cta-group">
-            <a class="btn-primary" href="#projects">
-              <span>EXPLORE DEPLOYMENTS</span>
-              <span class="btn-icon">→</span>
-            </a>
-            <a class="btn-ghost" href="#case-studies">
-              <span>CASE STUDIES</span>
-            </a>
-          </div>
-        </div>
+      <!-- EPOCH 00 · THE GREAT ARMILLARY -->
+      <section class="observatory-hero" id="hero" data-hud-id="0" data-hud-name="Dome" aria-labelledby="hero-title">
+        <p class="epoch-kicker reveal">Epoch 00 · The Great Armillary · WIB UTC+07</p>
+        <h1 id="hero-title" class="reveal">CRONOUS</h1>
+        <p class="atlas-subtitle reveal"><em>Observations on software, automation &amp; digital horizons.</em></p>
 
-        <div class="clock-wrap" aria-label="Analog Horology Instrument">
-          <div class="hud-ring-decor" aria-hidden="true"></div>
+        <div class="armillary reveal" aria-label="Chronometer instrument">
+          <div class="armillary-ring ring-a" aria-hidden="true"></div>
+          <div class="armillary-ring ring-b" aria-hidden="true"></div>
+          <div class="armillary-ring ring-c" aria-hidden="true"></div>
           <div class="clock" id="clock">
             <div class="outer-clock-face"><img src="/assets/img/clockNumber.svg" alt="" /></div>
             <div class="inner-clock-face">
@@ -168,283 +115,100 @@ const projects = [
               <div class="hand min-hand"><img src="/assets/img/minuteHand.svg" alt="" /></div>
             </div>
           </div>
-          <div class="clock-telemetry">
-            <span class="orbital-label" id="clockSectorLabel">SYS_CLK // SECTOR 01: ORIGIN</span>
-            <span class="orbital-sub">UTC+07 CHRONO · DIAL SYNC: 100%</span>
-          </div>
         </div>
+        <p class="dome-caption reveal" id="clockSectorLabel">DIAL I · LOCAL APPARENT TIME · SECTOR 07</p>
+
+        <div class="hero-directives reveal">
+          <div class="directive"><b>A.</b> Every dependency has mass — every abstraction must justify its fuel.</div>
+          <div class="directive"><b>B.</b> Deterministic state over speculative recovery. Verifiable over clever.</div>
+        </div>
+
+        <a class="descend" href="#records"><span>Descend to the record hall</span><b>↓</b></a>
       </section>
 
-      <!-- 02: ABOUT / DIRECTIVES -->
-      <section class="portfolio-section split-section" id="about" data-hud-id="02" data-hud-name="DIRECTIVES" aria-labelledby="about-title">
-        <div class="section-meta">
-          <span class="section-index">01 // DIRECTIVES</span>
-          <div class="meta-rule"></div>
+      <!-- EPOCH I · ASTROLABE RECORDS -->
+      <section class="epoch" id="records" data-hud-id="I" data-hud-name="Records" aria-labelledby="records-title">
+        <div class="epoch-head reveal">
+          <p class="epoch-kicker">Epoch I · Astrolabe Records</p>
+          <h2 id="records-title">Two instruments,<br /><em>kept in constant motion.</em></h2>
+          <p class="epoch-lede">Not a grid of SaaS cards — two engraved constellation plates, each with its catalog entry, its mechanism, and its portal.</p>
         </div>
-        <div class="section-heading reveal">
-          <p class="eyebrow">CORE ARCHITECTURE</p>
-          <h2 id="about-title">Purpose-built for<br /><em>longevity & control.</em></h2>
-        </div>
-        <div class="about-copy reveal">
-          <p class="lead">
-            I am a full-stack systems engineer and infrastructure developer who treats software architecture like orbital mechanics: every dependency has mass, and every abstraction must justify its fuel.
-          </p>
-          <p>
-            Whether implementing zero-data-loss payroll state machines, running bare-metal modded game clusters, or integrating autonomous agent networks, the philosophy is identical: minimal complexity, verifiable correctness, and zero boilerplate.
-          </p>
-          <div class="philosophy-grid">
-            <div class="philo-card">
-              <span class="philo-num">01</span>
-              <h4>Determinism First</h4>
-              <p>Idempotent state transitions and strict validation beats speculative bug recovery every time.</p>
-            </div>
-            <div class="philo-card">
-              <span class="philo-num">02</span>
-              <h4>Bare-Metal Discipline</h4>
-              <p>Native containers, direct network namespaces, and tailored host configurations over bloated vendor wrappers.</p>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      <!-- 03: FEATURED DEPLOYMENTS -->
-      <section class="portfolio-section projects-section" id="projects" data-hud-id="03" data-hud-name="DEPLOYMENTS" aria-labelledby="projects-title">
-        <div class="section-meta">
-          <span class="section-index">02 // DEPLOYMENTS</span>
-          <div class="meta-rule"></div>
-        </div>
-        <div class="section-heading reveal">
-          <p class="eyebrow">ACTIVE MISSIONS & PLATFORMS</p>
-          <h2 id="projects-title">Signals from<br /><em>the operational field.</em></h2>
-        </div>
-        
-        <div class="project-grid">
-          {projects.map((project, index) => (
-            <article class="project-card reveal" style={`--delay: ${index * 150}ms`}>
-              <div class="card-header">
-                <span class="project-number">{project.id}</span>
-                <span class="project-status-pill">{project.status}</span>
+        <div class="plate-stack">
+          {plates.map((p, i) => (
+            <article class="plate reveal" style={`--delay: ${i * 140}ms`}>
+              <div class="plate-rule" aria-hidden="true"><span>❖</span></div>
+              <div class="plate-top">
+                <span class="plate-numeral">PLATE {p.numeral}</span>
+                <span class="plate-catalog">{p.catalog}</span>
               </div>
-              <p class="project-type-label">{project.type}</p>
-              <h3>{project.title}</h3>
-              <p class="project-desc">{project.description}</p>
-              
-              <div class="specs-block">
-                <span class="specs-title">SYSTEM HIGHLIGHTS:</span>
-                <ul>
-                  {project.specs.map(spec => <li>{spec}</li>)}
-                </ul>
-              </div>
-
-              <div class="card-footer">
-                <div class="tag-list">
-                  {project.tags.map((tag) => <span class="tag-badge">{tag}</span>)}
+              <div class="plate-body">
+                <div class="plate-main">
+                  <p class="plate-sub">{p.subtitle}</p>
+                  <h3>{p.title}</h3>
+                  <p class="plate-desc">{p.description}</p>
+                  <ul class="plate-mechanism">
+                    {p.details.map(d => <li>{d}</li>)}
+                  </ul>
                 </div>
-                <a class="card-action-link" href={project.href} target="_blank" rel="noreferrer">
-                  <span>{project.actionLabel}</span>
-                  <span class="action-arr">↗</span>
-                </a>
+                <div class="plate-side">
+                  <div class="lens" aria-hidden="true"><span>{p.numeral}</span></div>
+                  <div class="tag-list">{p.tags.map(t => <span>{t}</span>)}</div>
+                  <a href={p.href} target="_blank" rel="noreferrer">{p.action} <b>↗</b></a>
+                </div>
               </div>
             </article>
           ))}
         </div>
       </section>
 
-      <!-- 04: DETAILED CASE STUDIES (Deep Engineering Dives) -->
-      <section class="portfolio-section" id="case-studies" data-hud-id="04" data-hud-name="CASE STUDIES" aria-labelledby="cases-title">
-        <div class="section-meta">
-          <span class="section-index">03 // CASE STUDIES</span>
-          <div class="meta-rule"></div>
+      <!-- EPOCH II · MECHANICAL ARSENAL -->
+      <section class="epoch" id="arsenal" data-hud-id="II" data-hud-name="Arsenal" aria-labelledby="arsenal-title">
+        <div class="epoch-head reveal">
+          <p class="epoch-kicker">Epoch II · The Mechanical Arsenal</p>
+          <h2 id="arsenal-title">The drive train,<br /><em>the escapement, the prism.</em></h2>
+          <p class="epoch-lede">Capability grouped the way an instrument-maker would: what drives, what regulates, what refracts.</p>
         </div>
-        <div class="section-heading reveal">
-          <p class="eyebrow">ENGINEERING SPECIFICATIONS</p>
-          <h2 id="cases-title">Deep dives into<br /><em>system design.</em></h2>
-        </div>
-
-        <div class="case-studies-container">
-          <!-- Case 1: Payro -->
-          <article class="case-study-card reveal">
-            <div class="case-header">
-              <div class="case-tag">CASE STUDY // 01</div>
-              <h3>Payro: Idempotent Payroll Engine & Multi-Tenant State</h3>
-            </div>
-            <div class="case-body-grid">
-              <div class="case-col">
-                <span class="case-col-label">THE PROBLEM</span>
-                <p>
-                  Indonesian corporate payroll regulations involve dynamic deductions, regional health insurance calculations, and unpredictable retroactive salary adjustments. Traditional HR solutions suffered race conditions, mutating records directly during runs and making historical auditing unreliable.
-                </p>
-              </div>
-              <div class="case-col">
-                <span class="case-col-label">THE ARCHITECTURE</span>
-                <p>
-                  Architected an immutable snapshot pipeline in .NET 10. Calculations run as pure deterministic projections before saving to PostgreSQL via dedicated schema constraints. Designed strict tenant isolation where database connection strings map dynamically per authorized HR context.
-                </p>
-              </div>
-              <div class="case-col full-span">
-                <span class="case-col-label">SYSTEM TOPOLOGY & TELEMETRY</span>
-                <div class="tech-spec-grid">
-                  <div class="spec-tile">
-                    <span class="spec-k">CORE STACK</span>
-                    <span class="spec-v">C# / .NET 10 · EF Core · React 19</span>
-                  </div>
-                  <div class="spec-tile">
-                    <span class="spec-k">NETWORK INGRESS</span>
-                    <span class="spec-v">Host Gateway (172.29.0.1) · Cloudflare</span>
-                  </div>
-                  <div class="spec-tile">
-                    <span class="spec-k">VERIFICATION</span>
-                    <span class="spec-v">Zero calculation regression suite · Automated smoke tests</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Case 2: Minecraft NeoForge -->
-          <article class="case-study-card reveal" style="--delay: 150ms;">
-            <div class="case-header">
-              <div class="case-tag">CASE STUDY // 02</div>
-              <h3>Cronous S2: NeoForge Dedicated Realm & Reflection Telemetry</h3>
-            </div>
-            <div class="case-body-grid">
-              <div class="case-col">
-                <span class="case-col-label">THE PROBLEM</span>
-                <p>
-                  Operating a heavily automated NeoForge 1.21.1 server with Create 6.0 mod machinery created visual mapping crashes. BlueMap 5.7 failed to serialize custom curved track geometry, crashing the web renderer due to class-loader separation in client/server mod architectures.
-                </p>
-              </div>
-              <div class="case-col">
-                <span class="case-col-label">THE ARCHITECTURE</span>
-                <p>
-                  Diagnosed class loader splits and engineered custom reflection handlers to bypass unrendered contraptions safely. Embedded a lightweight Ktor HTTP/SSE server directly into the NeoForge runtime for live player and TPS telemetry without impacting main-thread game tick rate.
-                </p>
-              </div>
-              <div class="case-col full-span">
-                <span class="case-col-label">CONTAINER INFRASTRUCTURE</span>
-                <div class="tech-spec-grid">
-                  <div class="spec-tile">
-                    <span class="spec-k">DOCKER ENGINE</span>
-                    <span class="spec-v">itzg/minecraft-server · Caddy file_server</span>
-                  </div>
-                  <div class="spec-tile">
-                    <span class="spec-k">DATA RESILIENCY</span>
-                    <span class="spec-v">Automated RCON save hooks · Scheduled restic mirrors</span>
-                  </div>
-                  <div class="spec-tile">
-                    <span class="spec-k">WEB MAP SYNC</span>
-                    <span class="spec-v">Reverse proxy :8501 · BlueMap /map/* strip routing</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <!-- 05: TECHNICAL ARSENAL -->
-      <section class="portfolio-section" id="arsenal" data-hud-id="05" data-hud-name="ARSENAL" aria-labelledby="arsenal-title">
-        <div class="section-meta">
-          <span class="section-index">04 // ARSENAL</span>
-          <div class="meta-rule"></div>
-        </div>
-        <div class="section-heading reveal">
-          <p class="eyebrow">SYSTEM CAPABILITIES</p>
-          <h2 id="arsenal-title">Field-proven<br /><em>technologies.</em></h2>
-        </div>
-        <div class="arsenal-matrix reveal">
-          <div class="arsenal-category">
-            <div class="cat-header">
-              <span class="cat-dot dot-cyan"></span>
-              <h4>BACKEND & CORE</h4>
-            </div>
-            <div class="arsenal-pills">
-              <span>C# / .NET 10</span>
-              <span>Python 3.11+</span>
-              <span>Node.js / TS</span>
-              <span>PostgreSQL / EF Core</span>
-              <span>REST / SSE / WebSockets</span>
-            </div>
+        <div class="movement reveal">
+          <div class="gear">
+            <span class="gear-name">THE DRIVE TRAIN</span>
+            <span class="gear-role">backend · state · logic</span>
+            <p>C# / .NET · Python · Node / TS · PostgreSQL / EF Core · REST / SSE</p>
           </div>
-
-          <div class="arsenal-category">
-            <div class="cat-header">
-              <span class="cat-dot dot-amber"></span>
-              <h4>INFRASTRUCTURE & OPS</h4>
-            </div>
-            <div class="arsenal-pills">
-              <span>Docker & Compose</span>
-              <span>Caddy / Nginx Reverse Proxy</span>
-              <span>Cloudflare Tunneling</span>
-              <span>WireGuard & Tailscale</span>
-              <span>Linux (Arch LTS / Debian)</span>
-            </div>
+          <div class="gear">
+            <span class="gear-name">THE ESCAPEMENT</span>
+            <span class="gear-role">regulation · deployment · time</span>
+            <p>Docker &amp; Compose · Caddy · Cloudflare tunnels · WireGuard / Tailscale · Arch &amp; Debian</p>
           </div>
-
-          <div class="arsenal-category">
-            <div class="cat-header">
-              <span class="cat-dot dot-violet"></span>
-              <h4>CLIENT & EMULATORS</h4>
-            </div>
-            <div class="arsenal-pills">
-              <span>Astro / Vite / React</span>
-              <span>HTML5 Canvas / WebGL</span>
-              <span>NeoForge Modding / Kotlin</span>
-              <span>Custom Audio APIs</span>
-              <span>Responsive CSS Architecture</span>
-            </div>
+          <div class="gear">
+            <span class="gear-name">THE OPTICAL PRISM</span>
+            <span class="gear-role">surface · light · play</span>
+            <p>Astro / Vite / React · Canvas / WebGL · NeoForge / Kotlin · audio APIs · responsive CSS</p>
           </div>
         </div>
       </section>
 
-      <!-- 06: CONTACT UPLINK -->
-      <section class="portfolio-section contact-section" id="contact" data-hud-id="06" data-hud-name="UPLINK" aria-labelledby="contact-title">
-        <div class="section-meta">
-          <span class="section-index">05 // UPLINK</span>
-          <div class="meta-rule"></div>
+      <!-- EPOCH III · CELESTIAL TELEGRAPH -->
+      <section class="epoch" id="telegraph" data-hud-id="III" data-hud-name="Telegraph" aria-labelledby="telegraph-title">
+        <div class="epoch-head reveal">
+          <p class="epoch-kicker">Epoch III · Celestial Telegraph</p>
+          <h2 id="telegraph-title">Leave a mark<br /><em>in the logbook.</em></h2>
         </div>
-        <div class="contact-panel reveal">
-          <p class="eyebrow">TRANSMISSION CHANNEL OPEN</p>
-          <h2 id="contact-title">Initiate contact for<br /><em>collaborations or queries.</em></h2>
-          <p>
-            Whether you are discussing high-concurrency architectures, enterprise systems, custom game servers, or exploring new automated workflows—the frequency is monitored.
-          </p>
-          <div class="uplink-links">
-            <a class="uplink-btn" href="https://github.com/RexCronous" target="_blank" rel="noreferrer">
-              <span class="btn-tech-idx">01</span>
-              <span>GITHUB // RexCronous</span>
-              <span class="btn-sub-indicator">OPEN</span>
-            </a>
-            <a class="uplink-btn" href="mailto:admin@cronous.my.id">
-              <span class="btn-tech-idx">02</span>
-              <span>COMMS // admin@cronous.my.id</span>
-              <span class="btn-sub-indicator">SEND</span>
-            </a>
-          </div>
-          <div class="terminal-footnote">
-            <span>[CRONOUS_TELEMETRY] 100.108.127.10 // TAILSCALE CONNECTED</span>
-          </div>
+        <div class="logbook reveal">
+          <div class="log-row"><span class="log-k">ENTRY 01 · GITHUB</span><a href="https://github.com/RexCronous" target="_blank" rel="noreferrer">github.com/RexCronous ↗</a></div>
+          <div class="log-row"><span class="log-k">ENTRY 02 · COMMS</span><a href="mailto:admin@cronous.my.id">admin@cronous.my.id ↗</a></div>
+          <div class="log-row"><span class="log-k">ENTRY 03 · RELAY</span><span class="log-v">100.108.127.10 · Tailscale dome link</span></div>
+          <p class="log-note">High-concurrency architecture, enterprise systems, game servers, autonomous workflows — the frequency is monitored.</p>
         </div>
       </section>
     </main>
 
-    <!-- Retro BGM Floating Player -->
     <div class="bgm-player" id="bgmPlayerComponent">
       <audio preload="none" class="music-background" loop src="/assets/misc/audio/Shikisai.mp3" id="bgmAudio"></audio>
-      <button class="bgm-play-btn" type="button" id="bgmPlayBtn" aria-label="Play background audio">
-        <img src="/assets/img/disc.svg" alt="" />
-      </button>
-      <div class="bgm-info">
-        <div class="bgm-title">Shikisai</div>
-        <div class="bgm-artist">りりあ。, 澤野弘之</div>
-      </div>
+      <button class="bgm-play-btn" type="button" id="bgmPlayBtn" aria-label="Play background audio"><img src="/assets/img/disc.svg" alt="" /></button>
+      <div class="bgm-info"><div class="bgm-title">Shikisai</div><div class="bgm-artist">りりあ。, 澤野弘之</div></div>
       <button class="bgm-info-btn" type="button" id="bgmInfoBtn" aria-label="Toggle track info"></button>
-      <div class="bgm-progress-wrapper" id="bgmProgressWrap">
-        <div class="bgm-progress-bar" id="bgmProgress">
-          <img src="/assets/img/rocket.png" alt="" />
-          <img src="/assets/img/rocketFlame.png" alt="" />
-        </div>
-      </div>
+      <div class="bgm-progress-wrapper" id="bgmProgressWrap"><div class="bgm-progress-bar" id="bgmProgress"><img src="/assets/img/rocket.png" alt="" /><img src="/assets/img/rocketFlame.png" alt="" /></div></div>
     </div>
   </body>
 </html>
