@@ -134,12 +134,12 @@ body::before {
 .log-row a:hover { color: var(--brass-light); }
 .log-note { color: var(--paper-dim); font-size: 0.95rem; line-height: 1.8; margin-top: 2rem; max-width: 570px; }
 
-.epoch-rail { display: none; }
-.rail-line { width: 1px; height: 150px; background: rgba(214,154,58,0.2); position: relative; }
-.rail-fill { width: 100%; height: 0; background: var(--brass); box-shadow: 0 0 8px var(--brass); }
+.epoch-rail { position: fixed; left: 2.2rem; top: 50%; transform: translateY(-50%); z-index: 85; display: flex; gap: 0.9rem; pointer-events: none; }
+.rail-line { width: 1px; height: 160px; background: rgba(214,154,58,0.22); position: relative; }
+.rail-fill { width: 100%; height: 0; background: var(--brass-light); box-shadow: 0 0 10px var(--brass-light); }
 .epoch-rail ol { padding: 0; margin: 0; list-style: none; display: flex; flex-direction: column; justify-content: space-between; }
-.epoch-rail li { display: flex; gap: 0.5rem; align-items: center; color: var(--paper-dim); font-family: 'Lilliput Steps', sans-serif; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1rem; }
-.epoch-rail li b { color: var(--brass); font-family: 'Cherotta', serif; font-size: 0.95rem; font-weight: 400; }
+.epoch-rail li { display: flex; gap: 0.6rem; align-items: center; color: rgba(244, 233, 201, 0.7); font-family: 'Lilliput Steps', sans-serif; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12rem; }
+.epoch-rail li b { color: var(--brass-light); font-family: 'Cherotta', serif; font-size: 1.05rem; font-weight: 400; }
 
 .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.8s ease, transform 0.8s ease; transition-delay: var(--delay, 0ms); }
 .reveal.active { opacity: 1; transform: translateY(0); }
@@ -147,7 +147,7 @@ body::before {
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } .reveal { opacity: 1 !important; transform: none !important; } }
 
-@media (max-width: 1100px) { .epoch-rail { display: none; } .site-header { padding-inline: 2rem; } }
+@media (max-width: 900px) { .epoch-rail { display: none; } .site-header { padding-inline: 2rem; } }
 @media (max-width: 900px) {
   .desktop-nav { display: none !important; }
   .site-header .wordmark { font-size: 1.1rem; }

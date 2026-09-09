@@ -1,14 +1,8 @@
-// Chronometer Observatory runtime: scroll-reactive armillary rings, epoch tracking, clean preloader
+// Chronometer Observatory runtime: epoch tracking, clock driver, scroll-reactive container
 (function () {
-  const sky = document.querySelector('.starrySky');
-  const chronoVessel = document.getElementById('chronoVessel');
-  const ringA = document.querySelector('.ring-a');
-  const ringB = document.querySelector('.ring-b');
-  const ringC = document.querySelector('.ring-c');
   const railFill = document.getElementById('hudTrackerFill');
   const sectorLabel = document.getElementById('clockSectorLabel');
   const epochItems = document.querySelectorAll('.epoch-rail li');
-  const firedPlates = new Set();
 
   // Chronometer horology clock driver (smooth, high-precision astronomical time)
   const hHand = document.getElementById('chronoHour');
@@ -83,11 +77,11 @@
 
       if (railFill) railFill.style.height = `${p * 100}%`;
 
-      // Armillary rings rotate with precision; the vessel stays fixed so the dial stays centered
-      if (ringA) ringA.style.transform = `rotate(${27 + p * 120}deg) scaleX(0.62)`;
-      if (ringB) ringB.style.transform = `rotate(${-39 - p * 90}deg) scaleY(0.55)`;
-      if (ringC) ringC.style.transform = `rotate(${18 + p * 60}deg) scaleX(0.82)`;
-      if (chronoVessel) chronoVessel.style.transform = `rotate(${p * 8}deg)`;
+      // Subtle scroll drift layered over the continuous ambient orbit
+      const container = document.querySelector('.chrono-instrument-container');
+      if (container) {
+        container.style.transform = `perspective(900px) rotateX(${p * 10}deg) rotateY(${-p * 8}deg)`;
+      }
 
       ticking = false;
     });

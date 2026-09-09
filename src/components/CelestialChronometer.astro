@@ -1,6 +1,6 @@
 ---
 // Astro Component: Celestial Chronometer Instrument
-// Self-contained horological instrument with astronomical brass bezel, calibrated numerals, reticle, and smooth hands.
+// Self-contained horological instrument with astronomical brass bezel, calibrated numerals, reticle, and 3D orbital rings that interweave.
 const numerals = [
   { roman: "XII", deg: 0 },
   { roman: "I", deg: 30 },
@@ -18,10 +18,15 @@ const numerals = [
 ---
 
 <div class="chrono-instrument-container" aria-label="Analog Celestial Chronometer">
-  <!-- Interactive & Scroll-Reactive Armillary Rings -->
-  <div class="armillary-ring ring-a" aria-hidden="true"></div>
-  <div class="armillary-ring ring-b" aria-hidden="true"></div>
-  <div class="armillary-ring ring-c" aria-hidden="true"></div>
+  <!-- Underlay Rings (Back Orbit) -->
+  <div class="rings-underlay" aria-hidden="true">
+    <div class="orbit-carrier ring-orbit-a-back">
+      <div class="armillary-ring ring-a"></div>
+    </div>
+    <div class="orbit-carrier ring-orbit-b-back">
+      <div class="armillary-ring ring-b"></div>
+    </div>
+  </div>
 
   <!-- Central Chronometer Vessel -->
   <div class="chrono-vessel" id="chronoVessel">
@@ -63,45 +68,130 @@ const numerals = [
       </div>
     </div>
   </div>
+
+  <!-- Overlay Rings (Front Orbit - passes directly in front of the clock face) -->
+  <div class="rings-overlay" aria-hidden="true">
+    <div class="orbit-carrier ring-orbit-a-front">
+      <div class="armillary-ring ring-a-front"></div>
+    </div>
+    <div class="orbit-carrier ring-orbit-b-front">
+      <div class="armillary-ring ring-b-front"></div>
+    </div>
+    <div class="orbit-carrier ring-orbit-c">
+      <div class="armillary-ring ring-c"></div>
+    </div>
+  </div>
 </div>
 
 <style>
   .chrono-instrument-container {
-    width: min(78vw, 420px);
+    width: min(78vw, 440px);
     aspect-ratio: 1;
-    margin: 2.5rem auto 1.2rem;
+    margin: 2rem auto 1.2rem;
     position: relative;
     display: grid;
     place-items: center;
     user-select: none;
+    perspective: 900px;
   }
 
-  /* Concentric Astronomical Armillary Orbit Rings */
+  /* 3D Orbit Layer Separation */
+  .rings-underlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .rings-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .orbit-carrier {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  /* Autonomous Ambient Loop Motion (gentle precession even without scrolling) */
+  .ring-orbit-a-back, .ring-orbit-a-front {
+    animation: orbitPrecessionA 44s linear infinite;
+  }
+  .ring-orbit-b-back, .ring-orbit-b-front {
+    animation: orbitPrecessionB 58s linear infinite reverse;
+  }
+  .ring-orbit-c {
+    animation: orbitPrecessionC 72s ease-in-out infinite alternate;
+  }
+
+  @keyframes orbitPrecessionA {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  @keyframes orbitPrecessionB {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  @keyframes orbitPrecessionC {
+    0% { transform: rotate(-12deg) scale(0.98); }
+    100% { transform: rotate(16deg) scale(1.03); }
+  }
+
+  /* Ring Styles */
   .armillary-ring {
     position: absolute;
     inset: 0;
     border-radius: 50%;
     pointer-events: none;
-    transition: transform 0.1s linear;
+    box-sizing: border-box;
   }
+
+  /* Ring A: Antique Celestial Brass Armillary */
   .ring-a {
-    transform: rotate(27deg) scaleX(0.62);
-    border: 1.5px solid rgba(241, 198, 107, 0.75);
-    box-shadow: 0 0 12px rgba(214, 154, 58, 0.2);
+    transform: rotate(27deg) scaleX(0.64);
+    border: 2px solid rgba(241, 198, 107, 0.45);
+    /* Back half: clip so only rear path is visible behind clock */
+    clip-path: polygon(0 0, 100% 0, 100% 50%, 0 50%);
   }
+
+  .ring-a-front {
+    transform: rotate(27deg) scaleX(0.64);
+    border: 2px solid rgba(241, 198, 107, 0.95);
+    box-shadow: 0 0 16px rgba(241, 198, 107, 0.5), inset 0 0 8px rgba(241, 198, 107, 0.3);
+    /* Front half: overlays the clock face directly */
+    clip-path: polygon(0 50%, 100% 50%, 100% 100%, 0 100%);
+  }
+
+  /* Ring B: Starlight Dashed Coordinate Ring */
   .ring-b {
-    transform: rotate(-39deg) scaleY(0.55);
-    border: 1.5px dashed rgba(214, 154, 58, 0.5);
+    transform: rotate(-38deg) scaleY(0.56);
+    border: 1.5px dashed rgba(169, 201, 237, 0.35);
+    clip-path: polygon(0 50%, 100% 50%, 100% 100%, 0 100%);
   }
+
+  .ring-b-front {
+    transform: rotate(-38deg) scaleY(0.56);
+    border: 1.5px dashed rgba(169, 201, 237, 0.85);
+    box-shadow: 0 0 14px rgba(169, 201, 237, 0.4);
+    clip-path: polygon(0 0, 100% 0, 100% 50%, 0 50%);
+  }
+
+  /* Ring C: Outer Meridian Gauge */
   .ring-c {
-    inset: 7%;
-    border: 1px solid rgba(169, 201, 237, 0.4);
-    transform: rotate(18deg) scaleX(0.82);
+    inset: 5%;
+    border: 1px solid rgba(214, 154, 58, 0.4);
+    transform: rotate(15deg) scaleX(0.85);
   }
 
   /* Central Dial Vessel */
   .chrono-vessel {
-    width: 76%;
+    width: 72%;
     aspect-ratio: 1;
     position: relative;
     z-index: 2;
@@ -136,7 +226,7 @@ const numerals = [
     position: absolute;
     top: 0;
     left: 50%;
-    transform-origin: 50% 150px;
+    transform-origin: 50% 145px;
     transform: translateX(-50%) rotate(var(--deg));
     background: rgba(244, 233, 201, 0.35);
   }
