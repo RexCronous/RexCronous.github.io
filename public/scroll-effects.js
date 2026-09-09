@@ -65,42 +65,63 @@
     epochs.forEach((ep) => epochObserver.observe(ep));
   }
 
-  // Scroll and continuous armillary ring engine
-  // Combines scroll position with smooth ambient idle drift, rotating back & front arcs simultaneously
+  // Scroll-driven armillary engine. The front/back arcs use identical transforms;
+  // only their clip-path differs, so the visible ring stays geometrically aligned.
   const ringABack = document.querySelector('.ring-a');
   const ringAFront = document.querySelector('.ring-a-front');
   const ringBBack = document.querySelector('.ring-b');
   const ringBFront = document.querySelector('.ring-b-front');
   const ringC = document.querySelector('.ring-c');
-  const chronoVessel = document.getElementById('chronoVessel');
+  const orbA = document.getElementById('orbA');
+  const orbB = document.getElementById('orbB');
+  const orbC = document.getElementById('orbC');
 
   let scrollProgress = 0;
+  const ringState = { a: 27, b: -38, c: 16 };
+  const instrument = document.querySelector('.chrono-instrument-container');
+
+  function setPair(back, front, transform) {
+    if (back) back.style.transform = transform;
+    if (front) front.style.transform = transform;
+  }
+
+  // Point on the visible ellipse: circle -> squash -> rotate (same order as CSS).
+  function placeOrb(orb, angleDeg, R, sx, sy, rotDeg) {
+    if (!orb) return;
+    const t = angleDeg * Math.PI / 180;
+    const r = rotDeg * Math.PI / 180;
+    const x0 = R * Math.cos(t) * sx;
+    const y0 = R * Math.sin(t) * sy;
+    const x = x0 * Math.cos(r) - y0 * Math.sin(r);
+    const y = x0 * Math.sin(r) + y0 * Math.cos(r);
+    orb.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  }
 
   function updateArmillary() {
     const time = performance.now();
-    // Gentle idle precession (even without scrolling)
     const idleA = (time * 0.008) % 360;
     const idleB = (time * -0.006) % 360;
     const idleC = Math.sin(time * 0.0008) * 8;
+    ringState.a = 27 + idleA + scrollProgress * 140;
+    ringState.b = -38 + idleB + scrollProgress * -110;
+    ringState.c = 16 + idleC + scrollProgress * 50;
 
-    // Scroll-derived rotation (immediate response to scroll position)
-    const scrollDegA = scrollProgress * 140;
-    const scrollDegB = scrollProgress * -110;
-    const scrollDegC = scrollProgress * 50;
+    // CSS vars are the single source of truth for both arc layers.
+    if (instrument) {
+      instrument.style.setProperty('--rot-a', `${ringState.a}deg`);
+      instrument.style.setProperty('--rot-b', `${ringState.b}deg`);
+      instrument.style.setProperty('--rot-c', `${ringState.c}deg`);
+    }
+    setPair(ringABack, ringAFront, `rotate(${ringState.a}deg) scaleX(0.62)`);
+    setPair(ringBBack, ringBFront, `rotate(${ringState.b}deg) scaleY(0.58)`);
+    if (ringC) ringC.style.transform = `rotate(${ringState.c}deg) scaleX(.88)`;
 
-    const totalA = 27 + idleA + scrollDegA;
-    const totalB = -38 + idleB + scrollDegB;
-    const totalC = 16 + idleC + scrollDegC;
-
-    // Both front and back arcs rotate at identical angles to form one continuous ring that weaves
-    if (ringABack) ringABack.style.transform = `rotate(${totalA}deg) scaleX(0.64)`;
-    if (ringAFront) ringAFront.style.transform = `rotate(${totalA}deg) scaleX(0.64)`;
-
-    if (ringBBack) ringBBack.style.transform = `rotate(${totalB}deg) scaleY(0.56)`;
-    if (ringBFront) ringBFront.style.transform = `rotate(${totalB}deg) scaleY(0.56)`;
-
-    if (ringC) ringC.style.transform = `rotate(${totalC}deg) scaleX(0.85)`;
-    if (chronoVessel) chronoVessel.style.transform = `rotate(${scrollProgress * 6}deg)`;
+    // Orbital particles ride the visible ellipses: same R, squash, and rotation.
+    const box = instrument ? instrument.getBoundingClientRect() : null;
+    const R = box ? Math.min(box.width, box.height) / 2 : 180;
+    placeOrb(orbA, (time * 0.02 + scrollProgress * 140) % 360, R, 0.62, 1, ringState.a);
+    placeOrb(orbB, (time * -0.016 - scrollProgress * 110 + 145) % 360, R, 1, 0.58, ringState.b);
+    placeOrb(orbC, (time * 0.011 + scrollProgress * 50 + 220) % 360, R * 0.9, 0.88, 1, ringState.c);
 
     requestAnimationFrame(updateArmillary);
   }

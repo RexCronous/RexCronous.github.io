@@ -1,13 +1,26 @@
-/* CelestialChronometer.astro public stylesheet */
-.chrono-instrument-container{width:min(84vw,440px);aspect-ratio:1;margin:2rem auto 1.2rem;position:relative;display:grid;place-items:center;user-select:none}
+/* CelestialChronometer.astro public stylesheet
+   Front/back arcs share one geometry via CSS vars, so the top layer
+   can never drift out of scale from the rear layer. */
+.chrono-instrument-container{--sq-a:0.62;--sq-b:0.58;--rot-a:27deg;--rot-b:-38deg;--rot-c:16deg;width:min(84vw,440px);aspect-ratio:1;margin:2rem auto 1.2rem;position:relative;display:grid;place-items:center;user-select:none}
 .rings-underlay,.rings-overlay{position:absolute;inset:0;pointer-events:none}
 .rings-underlay{z-index:1}.rings-overlay{z-index:4}
-.armillary-ring{position:absolute;inset:0;border-radius:50%;pointer-events:none;box-sizing:border-box;will-change:transform}
-.ring-a{border:2px solid rgba(241,198,107,.45);clip-path:polygon(0 0,100% 0,100% 50%,0 50%)}
-.ring-a-front{border:2px solid rgba(241,198,107,.95);box-shadow:0 0 16px rgba(241,198,107,.5),inset 0 0 8px rgba(241,198,107,.3);clip-path:polygon(0 50%,100% 50%,100% 100%,0 100%)}
-.ring-b{border:1.5px dashed rgba(169,201,237,.35);clip-path:polygon(0 50%,100% 50%,100% 100%,0 100%)}
-.ring-b-front{border:1.5px dashed rgba(169,201,237,.85);box-shadow:0 0 14px rgba(169,201,237,.4);clip-path:polygon(0 0,100% 0,100% 50%,0 50%)}
-.ring-c{inset:6%;border:1px solid rgba(214,154,58,.4)}
+.armillary-ring{position:absolute;inset:0;border-radius:50%;pointer-events:none;box-sizing:border-box;will-change:transform;transform-origin:50% 50%}
+/* Ring A: rear top-half + front bottom-half, same rotation + squash.
+   2% overlap at the seam so the halves can never show a gap. */
+.ring-a,.ring-a-front{transform:rotate(var(--rot-a)) scaleX(var(--sq-a))}
+.ring-a{border:2px solid rgba(241,198,107,.45);clip-path:polygon(0 0,100% 0,100% 51%,0 51%)}
+.ring-a-front{border:2px solid rgba(241,198,107,.9);box-shadow:0 0 10px rgba(241,198,107,.35);clip-path:polygon(0 49%,100% 49%,100% 100%,0 100%)}
+/* Ring B: rear bottom-half + front top-half, same rotation + squash */
+.ring-b,.ring-b-front{transform:rotate(var(--rot-b)) scaleY(var(--sq-b))}
+.ring-b{border:1.5px dashed rgba(169,201,237,.35);clip-path:polygon(0 49%,100% 49%,100% 100%,0 100%)}
+.ring-b-front{border:1.5px dashed rgba(169,201,237,.8);box-shadow:0 0 10px rgba(169,201,237,.3);clip-path:polygon(0 0,100% 0,100% 51%,0 51%)}
+/* Ring C: thin outer gauge, full circle behind the dial */
+.ring-c{inset:5%;border:1px solid rgba(214,154,58,.35);transform:rotate(var(--rot-c)) scaleX(.88)}
+/* Orbs ride exactly on their ring ellipse; positions set per-frame by scroll-effects.js */
+.ring-orb{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;pointer-events:none;will-change:transform}
+.orb-a{background:radial-gradient(circle,#ffe9b0 0%,#f1c66b 55%,rgba(241,198,107,0) 75%);box-shadow:0 0 10px 2px rgba(241,198,107,.8)}
+.orb-b{background:radial-gradient(circle,#dcecff 0%,#a9c9ed 55%,rgba(169,201,237,0) 75%);box-shadow:0 0 10px 2px rgba(169,201,237,.8)}
+.orb-c{background:radial-gradient(circle,#fff 0%,#d69a3a 60%,rgba(214,154,58,0) 78%);box-shadow:0 0 8px 2px rgba(214,154,58,.7);width:7px;height:7px;margin:-3.5px 0 0 -3.5px}
 .chrono-vessel{width:72%;aspect-ratio:1;position:relative;z-index:2;display:grid;place-items:center}
 .chrono-bezel{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at center,rgba(14,20,42,.94),rgba(7,10,23,.98) 78%);border:2px solid rgba(241,198,107,.85);box-shadow:0 0 24px rgba(214,154,58,.25),inset 0 0 20px rgba(0,0,0,.8),inset 0 0 8px rgba(241,198,107,.2);position:relative;display:grid;place-items:center;box-sizing:border-box}
 .chrono-ticks-layer{position:absolute;inset:5px;border-radius:50%;pointer-events:none}
@@ -27,3 +40,4 @@
 .chrono-sec{width:1.2px;height:44%;background:#a9c9ed;box-shadow:0 0 14px #a9c9ed}
 .chrono-pivot-cap{position:absolute;width:12px;height:12px;border-radius:50%;background:#f1c66b;border:2px solid #070a17;box-shadow:0 0 10px #d69a3a;z-index:12}
 @media(max-width:600px){.chrono-instrument-container{width:min(88vw,320px)}.chrono-tick{transform-origin:50% 115px}}
+@media(prefers-reduced-motion:reduce){.ring-orb{display:none}}
