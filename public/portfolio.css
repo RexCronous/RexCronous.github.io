@@ -893,3 +893,292 @@ html, body {
     max-width: calc(100vw - 3rem);
   }
 }
+/* Case Studies Container & Specs Styling */
+.case-studies-container {
+  display: flex;
+  flex-direction: column;
+  gap: 3rem;
+  margin-top: 2.5rem;
+}
+
+.case-study-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-bright);
+  border-radius: 8px;
+  padding: 2.5rem;
+  position: relative;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 36px rgba(6, 8, 20, 0.65);
+}
+
+.case-header {
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 1.2rem;
+  margin-bottom: 2rem;
+}
+
+.case-tag {
+  font-family: 'Lilliput Steps', sans-serif;
+  font-size: 0.82rem;
+  color: var(--accent-gold);
+  letter-spacing: 0.2rem;
+  margin-bottom: 0.5rem;
+}
+
+.case-header h3 {
+  font-family: 'Android Assasins', sans-serif;
+  font-size: clamp(1.4rem, 2.5vw, 2rem);
+  color: var(--text-main);
+  margin: 0;
+  letter-spacing: 0.08rem;
+}
+
+.case-body-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.5rem;
+}
+
+.case-col.full-span {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 1.8rem;
+}
+
+.case-col-label {
+  font-family: 'Lilliput Steps', sans-serif;
+  font-size: 0.75rem;
+  color: var(--accent-blue);
+  letter-spacing: 0.18rem;
+  display: block;
+  margin-bottom: 0.8rem;
+}
+
+.case-col p {
+  font-family: 'Metropolis', sans-serif;
+  font-size: 1rem;
+  line-height: 1.8;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.tech-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.5rem;
+  margin-top: 0.8rem;
+}
+
+.spec-tile {
+  background: rgba(6, 8, 20, 0.5);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.spec-k {
+  font-family: 'Lilliput Steps', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.15rem;
+  color: var(--accent-gold);
+}
+
+.spec-v {
+  font-family: 'Metropolis', sans-serif;
+  font-size: 0.9rem;
+  color: var(--text-cream);
+  line-height: 1.5;
+}
+
+/* ============================================================ */
+/* Fixed Section HUD Tracker                                    */
+/* ============================================================ */
+.section-hud-tracker {
+  position: fixed;
+  left: 2.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  z-index: 85;
+  pointer-events: none;
+}
+
+.hud-tracker-line {
+  width: 2px;
+  height: 140px;
+  background: rgba(122, 169, 237, 0.15);
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.hud-tracker-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0%;
+  background: var(--accent-gold);
+  box-shadow: 0 0 8px var(--accent-gold);
+  transition: height 0.15s ease-out;
+}
+
+.hud-tracker-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.hud-sec-id {
+  font-family: 'Lilliput Steps', sans-serif;
+  font-size: 1rem;
+  color: var(--accent-gold);
+  letter-spacing: 0.15rem;
+}
+
+.hud-sec-name {
+  font-family: 'Lilliput Steps', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.18rem;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+
+/* ============================================================ */
+/* Mobile Navigation Drawer                                     */
+/* ============================================================ */
+.mobile-menu-trigger {
+  display: none;
+  background: transparent;
+  border: none;
+  color: var(--accent-gold);
+  font-family: 'Android Assasins', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.15rem;
+  cursor: pointer;
+  padding: 0.4rem 0.6rem;
+}
+
+.mobile-drawer {
+  position: fixed;
+  top: 0;
+  right: -100%;
+  width: min(85vw, 360px);
+  height: 100vh;
+  background: rgba(6, 8, 20, 0.96);
+  backdrop-filter: blur(20px);
+  border-left: 1px solid var(--border-bright);
+  z-index: 99;
+  display: flex;
+  flex-direction: column;
+  padding: 2rem;
+  box-sizing: border-box;
+  transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mobile-drawer.drawer-open {
+  right: 0;
+}
+
+.drawer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 1.2rem;
+  margin-bottom: 2rem;
+}
+
+.drawer-title {
+  font-family: 'Lilliput Steps', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.15rem;
+  color: var(--accent-blue);
+}
+
+.drawer-close {
+  background: transparent;
+  border: none;
+  color: var(--accent-gold);
+  font-family: 'Android Assasins', sans-serif;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.drawer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  flex-grow: 1;
+}
+
+.drawer-item {
+  color: var(--text-cream);
+  text-decoration: none;
+  font-family: 'Android Assasins', sans-serif;
+  font-size: 1.25rem;
+  letter-spacing: 0.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid rgba(122, 169, 237, 0.08);
+}
+
+.drawer-item:hover {
+  color: var(--accent-gold);
+}
+
+.drawer-footer {
+  font-family: 'Lilliput Steps', sans-serif;
+  font-size: 0.7rem;
+  color: var(--text-sub);
+  letter-spacing: 0.15rem;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 1rem;
+}
+
+/* ============================================================ */
+/* Accessibility & Reduced Motion                               */
+/* ============================================================ */
+:focus-visible {
+  outline: 2px solid var(--accent-gold) !important;
+  outline-offset: 4px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@media (max-width: 1100px) {
+  .section-hud-tracker {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .desktop-nav {
+    display: none;
+  }
+  .mobile-menu-trigger {
+    display: block;
+  }
+  .case-body-grid {
+    grid-template-columns: 1fr;
+    gap: 1.8rem;
+  }
+}
