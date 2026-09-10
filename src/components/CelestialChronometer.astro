@@ -20,7 +20,6 @@ const numerals = [
   <div class="rings-underlay" aria-hidden="true">
     <div class="armillary-ring ring-a"></div>
     <div class="armillary-ring ring-b"></div>
-    <div class="armillary-ring ring-c"></div>
   </div>
 
   <!-- Central Chronometer Vessel (fixed dial, never rotates) -->
@@ -58,8 +57,12 @@ const numerals = [
   <div class="rings-overlay" aria-hidden="true">
     <div class="armillary-ring ring-a-front"></div>
     <div class="armillary-ring ring-b-front"></div>
-    <span class="ring-orb orb-a" id="orbA"></span>
-    <span class="ring-orb orb-b" id="orbB"></span>
-    <span class="ring-orb orb-c" id="orbC"></span>
+    <div class="armillary-ring ring-c"></div>
   </div>
+
+  <!-- Ring orbs: direct children of the container (not the overlay layer) so the
+       per-frame engine can drop them behind the dial on the rear half of orbit. -->
+  <span class="ring-orb orb-a" id="orbA" aria-hidden="true"></span>
+  <span class="ring-orb orb-b" id="orbB" aria-hidden="true"></span>
+  <span class="ring-orb orb-c" id="orbC" aria-hidden="true"></span>
 </div>

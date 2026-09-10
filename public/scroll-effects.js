@@ -79,6 +79,8 @@
   let scrollProgress = 0;
   const ringState = { a: 27, b: -38, c: 16 };
   const instrument = document.querySelector('.chrono-instrument-container');
+  const SQ_A = parseFloat(getComputedStyle(instrument).getPropertyValue('--sq-a')) || 0.66;
+  const SQ_B = parseFloat(getComputedStyle(instrument).getPropertyValue('--sq-b')) || 0.58;
 
   function setPair(back, front, transform) {
     if (back) back.style.transform = transform;
@@ -86,7 +88,19 @@
   }
 
   // Point on the visible ellipse: circle -> squash -> rotate (same order as CSS).
-  function placeOrb(orb, angleDeg, R, sx, sy, rotDeg) {
+  // Also resolves orb depth: rear half drops behind the dial (z 1, dimmed,
+  // shrunk) with a smooth fade across the seam instead of a hard flip.
+  function orbDepth(orb, y0, R, sy, rearWhenNegative) {
+    const edge = Math.max(-1, Math.min(1, y0 / Math.max(1, R * sy)));
+    const t = Math.min(1, Math.abs(edge) / 0.18);
+    const smooth = t * t * (3 - 2 * t);
+    const rear = rearWhenNegative ? y0 < 0 : y0 > 0;
+    orb.style.zIndex = rear ? '1' : '5';
+    orb.style.opacity = (rear ? 0.45 + 0.4 * smooth : 0.9 + 0.1 * smooth).toFixed(2);
+    return rear ? 0.8 + 0.2 * smooth : 0.95 + 0.05 * smooth;
+  }
+
+  function placeOrb(orb, angleDeg, R, sx, sy, rotDeg, rearWhenNegative, alwaysFront) {
     if (!orb) return;
     const t = angleDeg * Math.PI / 180;
     const r = rotDeg * Math.PI / 180;
@@ -94,7 +108,14 @@
     const y0 = R * Math.sin(t) * sy;
     const x = x0 * Math.cos(r) - y0 * Math.sin(r);
     const y = x0 * Math.sin(r) + y0 * Math.cos(r);
-    orb.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    let s = 1;
+    if (alwaysFront) {
+      orb.style.zIndex = '5';
+      orb.style.opacity = '1';
+    } else {
+      s = orbDepth(orb, y0, R, sy, rearWhenNegative);
+    }
+    orb.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(3)})`;
   }
 
   function updateArmillary() {
@@ -112,16 +133,21 @@
       instrument.style.setProperty('--rot-b', `${ringState.b}deg`);
       instrument.style.setProperty('--rot-c', `${ringState.c}deg`);
     }
-    setPair(ringABack, ringAFront, `rotate(${ringState.a}deg) scaleX(0.62)`);
-    setPair(ringBBack, ringBFront, `rotate(${ringState.b}deg) scaleY(0.58)`);
+    setPair(ringABack, ringAFront, `rotate(${ringState.a}deg) scaleX(${SQ_A})`);
+    setPair(ringBBack, ringBFront, `rotate(${ringState.b}deg) scaleY(${SQ_B})`);
     if (ringC) ringC.style.transform = `rotate(${ringState.c}deg) scaleX(.88)`;
 
-    // Orbital particles ride the visible ellipses: same R, squash, and rotation.
+    // Orbital particles ride the visible ellipses. Radii measured from the rendered
+    // ring boxes (offsetWidth ignores transforms), so CSS scale-ups and media queries
+    // stay in sync automatically. Rear half => behind the dial, front half => over it.
     const box = instrument ? instrument.getBoundingClientRect() : null;
     const R = box ? Math.min(box.width, box.height) / 2 : 180;
-    placeOrb(orbA, (time * 0.02 + scrollProgress * 140) % 360, R, 0.62, 1, ringState.a);
-    placeOrb(orbB, (time * -0.016 - scrollProgress * 110 + 145) % 360, R, 1, 0.58, ringState.b);
-    placeOrb(orbC, (time * 0.011 + scrollProgress * 50 + 220) % 360, R * 0.9, 0.88, 1, ringState.c);
+    const RA = ringABack ? ringABack.offsetWidth / 2 : R;
+    const RB = ringBBack ? ringBBack.offsetWidth / 2 : R;
+    const RC = ringC ? ringC.offsetWidth / 2 : R * 0.9;
+    placeOrb(orbA, (time * 0.02 + scrollProgress * 140) % 360, RA, SQ_A, 1, ringState.a, true, false);
+    placeOrb(orbB, (time * -0.016 - scrollProgress * 110 + 145) % 360, RB, 1, SQ_B, ringState.b, false, false);
+    placeOrb(orbC, (time * 0.011 + scrollProgress * 50 + 220) % 360, RC, 0.88, 1, ringState.c, true, true);
 
     requestAnimationFrame(updateArmillary);
   }
