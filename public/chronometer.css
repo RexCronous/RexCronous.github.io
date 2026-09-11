@@ -39,6 +39,7 @@
 }
 @media (max-width: 600px) {
   .chrono-instrument-container {
-    width: min(88vw, 320px);
+    width: min(100vw, 360px);
+    margin: -1.5rem auto -2.5rem;
   }
 }
