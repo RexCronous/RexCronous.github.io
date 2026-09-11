@@ -10,15 +10,18 @@
 
   const ROMAN = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
   const D2R = Math.PI / 180;
-  const FOCAL = 4.0; // perspective strength; larger = weaker (keeps front arcs inside canvas)
+  const FOCAL = 6.0; // perspective strength; larger = weaker (keeps front arcs inside canvas)
 
   const RINGS = [
-    { key: 'a', kind: 'brass', r: 0.9, tiltX: 12, tiltY: 48, base: 27, idle: 0.008, scroll: 140, width: 2, dash: null,
+    // R > 0.65 with conservative tilts so minor axes stay comfortably outside
+    // the clock dial (dialR = 0.50). Rings encircle the clock in true 3D orbit
+    // without ever piercing the face, numerals, or bezel.
+    { key: 'a', kind: 'brass', r: 0.78, tiltX: 14, tiltY: 26, base: 27, idle: 0.008, scroll: 140, width: 2,
       front: 'rgba(241,198,107,0.95)', back: 'rgba(241,198,107,0.45)' },
-    { key: 'b', kind: 'star', r: 0.86, tiltX: 54, tiltY: -18, base: -38, idle: -0.006, scroll: -110, width: 1.5, dash: [6, 5],
-      front: 'rgba(169,201,237,0.9)', back: 'rgba(169,201,237,0.38)' },
-    { key: 'c', kind: 'gauge', r: 0.96, tiltX: 8, tiltY: 28, base: 16, idle: 0, scroll: 50, width: 1, dash: null,
-      front: 'rgba(214,154,58,0.5)', back: 'rgba(214,154,58,0.3)' },
+    { key: 'b', kind: 'star', r: 0.70, tiltX: 20, tiltY: -16, base: -38, idle: -0.006, scroll: -110, width: 1.6,
+      front: 'rgba(169,201,237,0.95)', back: 'rgba(169,201,237,0.40)' },
+    { key: 'c', kind: 'meridian', r: 0.86, tiltX: 0, tiltY: 0, base: 0, idle: 0, scroll: 0, width: 1,
+      front: 'rgba(214,154,58,0.4)', back: 'rgba(214,154,58,0.4)' },
   ];
   const ORBS = [
     { ring: 'a', speed: 0.02, dir: 1, phase: 0, size: 5, glow: '241,198,107' },
@@ -84,24 +87,65 @@
     return pts;
   }
 
-  function strokeRingPass(pts, ring, cx, cy, half, frontPass) {
+  // Base layer: full closed loop, one path, uniform alpha. A closed loop has
+  // no endpoints, so it can never show blunt cuts. Drawn before the dial.
+  function strokeFullRing(pts, ring, cx, cy, half) {
     ctx.save();
     ctx.lineWidth = ring.width * dpr;
-    if (ring.dash) ctx.setLineDash(ring.dash.map((v) => v * dpr));
     ctx.lineCap = 'round';
-    let started = false;
-    for (const p of pts) {
-      const isFront = p.z >= 0;
-      if (isFront !== frontPass) { started = false; continue; }
-      const [sx, sy] = project(p.x, p.y, p.z, cx, cy, half);
-      // Smooth seam: fade alpha + thin near z~0 so halves blend, never pop.
-      const edge = Math.min(1, Math.abs(p.z) / (half * 0.12));
-      const k = edge * edge * (3 - 2 * edge);
-      const col = frontPass ? ring.front : ring.back;
-      ctx.strokeStyle = col;
-      ctx.globalAlpha = frontPass ? 0.55 + 0.45 * k : 0.35 + 0.35 * k;
-      if (!started) { ctx.beginPath(); ctx.moveTo(sx, sy); started = true; }
-      else { ctx.lineTo(sx, sy); ctx.stroke(); ctx.beginPath(); ctx.moveTo(sx, sy); }
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = ring.back;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      const [sx, sy] = project(pts[i].x, pts[i].y, pts[i].z, cx, cy, half);
+      if (i === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    }
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function strokeFrontArc(pts, ring, cx, cy, half) {
+    const n = pts.length - 1;
+    const OVER = 14;
+    const mem = new Array(n);
+    for (let i = 0; i < n; i++) mem[i] = pts[i].z >= 0;
+
+    // Draw the front arc as short overlapping segments with distance-based alpha taper.
+    // Near the z=0 horizon, alpha matches ring.back so the transition is invisible.
+    ctx.save();
+    ctx.lineWidth = ring.width * dpr;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = ring.front;
+
+    for (let i = 0; i < n; i++) {
+      // Check if this segment connects points that are at or near front
+      let inFront = false;
+      let minDepth = 999;
+      for (let k = -OVER; k <= OVER; k++) {
+        const idx = (i + k + n) % n;
+        if (mem[idx]) {
+          inFront = true;
+          minDepth = Math.min(minDepth, Math.abs(k));
+        }
+      }
+      if (!inFront) continue;
+
+      // Depth fade: 0 at edge of OVER window, 1 well inside front half
+      const t = Math.max(0, Math.min(1, 1 - (minDepth / OVER)));
+      const alpha = 0.35 + 0.60 * (t * t * (3 - 2 * t)); // smoothstep
+      ctx.globalAlpha = alpha;
+
+      const [x1, y1] = project(pts[i].x, pts[i].y, pts[i].z, cx, cy, half);
+      const [x2, y2] = project(pts[i + 1].x, pts[i + 1].y, pts[i + 1].z, cx, cy, half);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
     }
     ctx.restore();
     ctx.globalAlpha = 1;
@@ -222,7 +266,7 @@
     const t = reduceMotion ? 0 : time;
     const half = (S * dpr) / 2;
     const cx = half, cy = half;
-    const dialR = half * 0.6;
+    const dialR = half * 0.52;
 
     const spins = {};
     for (const ring of RINGS) {
@@ -239,9 +283,7 @@
     for (const ring of RINGS) {
       const pts = ringPoints(ring, spins[ring.key], half);
       cache[ring.key] = pts;
-      const proj = pts.map((p) => ({ ...p, s: project(p.x, p.y, p.z, cx, cy, half) }));
-      cache[ring.key + '_p'] = proj;
-      strokeRingPass(pts.map((p, i) => ({ ...p, sx: proj[i].s[0], sy: proj[i].s[1] })), ring, cx, cy, half, false);
+      strokeFullRing(pts, ring, cx, cy, half);
     }
 
     // 1b) Rear orbs (behind the dial => occluded naturally, drawn before dial)
@@ -262,7 +304,7 @@
     // 3) Front halves of all rings (z >= 0)
     for (const ring of RINGS) {
       const pts = cache[ring.key];
-      strokeRingPass(pts, ring, cx, cy, half, true);
+      strokeFrontArc(pts, ring, cx, cy, half);
     }
 
     // 3b) Front orbs
