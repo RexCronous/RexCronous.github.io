@@ -1,8 +1,8 @@
 /* CelestialChronometer.astro public stylesheet (Canvas UI mode) */
 .chrono-instrument-container {
-  width: min(84vw, 440px);
+  width: min(88vw, 560px);
   aspect-ratio: 1;
-  margin: 2rem auto 1.2rem;
+  margin: 0.6rem auto 0.4rem;
   position: relative;
   display: grid;
   place-items: center;
