@@ -190,15 +190,25 @@
     g.addColorStop(1, '#070a17');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(cx, cy, dialR, 0, Math.PI * 2); ctx.fill();
-    // bezel: outer brass + inner hairline
+    // dial bezel: outer brass + inner hairline
     ctx.lineWidth = 2 * dpr;
     ctx.strokeStyle = 'rgba(214,154,58,0.9)';
     ctx.beginPath(); ctx.arc(cx, cy, dialR, 0, Math.PI * 2); ctx.stroke();
     ctx.lineWidth = 1 * dpr;
     ctx.strokeStyle = 'rgba(214,154,58,0.42)';
     ctx.beginPath(); ctx.arc(cx, cy, dialR * 0.93, 0, Math.PI * 2); ctx.stroke();
-    // numerals only — no minute ticks (clean face, less dense on mobile)
-    // romans
+
+    // minute ticks: subtle dots on the non-hour marks (skips every 5th mark where hours sit)
+    for (let i = 0; i < 60; i++) {
+      if (i % 5 === 0) continue; // replaced by Roman numeral
+      const a = i * 6 * D2R;
+      ctx.fillStyle = 'rgba(244,233,201,0.32)';
+      ctx.beginPath();
+      ctx.arc(cx + dialR * 0.93 * Math.sin(a), cy - dialR * 0.93 * Math.cos(a), 0.9 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // hour marks: Roman numerals at the 12 primary positions
     ctx.fillStyle = '#f1c66b';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `${dialR * 0.115}px Cherotta, serif`;
