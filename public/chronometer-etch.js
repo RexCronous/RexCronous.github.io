@@ -198,7 +198,7 @@
     ctx.strokeStyle = 'rgba(214,154,58,0.42)';
     ctx.beginPath(); ctx.arc(cx, cy, dialR * 0.93, 0, Math.PI * 2); ctx.stroke();
 
-    // minute track: original hairline ticks, hour slots left empty for numerals
+    // minute track: hairline ticks, hour slots empty (numerals live below)
     for (let i = 0; i < 60; i++) {
       if (i % 5 === 0) continue; // hour slots carry numerals now
       const a = i * 6 * D2R;
@@ -210,14 +210,18 @@
       ctx.stroke();
     }
 
-    // hour marks: Roman numerals pushed out onto the old major-tick track
+    // dual-track divider: separates outer minute ring from hour numeral ring
+    ctx.strokeStyle = 'rgba(214,154,58,0.30)';
+    ctx.lineWidth = 1 * dpr;
+    ctx.beginPath(); ctx.arc(cx, cy, dialR * 0.85, 0, Math.PI * 2); ctx.stroke();
+
+    // hour ring: Roman numerals centered on their own track
     ctx.fillStyle = '#f1c66b';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `${dialR * 0.115}px Cherotta, serif`;
+    ctx.font = `${dialR * 0.12}px Cherotta, serif`;
     for (let i = 0; i < 12; i++) {
       const a = i * 30 * D2R;
-      // center on the old major-tick track: (0.87 + 0.96) / 2
-      ctx.fillText(ROMAN[i], cx + dialR * 0.915 * Math.sin(a), cy - dialR * 0.915 * Math.cos(a));
+      ctx.fillText(ROMAN[i], cx + dialR * 0.72 * Math.sin(a), cy - dialR * 0.72 * Math.cos(a));
     }
     // reticle + telemetry
     ctx.strokeStyle = 'rgba(214,154,58,0.35)';
