@@ -241,10 +241,10 @@
     ctx.stroke();
   }
 
-  // Flat dot + small halo. Glow/opacity lerp continuously with depth t
+  // Flat dot + small halo. Glow/opacity/size lerp continuously with depth t
   // (0 = deepest rear, 1 = closest front), so crossing layers never pops.
   function drawOrb(sx, sy, size, glow, t) {
-    const r = size * dpr;
+    const r = size * (0.85 + 0.15 * t) * dpr;
     ctx.save();
     const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 3.4);
     halo.addColorStop(0, `rgba(${glow},${(0.25 + 0.30 * t).toFixed(3)})`);
@@ -299,7 +299,7 @@
       const [sx, sy] = project(x, y, z, cx, cy, half);
       const t = orbT(z, zmax[r.key]);
       draws.push({ o, sx, sy, z, t });
-      if (z < 0) drawOrb(sx, sy, o.size * 0.85, glowOf[o.ring], t);
+      if (z < 0) drawOrb(sx, sy, o.size, glowOf[o.ring], t);
     }
     // dial occludes rear
     drawDial(cx, cy, dialR, now);
