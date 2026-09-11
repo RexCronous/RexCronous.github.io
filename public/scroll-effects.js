@@ -5,7 +5,7 @@
   const epochItems = document.querySelectorAll('.epoch-rail li');
 
   // Note: the chronometer dial, rings, and orbs are rendered by
-  // public/chronometer-canvas.js on #chronoCanvas (true 3D z-sorting).
+  // public/chronometer-etch.js on #chronoGL (flat etched astrolabe).
   // This file only broadcasts scroll progress; the canvas owns its own loop.
   function broadcastScroll(p) {
     window.__chronoScroll = p;
