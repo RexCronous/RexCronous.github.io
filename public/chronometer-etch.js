@@ -11,16 +11,18 @@
   const FOCAL = 6.0;
 
   // r + tilts chosen so minor axes clear dial (0.48) + bezel (~0.51).
+  // frgb/brgb + fa/ba pairs drive the horizon gradient: each segment lerps
+  // between rear etch and front line, so no hard layering cut at z=0.
   const RINGS = [
     { key: 'a', kind: 'brass', r: 0.78, tiltX: 14, tiltY: 26, base: 27,
       idle: 4.5, scroll: 140, width: 1.5,
-      front: 'rgba(241,198,107,0.88)', back: 'rgba(214,154,58,0.30)' },
+      frgb: [241,198,107], fa: 0.88, brgb: [214,154,58], ba: 0.30 },
     { key: 'b', kind: 'star', r: 0.70, tiltX: 20, tiltY: -16, base: -38,
       idle: -3.2, scroll: -110, width: 1,
-      front: 'rgba(169,201,237,0.80)', back: 'rgba(169,201,237,0.28)' },
+      frgb: [169,201,237], fa: 0.80, brgb: [169,201,237], ba: 0.28 },
     { key: 'c', kind: 'meridian', r: 0.86, tiltX: 0, tiltY: 0, base: 0,
       idle: 0, scroll: 0, width: 1,
-      front: 'rgba(214,154,58,0.30)', back: 'rgba(214,154,58,0.30)' },
+      frgb: [214,154,58], fa: 0.30, brgb: [214,154,58], ba: 0.30 },
   ];
   const ORBS = [
     { ring: 'a', speed: 11, dir: 1, phase: 0, size: 3.5 },
@@ -74,33 +76,46 @@
     return pts;
   }
 
-  // Full loop in back tone, then front arc over it. Single strokes, no glow.
-  function strokeFlat(pts, ring, cx, cy, half) {
+  // Continuous gradient line along ring loop. For each segment between pts[i]
+  // and pts[i+1], opacity and color are computed from average depth z.
+  // zRange maps z in [-maxZ, +maxZ] -> t in [0, 1] via smoothstep, creating
+  // an unbroken gradient where front seamlessly transitions to rear.
+  // When frontOnly is true, skips segments with z < 0 (used for the layer drawn
+  // over the dial to restore true depth occlusions without edge cuts).
+  function strokeGradRing(pts, ring, cx, cy, half, frontOnly) {
+    const N = pts.length - 1;
     ctx.save();
     ctx.lineWidth = ring.width * dpr;
-    ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     if (ring.kind === 'meridian') ctx.setLineDash([5 * dpr, 6 * dpr]);
-    ctx.strokeStyle = ring.back;
-    ctx.beginPath();
-    pts.forEach((p, i) => {
-      const [sx, sy] = project(p.x, p.y, p.z, cx, cy, half);
-      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
-    });
-    ctx.closePath();
-    ctx.stroke();
-    ctx.setLineDash([]);
-    if (ring.kind === 'meridian') { ctx.restore(); return; }
-    ctx.strokeStyle = ring.front;
-    ctx.beginPath();
-    let pen = false;
-    pts.forEach((p) => {
-      if (p.z < 0) { pen = false; return; }
-      const [sx, sy] = project(p.x, p.y, p.z, cx, cy, half);
-      if (!pen) { ctx.moveTo(sx, sy); pen = true; }
-      else ctx.lineTo(sx, sy);
-    });
-    ctx.stroke();
+
+    const maxZ = ring.r * half * Math.sin(Math.max(ring.tiltX, ring.tiltY) * D2R || 0.3) || 1;
+    const [fr, fg, fb] = ring.frgb, [br, bg, bb] = ring.brgb;
+    const dR = fr - br, dG = fg - bg, dB = fb - bb, dA = ring.fa - ring.ba;
+
+    for (let i = 0; i < N; i++) {
+      const p1 = pts[i], p2 = pts[i + 1];
+      const avgZ = (p1.z + p2.z) * 0.5;
+      if (frontOnly && avgZ < -0.05 * maxZ) continue;
+
+      // normalized depth t: 0 at deepest rear, 1 at closest front
+      const norm = Math.max(0, Math.min(1, (avgZ + maxZ) / (2 * maxZ)));
+      const t = norm * norm * (3 - 2 * norm); // smoothstep
+      const r = Math.round(br + dR * t);
+      const g = Math.round(bg + dG * t);
+      const b = Math.round(bb + dB * t);
+      const a = (ring.ba + dA * t).toFixed(3);
+
+      const [x1, y1] = project(p1.x, p1.y, p1.z, cx, cy, half);
+      const [x2, y2] = project(p2.x, p2.y, p2.z, cx, cy, half);
+
+      ctx.strokeStyle = `rgba(${r},${g},${b},${a})`;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -246,18 +261,8 @@
     brassScale(cache.a, cx, cy, half);
     starStations(cache.b, cx, cy, half);
     for (const r of RINGS) {
-      // draw only rear half tone first via full-loop back pass
-      ctx.save();
-      ctx.lineWidth = r.width * dpr;
-      ctx.strokeStyle = r.back;
-      if (r.kind === 'meridian') ctx.setLineDash([5 * dpr, 6 * dpr]);
-      ctx.beginPath();
-      cache[r.key].forEach((p, i) => {
-        const [sx, sy] = project(p.x, p.y, p.z, cx, cy, half);
-        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
-      });
-      ctx.closePath(); ctx.stroke();
-      ctx.restore();
+      // Full gradient loop; the dial below will occlude its rear half.
+      strokeGradRing(cache[r.key], r, cx, cy, half, false);
     }
     // rear orbs (occluded by dial)
     const draws = [];
@@ -273,33 +278,16 @@
     }
     // dial occludes rear
     drawDial(cx, cy, dialR, now);
-    // front arcs
+    // front gradient arcs (depth-lerped; no hard cuts at z=0)
     for (const r of RINGS) {
       if (r.kind === 'meridian') continue;
-      strokeFront(r, cache[r.key], cx, cy, half);
+      strokeGradRing(cache[r.key], r, cx, cy, half, true);
     }
     for (const d of draws) {
       if (d.z >= 0) drawOrb(d.sx, d.sy, d.o.size, glowOf[d.o.ring], false);
     }
     if (!reduceMotion) requestAnimationFrame(frame);
   }
-  function strokeFront(ring, pts, cx, cy, half) {
-    ctx.save();
-    ctx.lineWidth = ring.width * dpr;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = ring.front;
-    ctx.beginPath();
-    let pen = false;
-    for (const p of pts) {
-      if (p.z < 0) { pen = false; continue; }
-      const [sx, sy] = project(p.x, p.y, p.z, cx, cy, half);
-      if (!pen) { ctx.moveTo(sx, sy); pen = true; }
-      else ctx.lineTo(sx, sy);
-    }
-    ctx.stroke();
-    ctx.restore();
-  }
-
   if (reduceMotion) frame(0);
   else requestAnimationFrame(frame);
 })();
