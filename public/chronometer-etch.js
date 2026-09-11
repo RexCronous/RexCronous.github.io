@@ -66,7 +66,7 @@
     return [cx + x * s, cy + y * s, z];
   }
   function ringPoints(ring, spin, half) {
-    const N = 180, pts = [];
+    const N = 360, pts = [];
     for (let i = 0; i <= N; i++) {
       const t = (i / N) * Math.PI * 2;
       const R = ring.r * half;
@@ -76,41 +76,56 @@
     return pts;
   }
 
+  // Depth range of a tilted ring: max |z| over the loop is
+  // R * sqrt(sin²ty + sin²tx·cos²ty). Used to normalize the gradient.
+  function ringMaxZ(ring, half) {
+    const sx = Math.sin(ring.tiltX * D2R), sy = Math.sin(ring.tiltY * D2R);
+    const m = Math.sqrt(sy * sy + sx * sx * (1 - sy * sy));
+    return Math.max(ring.r * half * m, ring.r * half * 0.08);
+  }
+
   // Continuous gradient line along ring loop. For each segment between pts[i]
   // and pts[i+1], opacity and color are computed from average depth z.
-  // zRange maps z in [-maxZ, +maxZ] -> t in [0, 1] via smoothstep, creating
-  // an unbroken gradient where front seamlessly transitions to rear.
-  // When frontOnly is true, skips segments with z < 0 (used for the layer drawn
-  // over the dial to restore true depth occlusions without edge cuts).
-  function strokeGradRing(pts, ring, cx, cy, half, frontOnly) {
+  // z in [-maxZ, +maxZ] -> smoothstep t in [0, 1], so the front dissolves
+  // into the rear with no visible seam. frontOnly (the pass drawn over the
+  // dial) additionally fades alpha to zero across a small band around the
+  // horizon, so its ends melt into the full loop underneath instead of
+  // ending in a cut.
+  function strokeGradRing(pts, ring, cx, cy, half, frontOnly, maxZ) {
     const N = pts.length - 1;
+    const BAND = 0.18; // horizon fade half-width, as a fraction of maxZ
     ctx.save();
     ctx.lineWidth = ring.width * dpr;
-    ctx.lineCap = 'round';
+    ctx.lineCap = 'butt';
     ctx.lineJoin = 'round';
     if (ring.kind === 'meridian') ctx.setLineDash([5 * dpr, 6 * dpr]);
 
-    const maxZ = ring.r * half * Math.sin(Math.max(ring.tiltX, ring.tiltY) * D2R || 0.3) || 1;
     const [fr, fg, fb] = ring.frgb, [br, bg, bb] = ring.brgb;
     const dR = fr - br, dG = fg - bg, dB = fb - bb, dA = ring.fa - ring.ba;
 
     for (let i = 0; i < N; i++) {
       const p1 = pts[i], p2 = pts[i + 1];
       const avgZ = (p1.z + p2.z) * 0.5;
-      if (frontOnly && avgZ < -0.05 * maxZ) continue;
 
       // normalized depth t: 0 at deepest rear, 1 at closest front
       const norm = Math.max(0, Math.min(1, (avgZ + maxZ) / (2 * maxZ)));
       const t = norm * norm * (3 - 2 * norm); // smoothstep
+      let a = ring.ba + dA * t;
+      if (frontOnly) {
+        // fade to transparent across the horizon band
+        const f = Math.max(0, Math.min(1, (avgZ + BAND * maxZ) / (2 * BAND * maxZ)));
+        const fs = f * f * (3 - 2 * f); // smoothstep
+        if (fs <= 0.01) continue;
+        a *= fs;
+      }
       const r = Math.round(br + dR * t);
       const g = Math.round(bg + dG * t);
       const b = Math.round(bb + dB * t);
-      const a = (ring.ba + dA * t).toFixed(3);
 
       const [x1, y1] = project(p1.x, p1.y, p1.z, cx, cy, half);
       const [x2, y2] = project(p2.x, p2.y, p2.z, cx, cy, half);
 
-      ctx.strokeStyle = `rgba(${r},${g},${b},${a})`;
+      ctx.strokeStyle = `rgba(${r},${g},${b},${a.toFixed(3)})`;
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
@@ -226,22 +241,28 @@
     ctx.stroke();
   }
 
-  // Flat dot + small halo. Behind dial => dimmed (drawn before dial, occluded).
-  function drawOrb(sx, sy, size, glow, behind) {
+  // Flat dot + small halo. Glow/opacity lerp continuously with depth t
+  // (0 = deepest rear, 1 = closest front), so crossing layers never pops.
+  function drawOrb(sx, sy, size, glow, t) {
     const r = size * dpr;
     ctx.save();
     const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 3.4);
-    halo.addColorStop(0, `rgba(${glow},${behind ? 0.25 : 0.55})`);
+    halo.addColorStop(0, `rgba(${glow},${(0.25 + 0.30 * t).toFixed(3)})`);
     halo.addColorStop(1, `rgba(${glow},0)`);
     ctx.fillStyle = halo;
     ctx.beginPath(); ctx.arc(sx, sy, r * 3.4, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = behind ? 0.4 : 0.95;
+    ctx.globalAlpha = 0.4 + 0.55 * t;
     ctx.fillStyle = `rgba(${glow},1)`;
     ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,249,214,0.9)';
     ctx.beginPath(); ctx.arc(sx - r * 0.25, sy - r * 0.25, r * 0.35, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     ctx.globalAlpha = 1;
+  }
+  // Depth t for an orb z on its ring (same normalization as the ring gradient).
+  function orbT(z, maxZ) {
+    const norm = Math.max(0, Math.min(1, (z + maxZ) / (2 * maxZ)));
+    return norm * norm * (3 - 2 * norm);
   }
 
   function frame(t) {
@@ -255,14 +276,17 @@
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     // rear geometry first
-    const cache = {};
-    for (const r of RINGS) cache[r.key] = ringPoints(r, spins[r.key], half);
+    const cache = {}, zmax = {};
+    for (const r of RINGS) {
+      cache[r.key] = ringPoints(r, spins[r.key], half);
+      zmax[r.key] = ringMaxZ(r, half);
+    }
     // brass scale + stations ride behind too (etched into the loop)
     brassScale(cache.a, cx, cy, half);
     starStations(cache.b, cx, cy, half);
     for (const r of RINGS) {
       // Full gradient loop; the dial below will occlude its rear half.
-      strokeGradRing(cache[r.key], r, cx, cy, half, false);
+      strokeGradRing(cache[r.key], r, cx, cy, half, false, zmax[r.key]);
     }
     // rear orbs (occluded by dial)
     const draws = [];
@@ -273,18 +297,19 @@
       const R = r.r * half;
       const [x, y, z] = orient(R * Math.cos(a), R * Math.sin(a), 0, r.tiltX, r.tiltY, spins[r.key]);
       const [sx, sy] = project(x, y, z, cx, cy, half);
-      draws.push({ o, sx, sy, z });
-      if (z < 0) drawOrb(sx, sy, o.size * 0.85, glowOf[o.ring], true);
+      const t = orbT(z, zmax[r.key]);
+      draws.push({ o, sx, sy, z, t });
+      if (z < 0) drawOrb(sx, sy, o.size * 0.85, glowOf[o.ring], t);
     }
     // dial occludes rear
     drawDial(cx, cy, dialR, now);
     // front gradient arcs (depth-lerped; no hard cuts at z=0)
     for (const r of RINGS) {
       if (r.kind === 'meridian') continue;
-      strokeGradRing(cache[r.key], r, cx, cy, half, true);
+      strokeGradRing(cache[r.key], r, cx, cy, half, true, zmax[r.key]);
     }
     for (const d of draws) {
-      if (d.z >= 0) drawOrb(d.sx, d.sy, d.o.size, glowOf[d.o.ring], false);
+      if (d.z >= 0) drawOrb(d.sx, d.sy, d.o.size, glowOf[d.o.ring], d.t);
     }
     if (!reduceMotion) requestAnimationFrame(frame);
   }
