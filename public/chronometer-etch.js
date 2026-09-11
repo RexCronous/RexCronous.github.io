@@ -204,17 +204,17 @@
       const a = i * 6 * D2R;
       ctx.fillStyle = 'rgba(244,233,201,0.32)';
       ctx.beginPath();
-      ctx.arc(cx + dialR * 0.93 * Math.sin(a), cy - dialR * 0.93 * Math.cos(a), 0.9 * dpr, 0, Math.PI * 2);
+      ctx.arc(cx + dialR * 0.88 * Math.sin(a), cy - dialR * 0.88 * Math.cos(a), 0.9 * dpr, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // hour marks: Roman numerals at the 12 primary positions
+    // hour marks: Roman numerals on the same outer track (pushed out, inline with minute dots)
     ctx.fillStyle = '#f1c66b';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `${dialR * 0.115}px Cherotta, serif`;
+    ctx.font = `${dialR * 0.105}px Cherotta, serif`;
     for (let i = 0; i < 12; i++) {
       const a = i * 30 * D2R;
-      ctx.fillText(ROMAN[i], cx + dialR * 0.73 * Math.sin(a), cy - dialR * 0.73 * Math.cos(a));
+      ctx.fillText(ROMAN[i], cx + dialR * 0.82 * Math.sin(a), cy - dialR * 0.82 * Math.cos(a));
     }
     // reticle + telemetry
     ctx.strokeStyle = 'rgba(214,154,58,0.35)';
