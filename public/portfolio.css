@@ -78,8 +78,9 @@ body::before {
   box-sizing: border-box;
 }
 .epoch-kicker { color: var(--brass-light); font-family: 'Lilliput Steps', sans-serif; font-size: 0.8rem; letter-spacing: 0.22rem; text-transform: uppercase; margin-bottom: 0.2rem; }
-.observatory-hero h1 { color: #fff9d6; font-family: 'Cherotta', serif; font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 400; line-height: 0.9; letter-spacing: 0.12rem; margin: 0.35rem 0 0.35rem; text-shadow: 0 0 22px rgba(241, 198, 107, 0.2); }
-.observatory-hero .atlas-subtitle { color: rgba(244, 233, 201, 0.68); font-family: 'Cherotta', serif; font-size: clamp(0.95rem, 1.7vw, 1.25rem); margin: 0; text-shadow: 0 0 12px rgba(0, 0, 0, 0.8); }
+.observatory-hero { overflow-x: clip; }
+.observatory-hero h1 { position: relative; z-index: 1; color: #fff9d6; font-family: 'Cherotta', serif; font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 400; line-height: 0.9; letter-spacing: 0.12rem; margin: 0.35rem 0 0.35rem; text-shadow: 0 0 22px rgba(241, 198, 107, 0.2), 0 2px 12px rgba(7, 10, 23, 0.9); }
+.observatory-hero .atlas-subtitle { position: relative; z-index: 1; color: rgba(244, 233, 201, 0.68); font-family: 'Cherotta', serif; font-size: clamp(0.95rem, 1.7vw, 1.25rem); margin: 0; text-shadow: 0 0 12px rgba(0, 0, 0, 0.8), 0 1px 8px rgba(7, 10, 23, 0.9); }
 .observatory-hero .dome-caption { margin-top: 0.55rem; }
 .observatory-hero .hero-directives { margin-top: 2rem; }
 

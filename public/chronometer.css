@@ -1,12 +1,14 @@
 /* CelestialChronometer.astro public stylesheet (Canvas UI mode) */
 .chrono-instrument-container {
-  width: min(88vw, 560px);
+  width: min(120vw, 760px);
   aspect-ratio: 1;
-  margin: 0.6rem auto 0.4rem;
+  margin: -3rem auto -5rem;
   position: relative;
+  z-index: 0;
   display: grid;
   place-items: center;
   user-select: none;
+  overflow: visible;
 }
 #chronoGL {
   display: block;

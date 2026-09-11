@@ -42,7 +42,7 @@
 
   function resize() {
     const rect = canvas.parentElement.getBoundingClientRect();
-    const css = Math.max(280, Math.min(rect.width || 440, 480));
+    const css = Math.max(280, Math.min(rect.width || 760, 760));
     dpr = Math.min(2, devicePixelRatio || 1);
     S = css;
     canvas.width = Math.round(css * dpr);
