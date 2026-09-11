@@ -198,14 +198,13 @@
     ctx.strokeStyle = 'rgba(214,154,58,0.42)';
     ctx.beginPath(); ctx.arc(cx, cy, dialR * 0.93, 0, Math.PI * 2); ctx.stroke();
 
-    // minute track: hairline ticks, hour slots empty (numerals live below)
+    // minute + hour track: full 60 ticks, majors longer/brass
     for (let i = 0; i < 60; i++) {
-      if (i % 5 === 0) continue; // hour slots carry numerals now
-      const a = i * 6 * D2R;
-      ctx.strokeStyle = 'rgba(244,233,201,0.38)';
-      ctx.lineWidth = 1 * dpr;
+      const a = i * 6 * D2R, maj = i % 5 === 0;
+      ctx.strokeStyle = maj ? 'rgba(241,198,107,0.95)' : 'rgba(244,233,201,0.38)';
+      ctx.lineWidth = (maj ? 2 : 1) * dpr;
       ctx.beginPath();
-      ctx.moveTo(cx + dialR * 0.92 * Math.sin(a), cy - dialR * 0.92 * Math.cos(a));
+      ctx.moveTo(cx + dialR * (maj ? 0.87 : 0.92) * Math.sin(a), cy - dialR * (maj ? 0.87 : 0.92) * Math.cos(a));
       ctx.lineTo(cx + dialR * 0.96 * Math.sin(a), cy - dialR * 0.96 * Math.cos(a));
       ctx.stroke();
     }
