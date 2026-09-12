@@ -1,9 +1,9 @@
 /* Constellation 3D: interactive star map for the Cronous System (Arsenal & Constellation merged).
    Canvas 2D orthographic projection of a celestial sphere.
-   - cronous.my.id is the monumental polar APEX.
-   - 4 subdomain nodes are randomly placed in 3D space on independent orbital planes
-     and slowly orbit the apex at distinct Keplerian-style angular velocities.
-   - Connecting constellation lines dynamically update as stars orbit.
+   - cronous.my.id APEX sits at the origin: the true rotation point everything orbits.
+   - 4 subdomain nodes fly on randomized inclined orbits around the apex.
+   - No connector lines: pure orbital starfield.
+   - 2 background dust layers (far + mid) add galaxy depth with cheap parallax dots.
    - Optimized: batched render, dirty-flag throttling, cached matrices, throttled idle loop. */
 (function () {
   const canvas = document.getElementById('constellation3D');
@@ -15,10 +15,6 @@
   wrap.classList.add('constellation-3d-on');
 
   const D2R = Math.PI / 180;
-  const norm = (v) => {
-    const l = Math.hypot(v[0], v[1], v[2]) || 1;
-    return [v[0] / l, v[1] / l, v[2] / l];
-  };
 
   // APEX sits fixed at polar zenith (model space)
   const APEX = {
@@ -29,7 +25,8 @@
     url: 'https://cronous.my.id',
     self: true,
     main: true,
-    pos: [0, 0.95, 0.15],
+    // The apex is the actual orbital origin, not merely the top label.
+    pos: [0, 0, 0],
     r: 7,
   };
 
@@ -44,32 +41,38 @@
   };
   const randRange = (lo, hi) => lo + rand() * (hi - lo);
 
-  // 4 satellite subdomains on randomized orbital planes around the apex.
-  // Each load re-rolls radius, height, inclination, phase, and drift speed —
-  // the apex stays monumental while the nodes scatter like a real chart.
+  // 4 satellite subdomains on randomized orbital planes centered on the apex (0, 0, 0).
+  // Each load re-rolls radius, orbital inclination, phase, and angular drift speed.
   const SAT_SEEDS = [
     { name: 'PLAY', sub: 'play.cronous.my.id', desc: 'Create 6.0 World Engine · /map', url: 'https://play.cronous.my.id' },
     { name: 'MUSIC', sub: 'music.cronous.my.id', desc: 'Navidrome Audio Streamer', url: 'https://music.cronous.my.id' },
     { name: 'MINDMAP', sub: 'mindmap.cronous.my.id', desc: 'Visual Knowledge Graph', url: 'https://mindmap.cronous.my.id' },
     { name: 'METABASE', sub: 'metabase.cronous.my.id', desc: 'Observatory Telemetry & BI', url: 'https://metabase.cronous.my.id' },
   ];
-  const SATELLITES = SAT_SEEDS.map((s, i) => ({
+  const SATELLITES = SAT_SEEDS.map((s) => ({
     ...s,
     id: s.name.toLowerCase(),
     r: 4.5,
-    orbitR: randRange(0.68, 0.92),
-    yBase: randRange(-0.55, 0.3) + (i === 0 ? 0.15 : 0),
-    tiltX: randRange(-28, 28) * D2R,
-    tiltZ: randRange(-28, 28) * D2R,
-    speed: randRange(0.045, 0.085) * (rand() < 0.5 ? -1 : 1),
+    orbitR: randRange(0.55, 0.95),
+    tiltX: randRange(-35, 35) * D2R,
+    tiltZ: randRange(-35, 35) * D2R,
+    speed: randRange(0.04, 0.08) * (rand() < 0.5 ? -1 : 1),
     phase: rand() * Math.PI * 2,
   }));
 
   // All 5 nodes array for projection/draw
   const ALL_NODES = [APEX, ...SATELLITES];
-  const LINKS = [[0, 1], [0, 2], [0, 3], [0, 4], [1, 3], [2, 4], [3, 4]];
 
-  // Pre-compute 3D celestial cage loops (240 points total)
+  // Two faint background star layers for galaxy depth (cheap: pre-computed, no per-frame alloc).
+  // FAR = distant dust, MID = nearer field. Both rotate with the view at reduced
+  // parallax so the apex + satellites feel suspended inside a real volume.
+  function spherePt() {
+    const u = rand() * Math.PI * 2, v = rand() * 2 - 1;
+    const s = Math.sqrt(Math.max(0, 1 - v * v));
+    return [Math.cos(u) * s, v, Math.sin(u) * s];
+  }
+  const BG_FAR = Array.from({ length: 150 }, () => ({ p: spherePt(), r: randRange(0.4, 1.1), tw: rand() * Math.PI * 2 }));
+  const BG_MID = Array.from({ length: 90 }, () => ({ p: spherePt(), r: randRange(0.6, 1.5), tw: rand() * Math.PI * 2 }));
   const CAGE_LOOPS = [];
   for (let k = 0; k < 3; k++) {
     const a = (k * 60) * D2R;
@@ -125,26 +128,52 @@
     return [CX + x1 * R, CY - y2 * R, (z2 + 1) * 0.5];
   };
 
-  // Update satellite orbital coordinates over time t
+  // Update satellite orbital coordinates over time t: pure orbit around the origin (APEX).
   function updateOrbits(tSec) {
     for (let i = 0; i < SATELLITES.length; i++) {
       const sat = SATELLITES[i];
       const theta = sat.phase + (reduceMotion ? 0 : tSec * sat.speed);
-      // Flat circle in XZ plane
-      let x = Math.cos(theta) * sat.orbitR;
-      let y = sat.yBase;
-      let z = Math.sin(theta) * sat.orbitR;
+      // Flat circular orbit in XZ centered at (0, 0, 0)
+      const x0 = Math.cos(theta) * sat.orbitR;
+      const z0 = Math.sin(theta) * sat.orbitR;
+      // Apply orbital inclination: tilt around X then Z
+      const y1 = -z0 * Math.sin(sat.tiltX);
+      const z1 = z0 * Math.cos(sat.tiltX);
+      const x2 = x0 * Math.cos(sat.tiltZ) - y1 * Math.sin(sat.tiltZ);
+      const y2 = x0 * Math.sin(sat.tiltZ) + y1 * Math.cos(sat.tiltZ);
 
-      // Apply orbital inclination tilt
-      // Tilt around X
-      const y1 = y * Math.cos(sat.tiltX) - z * Math.sin(sat.tiltX);
-      const z1 = y * Math.sin(sat.tiltX) + z * Math.cos(sat.tiltX);
-      // Tilt around Z
-      const x2 = x * Math.cos(sat.tiltZ) - y1 * Math.sin(sat.tiltZ);
-      const y2 = x * Math.sin(sat.tiltZ) + y1 * Math.cos(sat.tiltZ);
-
-      sat.pos = norm([x2, y2, z1]);
+      sat.pos = [x2, y2, z1];
     }
+  }
+
+  function drawBackdropStars(tSec) {
+    // Layer 1: Distant galactic dust (far, slow parallax, very faint)
+    ctx.save();
+    ctx.fillStyle = '#a9c9ed';
+    for (let i = 0; i < BG_FAR.length; i++) {
+      const star = BG_FAR[i];
+      const [sx, sy, t] = proj(star.p);
+      const twinkle = 0.5 + 0.5 * Math.sin(tSec * 1.5 + star.tw);
+      const a = (0.08 + 0.18 * t) * twinkle;
+      if (a <= 0.02) continue;
+      ctx.globalAlpha = a;
+      ctx.fillRect(sx, sy, star.r, star.r);
+    }
+
+    // Layer 2: Mid-field star clusters (nearer, warm amber/brass tint)
+    ctx.fillStyle = '#f1c66b';
+    for (let i = 0; i < BG_MID.length; i++) {
+      const star = BG_MID[i];
+      const [sx, sy, t] = proj(star.p);
+      const twinkle = 0.6 + 0.4 * Math.sin(tSec * 2.2 + star.tw);
+      const a = (0.12 + 0.28 * t) * twinkle;
+      if (a <= 0.03) continue;
+      ctx.globalAlpha = a;
+      ctx.beginPath();
+      ctx.arc(sx, sy, star.r * (0.8 + 0.4 * t), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   function drawCage() {
@@ -163,25 +192,6 @@
       ctx.stroke();
     }
     ctx.restore();
-  }
-
-  function drawLinks() {
-    for (let i = 0; i < LINKS.length; i++) {
-      const [a, b] = LINKS[i];
-      const A = screen[a], B = screen[b];
-      if (!A || !B) continue;
-      const hot = hovered === a || hovered === b;
-      const t = (A[2] + B[2]) * 0.5;
-      ctx.save();
-      ctx.setLineDash([3, 8]);
-      ctx.beginPath();
-      ctx.moveTo(A[0], A[1]);
-      ctx.lineTo(B[0], B[1]);
-      ctx.strokeStyle = hot ? 'rgba(241,198,107,0.95)' : `rgba(214,154,58,${0.2 + 0.45 * t})`;
-      ctx.lineWidth = hot ? 1.4 : 1;
-      ctx.stroke();
-      ctx.restore();
-    }
   }
 
   function drawNode(n, idx) {
@@ -257,9 +267,9 @@
     updateMatrix();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    for (let i = 0; i < ALL_NODES.length; i++) screen[i] = proj(ALL_NODES[i].pos);
+    drawBackdropStars(tSec);
     drawCage();
-    drawLinks();
+    for (let i = 0; i < ALL_NODES.length; i++) screen[i] = proj(ALL_NODES[i].pos);
     const order = ALL_NODES.map((_, i) => i).sort((a, b) => screen[a][2] - screen[b][2]);
     for (let k = 0; k < order.length; k++) drawNode(ALL_NODES[order[k]], order[k]);
   }
