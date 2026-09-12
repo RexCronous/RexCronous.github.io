@@ -3,7 +3,7 @@
    - cronous.my.id APEX sits at the origin: the true rotation point everything orbits.
    - 4 subdomain nodes fly on randomized inclined orbits around the apex.
    - No connector lines: pure orbital starfield.
-   - 2 background dust layers (far + mid) add galaxy depth with cheap parallax dots.
+   - The full-page starry-night renderer owns background depth layers; this canvas only draws named nodes and its cage.
    - Optimized: batched render, dirty-flag throttling, cached matrices, throttled idle loop. */
 (function () {
   const canvas = document.getElementById('constellation3D');
@@ -63,16 +63,6 @@
   // All 5 nodes array for projection/draw
   const ALL_NODES = [APEX, ...SATELLITES];
 
-  // Two faint background star layers for galaxy depth (cheap: pre-computed, no per-frame alloc).
-  // FAR = distant dust, MID = nearer field. Both rotate with the view at reduced
-  // parallax so the apex + satellites feel suspended inside a real volume.
-  function spherePt() {
-    const u = rand() * Math.PI * 2, v = rand() * 2 - 1;
-    const s = Math.sqrt(Math.max(0, 1 - v * v));
-    return [Math.cos(u) * s, v, Math.sin(u) * s];
-  }
-  const BG_FAR = Array.from({ length: 150 }, () => ({ p: spherePt(), r: randRange(0.4, 1.1), tw: rand() * Math.PI * 2 }));
-  const BG_MID = Array.from({ length: 90 }, () => ({ p: spherePt(), r: randRange(0.6, 1.5), tw: rand() * Math.PI * 2 }));
   const CAGE_LOOPS = [];
   for (let k = 0; k < 3; k++) {
     const a = (k * 60) * D2R;
@@ -144,36 +134,6 @@
 
       sat.pos = [x2, y2, z1];
     }
-  }
-
-  function drawBackdropStars(tSec) {
-    // Layer 1: Distant galactic dust (far, slow parallax, very faint)
-    ctx.save();
-    ctx.fillStyle = '#a9c9ed';
-    for (let i = 0; i < BG_FAR.length; i++) {
-      const star = BG_FAR[i];
-      const [sx, sy, t] = proj(star.p);
-      const twinkle = 0.5 + 0.5 * Math.sin(tSec * 1.5 + star.tw);
-      const a = (0.08 + 0.18 * t) * twinkle;
-      if (a <= 0.02) continue;
-      ctx.globalAlpha = a;
-      ctx.fillRect(sx, sy, star.r, star.r);
-    }
-
-    // Layer 2: Mid-field star clusters (nearer, warm amber/brass tint)
-    ctx.fillStyle = '#f1c66b';
-    for (let i = 0; i < BG_MID.length; i++) {
-      const star = BG_MID[i];
-      const [sx, sy, t] = proj(star.p);
-      const twinkle = 0.6 + 0.4 * Math.sin(tSec * 2.2 + star.tw);
-      const a = (0.12 + 0.28 * t) * twinkle;
-      if (a <= 0.03) continue;
-      ctx.globalAlpha = a;
-      ctx.beginPath();
-      ctx.arc(sx, sy, star.r * (0.8 + 0.4 * t), 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
   }
 
   function drawCage() {
@@ -267,7 +227,6 @@
     updateMatrix();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    drawBackdropStars(tSec);
     drawCage();
     for (let i = 0; i < ALL_NODES.length; i++) screen[i] = proj(ALL_NODES[i].pos);
     const order = ALL_NODES.map((_, i) => i).sort((a, b) => screen[a][2] - screen[b][2]);

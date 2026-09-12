@@ -37,6 +37,30 @@ body::before {
 
 .preload.preload-hidden { opacity: 0 !important; pointer-events: none !important; }
 
+/* Foreground starry depth layers: float softly ON TOP of page content/text (z-index: 5)
+   to embed the DOM typography inside the galaxy volume, without blocking clicks. */
+.starry-depth {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 5;
+  user-select: none;
+  overflow: hidden;
+}
+.starry-depth canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#starryDepthNear {
+  mix-blend-mode: screen;
+}
+
 .main-wrapper { opacity: 1 !important; height: auto !important; position: relative; z-index: 2; padding-bottom: 8rem; }
 
 .site-header {

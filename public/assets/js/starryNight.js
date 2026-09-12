@@ -2,10 +2,32 @@
 (function () {
   const canvas = document.getElementById('starryNight');
   const cometCanvas = document.getElementById('cometNight');
-  if (!canvas || !cometCanvas) return;
+  const depthFarCanvas = document.getElementById('starryDepthFar');
+  const depthNearCanvas = document.getElementById('starryDepthNear');
+  if (!canvas || !cometCanvas || !depthFarCanvas || !depthNearCanvas) return;
 
   const ctx = canvas.getContext('2d');
   const cometCtx = cometCanvas.getContext('2d');
+  const depthFarCtx = depthFarCanvas.getContext('2d');
+  const depthNearCtx = depthNearCanvas.getContext('2d');
+
+  // Foreground layers bridge the fixed sky and scrolling DOM content.
+  const DEPTH_STARS = [[], []];
+  const DEPTH_COUNTS = [70, 38];
+  const DEPTH_COLORS = ['#9dbbe0', '#f1c66b'];
+  function initDepthStars() {
+    DEPTH_STARS.forEach((layer, layerIndex) => {
+      layer.length = 0;
+      for (let i = 0; i < DEPTH_COUNTS[layerIndex]; i++) {
+        layer.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: layerIndex ? 0.7 + Math.random() * 1.1 : 0.45 + Math.random() * 0.65,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+    });
+  }
 
   let width = 0;
   let height = 0;
@@ -40,7 +62,20 @@
     cometCanvas.style.height = `${height}px`;
     cometCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    depthFarCanvas.width = Math.floor(width * dpr);
+    depthFarCanvas.height = Math.floor(height * dpr);
+    depthFarCanvas.style.width = `${width}px`;
+    depthFarCanvas.style.height = `${height}px`;
+    depthFarCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    depthNearCanvas.width = Math.floor(width * dpr);
+    depthNearCanvas.height = Math.floor(height * dpr);
+    depthNearCanvas.style.width = `${width}px`;
+    depthNearCanvas.style.height = `${height}px`;
+    depthNearCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
     if (STARS.length === 0) initStars();
+    initDepthStars();
   }
 
   function initStars() {
@@ -166,6 +201,28 @@
       }
     }
     ctx.globalAlpha = 1;
+
+    // Foreground depth: same starry-night field, but with stronger parallax so
+    // the scrolling DOM is visually embedded between distant and near stars.
+    const depthLayers = [
+      [depthFarCtx, DEPTH_STARS[0], 0.035, 0.18],
+      [depthNearCtx, DEPTH_STARS[1], 0.12, 0.3],
+    ];
+    depthLayers.forEach(([layerCtx, stars, factor, maxAlpha], layerIndex) => {
+      layerCtx.clearRect(0, 0, width, height);
+      layerCtx.fillStyle = DEPTH_COLORS[layerIndex];
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        const currentY = (s.y - scrollY * factor) % height;
+        const drawY = currentY < 0 ? currentY + height : currentY;
+        const alpha = maxAlpha * (0.7 + 0.3 * Math.sin(time * 0.001 + s.phase));
+        layerCtx.globalAlpha = alpha;
+        layerCtx.beginPath();
+        layerCtx.arc(s.x, drawY, s.r, 0, Math.PI * 2);
+        layerCtx.fill();
+      }
+      layerCtx.globalAlpha = 1;
+    });
 
     // Draw comets
     cometCtx.clearRect(0, 0, width, height);
