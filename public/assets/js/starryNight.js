@@ -9,7 +9,7 @@
   const cometCtx = cometCanvas.getContext('2d');
   const foregroundCtx = foregroundCanvas.getContext('2d');
 
-  // One foreground canvas is enough: two star populations share one parallax layer.
+  // Exactly two foreground populations share one canvas and two parallax speeds.
   const DEPTH_STARS = [[], []];
   const DEPTH_COUNTS = [46, 28];
   const DEPTH_COLORS = ['#a9c9ed', '#f1c66b'];
@@ -21,7 +21,7 @@
         layer.push({
           x: Math.random() * width,
           y: Math.random() * height,
-          r: layerIndex ? 3.5 + Math.random() * 2 : 2.5 + Math.random() * 1.5,
+          r: layerIndex ? 1.6 + Math.random() * 0.9 : 1.1 + Math.random() * 0.7,
           phase: Math.random() * Math.PI * 2,
         });
       }
@@ -211,9 +211,9 @@
         foregroundCtx.beginPath();
         foregroundCtx.arc(s.x, drawY, s.r, 0, Math.PI * 2);
         foregroundCtx.fill();
-        foregroundCtx.globalAlpha = alpha * 0.25;
+        foregroundCtx.globalAlpha = alpha * 0.18;
         foregroundCtx.beginPath();
-        foregroundCtx.arc(s.x, drawY, s.r * 2.8, 0, Math.PI * 2);
+        foregroundCtx.arc(s.x, drawY, s.r * 1.9, 0, Math.PI * 2);
         foregroundCtx.fill();
       }
     }
