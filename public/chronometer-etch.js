@@ -94,41 +94,43 @@
   function strokeGradRing(pts, ring, cx, cy, half, frontOnly, maxZ) {
     const N = pts.length - 1;
     const BAND = 0.18; // horizon fade half-width, as a fraction of maxZ
-    ctx.save();
-    ctx.lineWidth = ring.width * dpr;
-    ctx.lineCap = 'butt';
-    ctx.lineJoin = 'round';
-    if (ring.kind === 'meridian') ctx.setLineDash([5 * dpr, 6 * dpr]);
-
+    const BINS = 24; // ponytail: 24 depth tones preserve the etched gradient without 360 strokes
+    const buckets = Array.from({ length: BINS }, () => []);
     const [fr, fg, fb] = ring.frgb, [br, bg, bb] = ring.brgb;
     const dR = fr - br, dG = fg - bg, dB = fb - bb, dA = ring.fa - ring.ba;
 
     for (let i = 0; i < N; i++) {
       const p1 = pts[i], p2 = pts[i + 1];
       const avgZ = (p1.z + p2.z) * 0.5;
-
-      // normalized depth t: 0 at deepest rear, 1 at closest front
       const norm = Math.max(0, Math.min(1, (avgZ + maxZ) / (2 * maxZ)));
-      const t = norm * norm * (3 - 2 * norm); // smoothstep
+      const t = norm * norm * (3 - 2 * norm);
       let a = ring.ba + dA * t;
       if (frontOnly) {
-        // fade to transparent across the horizon band
         const f = Math.max(0, Math.min(1, (avgZ + BAND * maxZ) / (2 * BAND * maxZ)));
-        const fs = f * f * (3 - 2 * f); // smoothstep
+        const fs = f * f * (3 - 2 * f);
         if (fs <= 0.01) continue;
         a *= fs;
       }
-      const r = Math.round(br + dR * t);
-      const g = Math.round(bg + dG * t);
-      const b = Math.round(bb + dB * t);
+      const bin = Math.min(BINS - 1, Math.floor(t * BINS));
+      buckets[bin].push({ p1, p2, r: Math.round(br + dR * t), g: Math.round(bg + dG * t), b: Math.round(bb + dB * t), a });
+    }
 
-      const [x1, y1] = project(p1.x, p1.y, p1.z, cx, cy, half);
-      const [x2, y2] = project(p2.x, p2.y, p2.z, cx, cy, half);
-
-      ctx.strokeStyle = `rgba(${r},${g},${b},${a.toFixed(3)})`;
+    ctx.save();
+    ctx.lineWidth = ring.width * dpr;
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'round';
+    if (ring.kind === 'meridian') ctx.setLineDash([5 * dpr, 6 * dpr]);
+    for (const bucket of buckets) {
+      if (!bucket.length) continue;
+      const sample = bucket[0];
+      ctx.strokeStyle = `rgba(${sample.r},${sample.g},${sample.b},${sample.a.toFixed(3)})`;
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
+      for (const segment of bucket) {
+        const [x1, y1] = project(segment.p1.x, segment.p1.y, segment.p1.z, cx, cy, half);
+        const [x2, y2] = project(segment.p2.x, segment.p2.y, segment.p2.z, cx, cy, half);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+      }
       ctx.stroke();
     }
     ctx.restore();
