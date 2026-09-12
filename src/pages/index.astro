@@ -49,6 +49,7 @@ const plates = [
     <script src="/assets/js/starryNight.js" defer></script>
     <script src="/scroll-effects.js" defer></script>
     <script src="/chronometer-etch.js" defer></script>
+    <script src="/constellation-3d.js" defer></script>
   </head>
   <body>
     <div class="preload" id="preloader" role="button" tabindex="0" aria-label="Dismiss and enter the observatory">
@@ -181,97 +182,8 @@ const plates = [
         </div>
 
         <div class="constellation-wrap reveal">
-          <svg class="constellation-svg" viewBox="0 0 900 480" preserveAspectRatio="xMidYMid meet" aria-label="Constellation map of Cronous subdomains">
-            <defs>
-              <radialGradient id="starGlowMain" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#fff9d6" stop-opacity="0.9" />
-                <stop offset="35%" stop-color="#f1c66b" stop-opacity="0.45" />
-                <stop offset="100%" stop-color="#f1c66b" stop-opacity="0" />
-              </radialGradient>
-              <radialGradient id="starGlowNode" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#f1c66b" stop-opacity="0.8" />
-                <stop offset="50%" stop-color="#a9c9ed" stop-opacity="0.3" />
-                <stop offset="100%" stop-color="#a9c9ed" stop-opacity="0" />
-              </radialGradient>
-            </defs>
-
-            <!-- Constellation connective hairlines -->
-            <g class="constellation-lines">
-              <line x1="450" y1="90" x2="180" y2="240" class="c-line" />
-              <line x1="450" y1="90" x2="720" y2="240" class="c-line" />
-              <line x1="450" y1="90" x2="300" y2="380" class="c-line" />
-              <line x1="450" y1="90" x2="600" y2="380" class="c-line" />
-              <line x1="180" y1="240" x2="300" y2="380" class="c-line c-line-outer" />
-              <line x1="720" y1="240" x2="600" y2="380" class="c-line c-line-outer" />
-              <line x1="300" y1="380" x2="600" y2="380" class="c-line c-line-outer" />
-            </g>
-
-            <!-- Guide rings around main star -->
-            <circle cx="450" cy="90" r="28" class="c-orbit" />
-            <circle cx="450" cy="90" r="48" class="c-orbit c-orbit-dashed" />
-
-            <!-- MAIN STAR: cronous.my.id -->
-            <g class="c-node c-node-main">
-              <circle cx="450" cy="90" r="24" fill="url(#starGlowMain)" />
-              <circle cx="450" cy="90" r="6" class="c-star-core-main" />
-              <circle cx="450" cy="90" r="2" fill="#ffffff" />
-              <!-- Diamond reticle -->
-              <polygon points="450,72 454,90 450,108 446,90" class="c-reticle" />
-              <polygon points="432,90 450,94 468,90 450,86" class="c-reticle" />
-              <a href="https://cronous.my.id" class="c-star-link">
-                <text x="450" y="44" class="c-label-name c-label-main">CRONOUS.MY.ID</text>
-                <text x="450" y="58" class="c-label-sub">APEX · THE OBSERVATORY</text>
-              </a>
-            </g>
-
-            <!-- NODE 01: play.cronous.my.id -->
-            <g class="c-node">
-              <circle cx="180" cy="240" r="16" fill="url(#starGlowNode)" />
-              <circle cx="180" cy="240" r="4" class="c-star-core" />
-              <circle cx="180" cy="240" r="1.5" fill="#ffffff" />
-              <a href="https://play.cronous.my.id" target="_blank" rel="noreferrer" class="c-star-link">
-                <text x="180" y="274" class="c-label-name">PLAY</text>
-                <text x="180" y="288" class="c-label-sub">play.cronous.my.id</text>
-                <text x="180" y="302" class="c-label-desc">Create 6.0 World Engine · /map</text>
-              </a>
-            </g>
-
-            <!-- NODE 02: music.cronous.my.id -->
-            <g class="c-node">
-              <circle cx="720" cy="240" r="16" fill="url(#starGlowNode)" />
-              <circle cx="720" cy="240" r="4" class="c-star-core" />
-              <circle cx="720" cy="240" r="1.5" fill="#ffffff" />
-              <a href="https://music.cronous.my.id" target="_blank" rel="noreferrer" class="c-star-link">
-                <text x="720" y="274" class="c-label-name">MUSIC</text>
-                <text x="720" y="288" class="c-label-sub">music.cronous.my.id</text>
-                <text x="720" y="302" class="c-label-desc">Navidrome Audio Streamer</text>
-              </a>
-            </g>
-
-            <!-- NODE 03: mindmap.cronous.my.id -->
-            <g class="c-node">
-              <circle cx="300" cy="380" r="16" fill="url(#starGlowNode)" />
-              <circle cx="300" cy="380" r="4" class="c-star-core" />
-              <circle cx="300" cy="380" r="1.5" fill="#ffffff" />
-              <a href="https://mindmap.cronous.my.id" target="_blank" rel="noreferrer" class="c-star-link">
-                <text x="300" y="414" class="c-label-name">MINDMAP</text>
-                <text x="300" y="428" class="c-label-sub">mindmap.cronous.my.id</text>
-                <text x="300" y="442" class="c-label-desc">Visual Knowledge Graph</text>
-              </a>
-            </g>
-
-            <!-- NODE 04: metabase.cronous.my.id -->
-            <g class="c-node">
-              <circle cx="600" cy="380" r="16" fill="url(#starGlowNode)" />
-              <circle cx="600" cy="380" r="4" class="c-star-core" />
-              <circle cx="600" cy="380" r="1.5" fill="#ffffff" />
-              <a href="https://metabase.cronous.my.id" target="_blank" rel="noreferrer" class="c-star-link">
-                <text x="600" y="414" class="c-label-name">METABASE</text>
-                <text x="600" y="428" class="c-label-sub">metabase.cronous.my.id</text>
-                <text x="600" y="442" class="c-label-desc">Observatory Telemetry &amp; BI</text>
-              </a>
-            </g>
-          </svg>
+          <canvas id="constellation3D" class="constellation-canvas" role="img" aria-label="Interactive 3D map of Cronous subdomains. Drag to rotate, click a star to open."></canvas>
+          <p class="constellation-hint" id="constellationHint">Drag to rotate · Hover to target · Click a star to open</p>
 
           <!-- Accessible mobile fallback list -->
           <div class="constellation-ledger" aria-label="List of subdomains">

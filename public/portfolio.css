@@ -83,32 +83,19 @@ body::before {
 .observatory-hero .atlas-subtitle { position: relative; z-index: 1; color: rgba(244, 233, 201, 0.68); font-family: 'Cherotta', serif; font-size: clamp(0.95rem, 1.7vw, 1.25rem); margin: 0; text-shadow: 0 0 12px rgba(0, 0, 0, 0.8), 0 1px 8px rgba(7, 10, 23, 0.9); }
 .observatory-hero .dome-caption { margin-top: 0.55rem; }
 
-/* Constellation chart: flat etched star map, with cronous.my.id as the apex. */
+/* Constellation chart: flat etched 3D star sphere, with cronous.my.id as the apex. */
 .chart-epoch { padding-top: 8rem; }
-.constellation-wrap { width: min(100%, 980px); margin: 2rem auto 0; }
-.constellation-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.c-line { stroke: var(--brass-line); stroke-width: 1; stroke-dasharray: 3 8; opacity: 0.65; vector-effect: non-scaling-stroke; transition: stroke 0.25s, opacity 0.25s; }
-.c-line-outer { stroke: rgba(169, 201, 237, 0.28); opacity: 0.7; }
-.c-orbit { fill: none; stroke: rgba(241, 198, 107, 0.5); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.c-orbit-dashed { stroke: rgba(169, 201, 237, 0.35); stroke-dasharray: 2 7; }
-.c-star-core { fill: var(--star); stroke: var(--paper); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
-.c-star-core-main { fill: var(--brass-light); stroke: #fff9d6; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.c-reticle { fill: none; stroke: var(--brass-light); stroke-width: 0.7; opacity: 0.7; vector-effect: non-scaling-stroke; }
-.c-label-name, .c-label-sub, .c-label-desc { text-anchor: middle; pointer-events: none; }
-.c-label-name { fill: var(--brass-light); font-family: 'Lilliput Steps', sans-serif; font-size: 13px; letter-spacing: 0.14em; }
-.c-label-main { font-size: 16px; }
-.c-label-sub { fill: #dbe7f7; font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: 11px; letter-spacing: 0.04em; }
-.c-label-desc { fill: #f4e9c9; font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: 10px; letter-spacing: 0.02em; }
-.c-star-link { cursor: pointer; }
-.c-node:hover .c-star-core, .c-node:focus-within .c-star-core { fill: #fff9d6; }
-.c-node:hover .c-line, .c-node:focus-within .c-line { opacity: 1; stroke: var(--brass-light); }
+.constellation-wrap { width: min(100%, 980px); margin: 2rem auto 0; position: relative; text-align: center; }
+.constellation-canvas { display: block; width: 100%; height: auto; margin: 0 auto; outline: none; touch-action: none; border-radius: 4px; }
+.constellation-hint { color: var(--star); font-family: 'Lilliput Steps', sans-serif; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; margin: 1rem 0 0; opacity: 0.75; transition: color 0.2s, opacity 0.2s; }
 .constellation-ledger { display: none; }
 
 @media (max-width: 650px) {
   .chart-epoch { padding-top: 6rem; }
-  .constellation-svg { display: none; }
-  .constellation-ledger { display: grid; gap: 0; border-top: 1px solid var(--brass-line); }
-  .c-ledger-row { display: grid; grid-template-columns: 4.5rem 1fr; gap: 0.25rem 0.8rem; padding: 1rem 0; border-bottom: 1px solid rgba(214, 154, 58, 0.2); }
+  .constellation-canvas { touch-action: pan-y; }
+  .constellation-hint { display: none; }
+  .constellation-ledger { display: grid; gap: 0; border-top: 1px solid var(--brass-line); margin-top: 2rem; }
+  .c-ledger-row { display: grid; grid-template-columns: 4.5rem 1fr; gap: 0.25rem 0.8rem; padding: 1rem 0; border-bottom: 1px solid rgba(214, 154, 58, 0.2); text-align: left; }
   .c-ledger-main { background: rgba(214, 154, 58, 0.05); }
   .c-ledger-badge { color: var(--brass); font-family: 'Lilliput Steps', sans-serif; font-size: 0.62rem; letter-spacing: 0.08em; }
   .c-ledger-link { grid-column: 2; color: var(--paper); font-family: 'Lilliput Steps', sans-serif; font-size: 0.85rem; text-decoration: none; overflow-wrap: anywhere; word-break: break-all; }
