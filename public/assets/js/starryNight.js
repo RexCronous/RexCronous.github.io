@@ -11,7 +11,7 @@
 
   // Exactly two foreground populations share one canvas and two parallax speeds.
   const DEPTH_STARS = [[], []];
-  const DEPTH_COUNTS = [46, 28];
+  const DEPTH_COUNTS = [23, 14];
   const DEPTH_COLORS = ['#a9c9ed', '#f1c66b'];
   const DEPTH_PARALLAX = [1.35, 1.85];
   function initDepthStars() {
