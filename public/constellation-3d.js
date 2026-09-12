@@ -1,7 +1,10 @@
-/* Constellation 3D: interactive star map for the Cronous System.
+/* Constellation 3D: interactive star map for the Cronous System (Arsenal & Constellation merged).
    Canvas 2D orthographic projection of a celestial sphere.
-   Optimized: dirty-flag rendering, throttled idle loop, cached gradients/cages.
-   cronous.my.id is the polar apex; four subdomain nodes orbit beneath it. */
+   - cronous.my.id is the monumental polar APEX.
+   - 4 subdomain nodes are randomly placed in 3D space on independent orbital planes
+     and slowly orbit the apex at distinct Keplerian-style angular velocities.
+   - Connecting constellation lines dynamically update as stars orbit.
+   - Optimized: batched render, dirty-flag throttling, cached matrices, throttled idle loop. */
 (function () {
   const canvas = document.getElementById('constellation3D');
   if (!canvas) return;
@@ -17,17 +20,56 @@
     return [v[0] / l, v[1] / l, v[2] / l];
   };
 
-  // ponytail: 5 fixed system nodes; upgrade to JSON manifest if subdomains scale.
-  const NODES = [
-    { id: 'apex', name: 'CRONOUS.MY.ID', sub: 'APEX · THE OBSERVATORY', desc: 'THE OBSERVATORY PRIMARY', url: 'https://cronous.my.id', self: true, main: true, pos: norm([0, 0.95, 0.18]), r: 7 },
-    { id: 'play', name: 'PLAY', sub: 'play.cronous.my.id', desc: 'Create 6.0 World Engine · /map', url: 'https://play.cronous.my.id', pos: norm([-0.78, 0.18, 0.38]), r: 4.5 },
-    { id: 'music', name: 'MUSIC', sub: 'music.cronous.my.id', desc: 'Navidrome Audio Streamer', url: 'https://music.cronous.my.id', pos: norm([0.78, 0.18, -0.38]), r: 4.5 },
-    { id: 'mindmap', name: 'MINDMAP', sub: 'mindmap.cronous.my.id', desc: 'Visual Knowledge Graph', url: 'https://mindmap.cronous.my.id', pos: norm([-0.44, -0.72, 0.32]), r: 4.5 },
-    { id: 'metabase', name: 'METABASE', sub: 'metabase.cronous.my.id', desc: 'Observatory Telemetry & BI', url: 'https://metabase.cronous.my.id', pos: norm([0.44, -0.72, -0.32]), r: 4.5 },
+  // APEX sits fixed at polar zenith (model space)
+  const APEX = {
+    id: 'apex',
+    name: 'CRONOUS.MY.ID',
+    sub: 'APEX · THE OBSERVATORY',
+    desc: 'THE OBSERVATORY PRIMARY',
+    url: 'https://cronous.my.id',
+    self: true,
+    main: true,
+    pos: [0, 0.95, 0.15],
+    r: 7,
+  };
+
+  // Seeded PRNG (mulberry32) so each visit gets a fresh-but-stable layout.
+  // Fresh random seed per load: stars scatter differently every visit.
+  let _seed = (Math.random() * 0x7fffffff) | 0 || 1;
+  const rand = () => {
+    _seed |= 0; _seed = (_seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const randRange = (lo, hi) => lo + rand() * (hi - lo);
+
+  // 4 satellite subdomains on randomized orbital planes around the apex.
+  // Each load re-rolls radius, height, inclination, phase, and drift speed —
+  // the apex stays monumental while the nodes scatter like a real chart.
+  const SAT_SEEDS = [
+    { name: 'PLAY', sub: 'play.cronous.my.id', desc: 'Create 6.0 World Engine · /map', url: 'https://play.cronous.my.id' },
+    { name: 'MUSIC', sub: 'music.cronous.my.id', desc: 'Navidrome Audio Streamer', url: 'https://music.cronous.my.id' },
+    { name: 'MINDMAP', sub: 'mindmap.cronous.my.id', desc: 'Visual Knowledge Graph', url: 'https://mindmap.cronous.my.id' },
+    { name: 'METABASE', sub: 'metabase.cronous.my.id', desc: 'Observatory Telemetry & BI', url: 'https://metabase.cronous.my.id' },
   ];
+  const SATELLITES = SAT_SEEDS.map((s, i) => ({
+    ...s,
+    id: s.name.toLowerCase(),
+    r: 4.5,
+    orbitR: randRange(0.68, 0.92),
+    yBase: randRange(-0.55, 0.3) + (i === 0 ? 0.15 : 0),
+    tiltX: randRange(-28, 28) * D2R,
+    tiltZ: randRange(-28, 28) * D2R,
+    speed: randRange(0.045, 0.085) * (rand() < 0.5 ? -1 : 1),
+    phase: rand() * Math.PI * 2,
+  }));
+
+  // All 5 nodes array for projection/draw
+  const ALL_NODES = [APEX, ...SATELLITES];
   const LINKS = [[0, 1], [0, 2], [0, 3], [0, 4], [1, 3], [2, 4], [3, 4]];
 
-  // Pre-generate cage points in model space once (3 longitudes, 3 latitudes, 40 pts each = 240 pts total)
+  // Pre-compute 3D celestial cage loops (240 points total)
   const CAGE_LOOPS = [];
   for (let k = 0; k < 3; k++) {
     const a = (k * 60) * D2R;
@@ -49,23 +91,10 @@
   });
 
   let W = 0, H = 0, dpr = 1, R = 0, CX = 0, CY = 0;
-  let yaw = -0.5, pitch = 0.32, vyaw = 0, vpitch = 0;
+  let yaw = -0.4, pitch = 0.28, vyaw = 0, vpitch = 0;
   let dragging = false, moved = false, px = 0, py = 0, hovered = -1;
   let visible = true, dirty = true, lastRenderTime = 0, lastMove = 0;
   const screen = [];
-
-  // Cached rotation matrix components
-  let cy = 0, sy = 0, cp = 0, sp = 0;
-  function updateMatrix() {
-    cy = Math.cos(yaw); sy = Math.sin(yaw);
-    cp = Math.cos(pitch); sp = Math.sin(pitch);
-  }
-  const proj = (p) => {
-    const [x, y, z] = p;
-    const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
-    const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-    return [CX + x1 * R, CY - y2 * R, (z2 + 1) * 0.5];
-  };
 
   function resize() {
     const rect = wrap.getBoundingClientRect();
@@ -82,6 +111,41 @@
   }
   addEventListener('resize', resize, { passive: true });
   resize();
+
+  // Matrix components
+  let cy = 0, sy = 0, cp = 0, sp = 0;
+  function updateMatrix() {
+    cy = Math.cos(yaw); sy = Math.sin(yaw);
+    cp = Math.cos(pitch); sp = Math.sin(pitch);
+  }
+  const proj = (p) => {
+    const [x, y, z] = p;
+    const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+    const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+    return [CX + x1 * R, CY - y2 * R, (z2 + 1) * 0.5];
+  };
+
+  // Update satellite orbital coordinates over time t
+  function updateOrbits(tSec) {
+    for (let i = 0; i < SATELLITES.length; i++) {
+      const sat = SATELLITES[i];
+      const theta = sat.phase + (reduceMotion ? 0 : tSec * sat.speed);
+      // Flat circle in XZ plane
+      let x = Math.cos(theta) * sat.orbitR;
+      let y = sat.yBase;
+      let z = Math.sin(theta) * sat.orbitR;
+
+      // Apply orbital inclination tilt
+      // Tilt around X
+      const y1 = y * Math.cos(sat.tiltX) - z * Math.sin(sat.tiltX);
+      const z1 = y * Math.sin(sat.tiltX) + z * Math.cos(sat.tiltX);
+      // Tilt around Z
+      const x2 = x * Math.cos(sat.tiltZ) - y1 * Math.sin(sat.tiltZ);
+      const y2 = x * Math.sin(sat.tiltZ) + y1 * Math.cos(sat.tiltZ);
+
+      sat.pos = norm([x2, y2, z1]);
+    }
+  }
 
   function drawCage() {
     ctx.save();
@@ -127,7 +191,7 @@
     const alpha = 0.3 + 0.7 * t;
     const r = n.r * s + (hot ? 2 : 0);
 
-    // Glow halo
+    // Halo
     ctx.save();
     const brass = n.main || hot;
     const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 4);
@@ -151,7 +215,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.fill();
 
-    // Reticle rings
+    // Reticles
     if (n.main || hot) {
       ctx.strokeStyle = 'rgba(241,198,107,0.85)';
       ctx.lineWidth = 1;
@@ -188,25 +252,26 @@
     ctx.restore();
   }
 
-  function renderScene() {
+  function renderScene(tSec) {
+    updateOrbits(tSec);
     updateMatrix();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    for (let i = 0; i < NODES.length; i++) screen[i] = proj(NODES[i].pos);
+    for (let i = 0; i < ALL_NODES.length; i++) screen[i] = proj(ALL_NODES[i].pos);
     drawCage();
     drawLinks();
-    const order = NODES.map((_, i) => i).sort((a, b) => screen[a][2] - screen[b][2]);
-    for (let k = 0; k < order.length; k++) drawNode(NODES[order[k]], order[k]);
+    const order = ALL_NODES.map((_, i) => i).sort((a, b) => screen[a][2] - screen[b][2]);
+    for (let k = 0; k < order.length; k++) drawNode(ALL_NODES[order[k]], order[k]);
   }
 
   function loop(now) {
     requestAnimationFrame(loop);
     if (!visible) return;
 
+    const tSec = now * 0.001;
     if (dragging) {
       dirty = true;
     } else {
-      // Inertia decay
       if (Math.abs(vyaw) > 0.00005 || Math.abs(vpitch) > 0.00005) {
         yaw += vyaw;
         pitch = Math.max(-1.1, Math.min(1.1, pitch + vpitch));
@@ -215,17 +280,15 @@
       } else {
         vyaw = 0; vpitch = 0;
       }
-      // Idle slow drift (precession) capped at ~30 FPS
-      if (!reduceMotion && hovered < 0 && now - lastMove > 1800) {
-        if (now - lastRenderTime >= 33) {
-          yaw += 0.0016;
-          dirty = true;
-        }
+      // Orbit progression + idle precession throttled to ~30 FPS
+      if (!reduceMotion && now - lastRenderTime >= 33) {
+        yaw += 0.0008; // slow cosmic drift
+        dirty = true;
       }
     }
 
     if (dirty) {
-      renderScene();
+      renderScene(tSec);
       dirty = false;
       lastRenderTime = now;
     }
@@ -233,7 +296,7 @@
 
   function pick(mx, my) {
     let best = -1, bd = 32;
-    for (let i = 0; i < NODES.length; i++) {
+    for (let i = 0; i < ALL_NODES.length; i++) {
       const s = screen[i];
       if (!s) continue;
       const d = Math.hypot(s[0] - mx, s[1] - my);
@@ -271,7 +334,7 @@
         dirty = true;
         canvas.style.cursor = h >= 0 ? 'pointer' : 'grab';
         if (hint) hint.textContent = h >= 0
-          ? `◉ ${NODES[h].name} — ${NODES[h].sub} — click to open`
+          ? `◉ ${ALL_NODES[h].name} — ${ALL_NODES[h].sub} — click to open`
           : 'Drag to rotate · Hover to target · Click a star to open';
       }
     }
@@ -280,7 +343,7 @@
   canvas.addEventListener('pointerup', () => {
     endDrag();
     if (!moved && hovered >= 0) {
-      const n = NODES[hovered];
+      const n = ALL_NODES[hovered];
       window.open(n.url, n.self ? '_self' : '_blank', 'noopener');
     }
   });
@@ -290,7 +353,7 @@
   canvas.tabIndex = 0;
   canvas.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && hovered >= 0) {
-      const n = NODES[hovered];
+      const n = ALL_NODES[hovered];
       window.open(n.url, n.self ? '_self' : '_blank', 'noopener');
     }
     if (e.key.startsWith('Arrow')) {

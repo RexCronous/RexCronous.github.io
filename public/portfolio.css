@@ -83,15 +83,15 @@ body::before {
 .observatory-hero .atlas-subtitle { position: relative; z-index: 1; color: rgba(244, 233, 201, 0.68); font-family: 'Cherotta', serif; font-size: clamp(0.95rem, 1.7vw, 1.25rem); margin: 0; text-shadow: 0 0 12px rgba(0, 0, 0, 0.8), 0 1px 8px rgba(7, 10, 23, 0.9); }
 .observatory-hero .dome-caption { margin-top: 0.55rem; }
 
-/* Constellation chart: flat etched 3D star sphere, with cronous.my.id as the apex. */
-.chart-epoch { padding-top: 8rem; }
-.constellation-wrap { width: min(100%, 980px); margin: 2rem auto 0; position: relative; text-align: center; }
+/* Epoch II merged: arsenal capabilities + orbital constellation, with cronous.my.id as the apex. */
+.constellation-divider { margin-top: 5rem; text-align: left; }
+.constellation-lede { color: var(--paper-dim); font-size: 0.95rem; line-height: 1.7; max-width: 580px; margin: 0.5rem 0 0; }
+#arsenal .constellation-wrap { width: min(100%, 980px); margin: 2.5rem auto 0; position: relative; text-align: center; }
 .constellation-canvas { display: block; width: 100%; height: auto; margin: 0 auto; outline: none; touch-action: none; border-radius: 4px; }
 .constellation-hint { color: var(--star); font-family: 'Lilliput Steps', sans-serif; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; margin: 1rem 0 0; opacity: 0.75; transition: color 0.2s, opacity 0.2s; }
 .constellation-ledger { display: none; }
 
 @media (max-width: 650px) {
-  .chart-epoch { padding-top: 6rem; }
   .constellation-canvas { touch-action: pan-y; }
   .constellation-hint { display: none; }
   .constellation-ledger { display: grid; gap: 0; border-top: 1px solid var(--brass-line); margin-top: 2rem; }
