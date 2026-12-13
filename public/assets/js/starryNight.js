@@ -12,7 +12,7 @@
   // Exactly two foreground populations share one canvas and two parallax speeds.
   const DEPTH_STARS = [[], []];
   const DEPTH_COUNTS = [15, 9];
-  const DEPTH_COLORS = ['#a9c9ed', '#f1c66b'];
+  const DEPTH_COLORS = ['#8FB8DE', '#C8A45C'];   // page signal / brass
   const DEPTH_PARALLAX = [1.35, 1.85];
   function initDepthStars() {
     DEPTH_STARS.forEach((layer, layerIndex) => {
@@ -37,11 +37,13 @@
   const STAR_COUNT = 320;
   const COMETS = [];
 
+  // Colours come from the page's own tokens so the sky belongs to the design
+  // rather than sitting on top of it.
   const PALETTE = [
-    '#ffffff', // Crisp white
-    '#f7e8b6', // Warm celestial gold
-    '#c8dbf8', // Distant starlight cyan
-    '#dfc7ff', // Soft violet
+    '#F4EFE3', // ivory
+    '#C8A45C', // brass
+    '#8FB8DE', // signal
+    '#F4EFE3',
   ];
 
   function resize() {
@@ -237,8 +239,8 @@
 
       const grad = cometCtx.createLinearGradient(c.x, c.y, tailX, tailY);
       grad.addColorStop(0, `rgba(255, 255, 255, ${c.alpha})`);
-      grad.addColorStop(0.2, c.color === '#f1c66b' ? `rgba(241, 198, 107, ${c.alpha * 0.85})` : `rgba(169, 201, 237, ${c.alpha * 0.85})`);
-      grad.addColorStop(1, 'rgba(7, 10, 23, 0)');
+      grad.addColorStop(0.2, c.color === '#C8A45C' ? `rgba(200, 164, 92, ${c.alpha * 0.85})` : `rgba(143, 184, 222, ${c.alpha * 0.85})`);
+        grad.addColorStop(1, 'rgba(7, 10, 18, 0)');
 
       cometCtx.lineWidth = 1.6;
       cometCtx.strokeStyle = grad;
