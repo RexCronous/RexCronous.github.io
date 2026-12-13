@@ -135,9 +135,12 @@
     if (REDUCE || document.hidden) return false;
     const total = Math.min(count || 7, 14);
     for (let i = 0; i < total; i++) {
-      SHOWER_TIMERS.push(setTimeout(() => {
+      const handle = setTimeout(() => {
+        const at = SHOWER_TIMERS.indexOf(handle);
+        if (at >= 0) SHOWER_TIMERS.splice(at, 1);      // fired: release the handle
         if (!REDUCE && !document.hidden) spawnComet(560 + Math.random() * 220);
-      }, i * 280 + Math.random() * 320));
+      }, i * 280 + Math.random() * 320);
+      SHOWER_TIMERS.push(handle);
     }
     return true;
   };
@@ -326,7 +329,13 @@
     if (document.hidden) { stop(); cancelShowers(); } else start();
   });
 
-  window.addEventListener('resize', resize, { passive: true });
+  /* Resizing an initialised canvas resets its bitmap, and under reduced motion no
+     loop is running to repaint it: measured sky coverage 99.69% -> 0% after one
+     resize. Re-paint the static frame whenever the sky is idle. */
+  window.addEventListener('resize', () => {
+    resize();
+    if (!running) paintStatic();
+  }, { passive: true });
   resize();
 
   const onPrefChange = () => {

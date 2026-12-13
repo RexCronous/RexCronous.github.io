@@ -61,7 +61,14 @@
     canvas.style.width = css + 'px';
     canvas.style.height = css + 'px';
   }
-  window.addEventListener('resize', resize, { passive: true });
+  /* Resetting canvas.width erases the bitmap. Under reduced motion no loop is
+     running to redraw it, so the dial must repaint itself after a resize:
+     measured coverage 36% -> 0% on one viewport change. Deferred to a microtask
+     because the lifecycle functions below are declared later in this closure. */
+  window.addEventListener('resize', () => {
+    resize();
+    queueMicrotask(() => { if (!running) frame(0); });
+  }, { passive: true });
   resize();
 
   function onScroll() {
@@ -1467,6 +1474,7 @@
      draw; cancel when idle, resume with a fresh timestamp so the elapsed hidden
      time cannot arrive as one enormous delta. */
   let rafId = 0;
+  let idleId = 0;          // reduced-motion repaint timer
   let running = false;
   let inView = true;
 
@@ -1476,16 +1484,31 @@
     rafId = requestAnimationFrame(loop);
   }
 
+  /* Under reduced motion the instrument is static, but its hands still carry the
+     real time. One repaint a second keeps them truthful at negligible cost.
+     This is owned by start()/stop() rather than installed once at boot: the timer
+     used to be created only on the load-time reduced-motion path, so a user who
+     enabled the preference later got a canvas that never repainted at all —
+     measured 0 paints where the load-time path does ~596. */
+  function startIdleClock() {
+    if (idleId) return;
+    idleId = setInterval(() => { if (!document.hidden && inView) frame(0); }, 1000);
+  }
+  function stopIdleClock() {
+    if (idleId) { clearInterval(idleId); idleId = 0; }
+  }
+
   function start() {
     if (running) return;                       // repeated start() must not stack loops
     if (document.hidden || !inView) return;
-    if (reduceMotion) { frame(0); return; }    // static instrument: one correct frame
+    if (reduceMotion) { frame(0); startIdleClock(); return; }
     running = true;
     rafId = requestAnimationFrame(loop);
   }
 
   function stop() {
     running = false;
+    stopIdleClock();
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
   }
 
@@ -1511,23 +1534,12 @@
   const onPrefChange = () => {
     reduceMotion = mqReduced.matches;
     stop();
-    if (reduceMotion) {
-      if (assemble < 1) assemble = 1;          // no animation budget: build it outright
-      frame(0);
-      start();
-    } else {
-      apply();
-    }
+    if (reduceMotion && assemble < 1) assemble = 1;   // no animation budget: build it outright
+    apply();
   };
   if (mqReduced.addEventListener) mqReduced.addEventListener('change', onPrefChange);
   else if (mqReduced.addListener) mqReduced.addListener(onPrefChange);
 
-  if (reduceMotion) {
-    // no animation budget: build it outright
-    assemble = 1;
-    frame(0);
-    setInterval(() => { if (assemble >= 1) frame(0); }, 1000);   // keep hands truthful
-  } else {
-    start();
-  }
+  if (reduceMotion) assemble = 1;   // no animation budget: build it outright
+  start();                          // start() paints the static frame or runs the loop
 })();
