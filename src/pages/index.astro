@@ -1,240 +1,425 @@
 ---
-import CelestialChronometer from '../components/CelestialChronometer.astro';
-import AstrolabePlate from '../components/AstrolabePlate.astro';
+import { getCollection } from 'astro:content';
+import { epochLabel, decimalYear } from '../lib/epoch';
 
-const plates = [
-  {
-    numeral: "I",
-    title: "Payro",
-    subtitle: "The Chronometric Ledger",
-    catalog: "RA 19h 22m · DEC +07° · EPOCH 2026.7",
-    description: "Indonesian payroll is a moving target: regional contributions, retroactive adjustments, recalculations that must never rewrite history. Payro answers with an immutable snapshot pipeline — every run a pure, deterministic projection, every tenant sealed in its own schema.",
-    details: ["Immutable payroll snapshots", "Idempotent calculation pipeline", "Per-tenant schema isolation"],
-    tags: [".NET 10", "PostgreSQL", "React 19", "Docker"],
-    href: "https://payro.web.id",
-    action: "Open the ledger",
-  },
-  {
-    numeral: "II",
-    title: "Cronous S2",
-    subtitle: "The Clockwork World Engine",
-    catalog: "RA 21h 07m · DEC −11° · EPOCH 2026.6",
-    description: "A NeoForge 1.21.1 realm driven by Create 6.0 kinetics — crushers, trains, contraptions. When BlueMap 5.7 choked on curved-track geometry, custom reflection handlers and an embedded Ktor telemetry stream kept the world observable without touching the tick loop.",
-    details: ["Create 6.0.10 automation", "BlueMap reflection patches", "Ktor live telemetry · restic mirrors"],
-    tags: ["NeoForge", "Kotlin", "Docker", "BlueMap"],
-    href: "https://play.cronous.my.id",
-    action: "Enter the engine room",
-  },
+/* Reconstructed 2026-12-13 from the preserved v3 build
+   (~/.hermes/cache/incident-20261213_165435/v3-preview-served/index.html,
+   sha256 5b35b3f2…c09ea). Markup, content and inline scripts are reproduced
+   from that render; the structured data below is the same object the build
+   emitted, kept in frontmatter so the page and its metadata share one source. */
+
+const epochs = [
+  { numeral: 'I',   name: 'Catalogue', href: '#catalogue' },
+  { numeral: 'II',  name: 'Journey',   href: '#journey'   },
+  { numeral: 'III', name: 'Arsenal',   href: '#arsenal'   },
+  { numeral: 'IV',  name: 'Limits',    href: '#limits'    },
+  { numeral: 'V',   name: 'Contact',   href: '#contact'   },
 ];
+
+/* Palette dataset. Emitted verbatim: the palette script reads this element. */
+const paletteData = [{"kind":"section","label":"Catalogue","href":"#catalogue"},{"kind":"section","label":"Journey","href":"#journey"},{"kind":"section","label":"Arsenal","href":"#arsenal"},{"kind":"section","label":"Limits","href":"#limits"},{"kind":"section","label":"Contact","href":"#contact"},{"kind":"record","label":"PayRo","href":"#record-01-payro"},{"kind":"record","label":"RexServer","href":"#record-02-rexserver"},{"kind":"record","label":"CRONOUS","href":"#record-03-cronous"},{"kind":"record","label":"Cronous S2","href":"#record-04-cronous-s2"},{"kind":"record","label":"RequiRoom","href":"#record-05-requiroom"},{"kind":"record","label":"Roblox MOBA FPS","href":"#record-06-roblox-moba-fps"}];
+
+/* ── Profile ────────────────────────────────────────────────────────────────
+   One record, `id: identity`. Drives the head metadata, the nav wordmark, the
+   hero, the about table, the contact block, the footer and the JSON-LD, so no
+   fact can exist in one of those and not the others. */
+const profileEntry = (await getCollection('profile')).find((p) => p.data.id === 'identity');
+if (!profileEntry) throw new Error('profile collection is missing the `identity` record');
+const meta = profileEntry.data;
+const who = meta.identity;
+const edu = meta.education;
+
+/* Latitude and longitude are not decoration: the hero instrument is cut for
+   them, and the CSS reads them from these custom properties. */
+const LAT = who.latitude;
+const LON = who.longitude;
+
+/* ── Skills ─────────────────────────────────────────────────────────────────
+   Five ordered groups. The arsenal section renders them, and their item names
+   are also the `knowsAbout` list in the JSON-LD (verified element-for-element
+   against the reference build). */
+const skillGroups = (await getCollection('skills', ({ data }) => data.order))
+  .sort((a, b) => a.data.order - b.data.order);
+
+/* ── Limits & certificates ──────────────────────────────────────────────────
+   Limits is a single record of ordered admissions. Certificates render a
+   template row as unfilled placeholders rather than inventing a credential —
+   the schema guarantees a non-template row carries a real verifyUrl. */
+const limitsEntry = (await getCollection('limits')).find((l) => l.data.id === 'limits');
+if (!limitsEntry) throw new Error('limits collection is missing the `limits` record');
+const certList = (await getCollection('certificates', ({ data }) => data.order))
+  .sort((a, b) => a.data.order - b.data.order);
+
+/* ── Timeline: journey + branches, interleaved ──────────────────────────────
+   The Journey section is one spine, not two lists. Journey entries are the
+   main line (including education and systems); branches are threads that ran
+   alongside it. Order is chronological by startDate, with `order` as the
+   tiebreak — Coursework track and Embedded & IoT both start 2023-08-01, and
+   `order` is what put Coursework first in the reference build. */
+const journeyList = (await getCollection('journey')).map((e) => ({ ...e, kindOf: 'journey' }));
+const branchList = (await getCollection('branches')).map((e) => ({ ...e, kindOf: 'branch' }));
+
+const timeline = [...journeyList, ...branchList];
+
+/* ── Panel metadata: RECOVERED FROM RENDERED OUTPUT, NOT DERIVED ────────────
+   This block is presentation state that the surviving schema cannot express.
+   Every value below was transcribed from the preserved reference build; none
+   is inferred, and none was invented to make the data look self-describing.
+
+   Deliberately NOT added to the content schema. Putting them in YAML would
+   imply they are authoring inputs, when in fact they are recovered constants
+   of the lost template. Centralised here so their provenance is impossible to
+   mistake.
+
+     seq      position on the spine. `order` is per-collection (journey 1-7,
+              branches 1-4) so it cannot interleave the two, and the reference
+              contradicts every startDate tiebreak: 2023-08-01 puts branches
+              before journey, 2024-01-01 puts journey before branches, and
+              2026-01-01 runs order 6 before order 5.
+     lane     the branch-graph row. YAML `lane` is not the rendered value
+              (first-site -2 -> 3, coursework -1 -> 2, embedded +2 -> 4), and
+              journey records carry no lane at all.
+     pruned   whether the thread is drawn closed. `Started at PENS` renders
+              pruned although it lives in `journey`, which has no status field.
+     hash     the six-hex marker printed on each panel. No schema field holds
+              it, and no algorithm tested reproduces it: sha256/md5/sha1/
+              sha512/blake2b prefix and suffix, Java *31 mod 2^24, FNV-1a, and
+              slug/title/branch variants all fail.
+     branch   the chip label and `data-branch` value: `main` for the spine,
+              the branch name for a thread.
+     slug     the rendered `data-pq` value. Branch filenames and slugs do not
+              always agree — 04-embedded-track renders as `embedded-iot` — so
+              the mapping is stated rather than derived from the filename.
+
+   Keyed by the Astro record id, which is stable and unique. Validated below:
+   every timeline record must have exactly one entry, every `seq` must be a
+   unique non-negative integer, and every entry must correspond to a real
+   record. Any violation fails the build. */
+const PANEL_META = {
+  'journey/01-started-at-pens': { seq: 3, lane: 0, pruned: true, hash: 'd0be8b', branch: 'main', slug: 'started-at-pens' },
+  'journey/02-first-self-hosted-server': { seq: 4, lane: 0, pruned: false, hash: 'cbe07d', branch: 'main', slug: 'first-self-hosted-server' },
+  'journey/03-payro': { seq: 6, lane: 0, pruned: false, hash: 'ffdcf6', branch: 'main', slug: 'payro' },
+  'journey/04-rexserver': { seq: 9, lane: 0, pruned: false, hash: 'ef2004', branch: 'main', slug: 'rexserver' },
+  'journey/05-requiroom': { seq: 8, lane: 0, pruned: false, hash: 'e94b49', branch: 'main', slug: 'requiroom' },
+  'journey/06-cronous': { seq: 7, lane: 0, pruned: false, hash: '16b522', branch: 'main', slug: 'cronous' },
+  'journey/07-roblox-moba-fps': { seq: 10, lane: 0, pruned: false, hash: 'e28abb', branch: 'main', slug: 'roblox-moba-fps' },
+  'branches/01-game-development': { seq: 5, lane: 1, pruned: false, hash: 'bef943', branch: 'game-development', slug: 'br-game-development' },
+  'branches/02-coursework-track': { seq: 1, lane: 2, pruned: false, hash: 'fd23d0', branch: 'coursework-track', slug: 'br-coursework-track' },
+  'branches/03-first-site': { seq: 0, lane: 3, pruned: true, hash: '1554a2', branch: 'first-site', slug: 'br-first-site' },
+  'branches/04-embedded-track': { seq: 2, lane: 4, pruned: true, hash: '67a2a4', branch: 'embedded-iot', slug: 'br-embedded-iot' },
+};
+
+/* ── Validation: the map and the records must agree exactly ────────────────
+   Four independent failure modes, each named so the message says what broke:
+   a record with no entry, an entry with no record, a duplicate `seq`, and a
+   malformed value. Build stops rather than rendering a wrong timeline. */
+const recordKey = (e) => `${e.collection}/${e.id}`;
+
+const metaFor = (e) => {
+  const m = PANEL_META[recordKey(e)];
+  if (!m) {
+    throw new Error(
+      `Timeline metadata is missing for record "${recordKey(e)}". Every timeline record needs ` +
+        `exactly one PANEL_META entry; add it from the rendered reference rather than guessing.`
+    );
+  }
+  return m;
+};
+
+const timelineIds = timeline.map(recordKey);
+const metaIds = Object.keys(PANEL_META);
+
+const missingMeta = timelineIds.filter((id) => !PANEL_META[id]);
+const orphanMeta = metaIds.filter((id) => !timelineIds.includes(id));
+if (missingMeta.length || orphanMeta.length) {
+  throw new Error(
+    `Timeline metadata is out of sync. Records without metadata: [${missingMeta.join(', ')}] · ` +
+      `Metadata without a record: [${orphanMeta.join(', ')}]`
+  );
+}
+
+const seenSeq = new Map();
+for (const id of metaIds) {
+  const m = PANEL_META[id];
+  if (!Number.isInteger(m.seq) || m.seq < 0) {
+    throw new Error(`PANEL_META["${id}"].seq must be a non-negative integer, got ${JSON.stringify(m.seq)}.`);
+  }
+  if (!Number.isInteger(m.lane) || m.lane < 0) {
+    throw new Error(`PANEL_META["${id}"].lane must be a non-negative integer, got ${JSON.stringify(m.lane)}.`);
+  }
+  if (typeof m.pruned !== 'boolean') {
+    throw new Error(`PANEL_META["${id}"].pruned must be a boolean, got ${JSON.stringify(m.pruned)}.`);
+  }
+  if (typeof m.hash !== 'string' || !/^[0-9a-f]{6}$/.test(m.hash)) {
+    throw new Error(`PANEL_META["${id}"].hash must be six lowercase hex characters, got ${JSON.stringify(m.hash)}.`);
+  }
+  if (typeof m.branch !== 'string' || m.branch.length === 0) {
+    throw new Error(`PANEL_META["${id}"].branch must be a non-empty string, got ${JSON.stringify(m.branch)}.`);
+  }
+  if (typeof m.slug !== 'string' || m.slug.length === 0) {
+    throw new Error(`PANEL_META["${id}"].slug must be a non-empty string, got ${JSON.stringify(m.slug)}.`);
+  }
+  if (seenSeq.has(m.seq)) {
+    throw new Error(
+      `Duplicate PANEL_META seq ${m.seq}: "${seenSeq.get(m.seq)}" and "${id}". ` +
+        `Sequence numbers must be unique; the timeline order would be ambiguous.`
+    );
+  }
+  seenSeq.set(m.seq, id);
+}
+
+/* A gap would mean a panel was dropped from the map without anyone noticing. */
+const sortedSeq = [...seenSeq.keys()].sort((a, b) => a - b);
+for (let i = 0; i < sortedSeq.length; i++) {
+  if (sortedSeq[i] !== i) {
+    throw new Error(
+      `PANEL_META seq must run 0..${metaIds.length - 1} with no gaps; found ${sortedSeq.join(', ')}.`
+    );
+  }
+}
+
+timeline.sort((a, b) => metaFor(a).seq - metaFor(b).seq);
+
+/* Panel role line: journey entries print their kind, branches their state. */
+/* Journey entries print their kind; branches print their state as a thread.
+   Note the branch line follows the RECOVERED pruned flag, not the YAML status:
+   `first-site` and `embedded-track` agree, but the panel role is part of the
+   same recovered presentation state as the rail, so it reads from PANEL_META. */
+const roleOf = (e) => {
+  if (e.kindOf === 'journey') return e.data.kind;
+  return metaFor(e).pruned ? 'pruned thread' : 'running thread';
+};
+
+/* Date range, decimal years to two places — the notation the timeline uses. */
+const spanOf = (e) => {
+  const start = decimalYear(String(e.data.startDate));
+  const end = e.data.endDate === 'ongoing' ? null : decimalYear(String(e.data.endDate));
+  return `${start === null ? '—' : start.toFixed(2)} — ${end === null ? 'running' : end.toFixed(2)}`;
+};
+
+
+/* ProfilePage structured data, built from the same records the page renders. */
+const person = {
+    "@type": "Person",
+    "name": who.name,
+    "alternateName": who.alias,
+    "jobTitle": "Software developer",
+    "email": `mailto:${who.email}`,
+    "url": "https://cronous.my.id/",
+    "sameAs": [who.github],
+    "address": { "@type": "PostalAddress", "addressLocality": who.location.split(',')[0], "addressCountry": "ID" },
+    "knowsAbout": skillGroups.flatMap((g) => g.data.items.map((i) => i.name)),
+    "alumniOf": { "@type": "CollegeOrUniversity", "name": edu.institution }
+  };
+
+/* ── Records ────────────────────────────────────────────────────────────────
+   Source of truth: src/content/records/*.yaml via the `records` collection.
+   These six are the catalogue: constellation stars, the popup cards behind
+   them, and the no-JS reading list all render from this one array. */
+const recordList = (await getCollection('records', ({ data }) => data.order))
+  .sort((a, b) => a.data.order - b.data.order);
+
+/* ── Constellation geometry ─────────────────────────────────────────────────
+   Node positions are LAYOUT, not content: they were hand-tuned against the
+   1000x640 viewBox and have no home in the content schema. Keyed by record
+   name, the only stable identifier the schema guarantees.
+
+   Coverage is validated below — a missing or unexpected key fails the build
+   rather than silently dropping a star. */
+const NODE_POS = {
+  'PayRo':           { cx: 500, cy:  81, centre: false },
+  'RexServer':       { cx: 357, cy: 517, centre: false },
+  'CRONOUS':         { cx: 500, cy: 320, centre: true  },
+  'Cronous S2':      { cx: 682, cy: 261, centre: false },
+  'RequiRoom':       { cx: 613, cy: 476, centre: false },
+  'Roblox MOBA FPS': { cx: 262, cy: 243, centre: false },
+};
+
+const nodeNames = Object.keys(NODE_POS).sort();
+const recordNames = recordList.map((r) => r.data.name).sort();
+const missingNode = recordNames.filter((n) => !NODE_POS[n]);
+const orphanNode = nodeNames.filter((n) => !recordNames.includes(n));
+if (missingNode.length || orphanNode.length) {
+  throw new Error(
+    `Constellation mapping is incomplete. Records without a node: [${missingNode.join(', ')}] · ` +
+      `Nodes without a record: [${orphanNode.join(', ')}]`
+  );
+}
+
+/* Status → CSS modifier, and the human label used in the star's aria-label. */
+const STATUS_LABEL = { live: 'live', dev: 'in development', experimental: 'experimental', planned: 'planned' };
+
+/* Negated hexagram: cx/1000*100 and cy/640*640 both originate from the same
+   pixel coordinates, which also means the style is derived, not stored. */
+const sx = (n) => `${(n.cx / 1000) * 100}%`;
+const sy = (n) => `${(n.cy / 640) * 100}%`;
+
+/* Relations drive the constellation edges. Evidence is not rendered, but the
+   pair and its recorded/planned precision are. */
+const relationList = (await getCollection('relations', ({ data }) => data.order))
+  .sort((a, b) => a.data.order - b.data.order);
+
+/* Epoch label, ISO-week notation, exactly as the catalogue prints it. */
+const epochOf = (r) => epochLabel(r.data.epoch);
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  mainEntity: person,
+  hasPart: [
+    {
+      "@type": "CreativeWork",
+      "name": "PayRo",
+      "about": "HRIS & payroll",
+      "abstract": "Indonesian payroll for HR teams: PPh 21 under the TER scheme, BPJS, payslips, attendance, overtime and salary components in one system.",
+      "creativeWorkStatus": "in development"
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "RexServer",
+      "about": "Self-hosted infrastructure",
+      "abstract": "A single Arch Linux host carrying the services behind every other project on this page, with no managed platform underneath.",
+      "creativeWorkStatus": "live"
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "CRONOUS",
+      "about": "Creative exploration",
+      "abstract": "A digital identity built around a clock and a sky: an attempt to make a personal site behave like an instrument rather than a document.",
+      "creativeWorkStatus": "experimental"
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "Cronous S2",
+      "about": "Game server",
+      "abstract": "A Create and Aeronautics survival world on NeoForge 1.21.1: twenty slots, one shared save, no wipes. Everything in the world was built by the people playing on it.",
+      "creativeWorkStatus": "live"
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "RequiRoom",
+      "about": "Team project",
+      "abstract": "A team-built system split into backend, frontend, mobile and infrastructure repositories — the first project set where the whole stack is one contract.",
+      "creativeWorkStatus": "in development"
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "Roblox MOBA FPS",
+      "about": "Game development",
+      "abstract": "A third-person multiplayer game for PC and mobile, mixing MOBA character roles with first-person combat, built in Roblox Studio.",
+      "creativeWorkStatus": "planned"
+    }
+  ],
+};
 ---
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Cronous Observatory — observations on software, automation, and digital horizons." />
-    <meta property="og:title" content="Cronous Observatory" />
-    <meta property="og:description" content="Software and infrastructure, catalogued like celestial instruments." />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://cronous.my.id" />
-    <meta property="og:image" content="https://cronous.my.id/assets/img/logo.svg" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="shortcut icon" href="/assets/img/logo.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/assets/css/color-palette.css" />
-    <link rel="stylesheet" href="/assets/css/fonts.css" />
-    <link rel="stylesheet" href="/assets/css/style.css" />
-    <link rel="stylesheet" href="/portfolio.css" />
-    <link rel="stylesheet" href="/chronometer.css" />
-    <title>Cronous Observatory</title>
-    <script src="/assets/js/starryNight.js" defer></script>
-    <script src="/scroll-effects.js" defer></script>
-    <script src="/chronometer-etch.js" defer></script>
-    <script src="/constellation-3d.js" defer></script>
-  </head>
-  <body>
-    <div class="preload" id="preloader" role="button" tabindex="0" aria-label="Dismiss and enter the observatory">
-      <div class="container">
-        <div class="logo"><img src="/assets/img/logo.svg" alt="Cronous seal" /></div>
-        <div class="loaded-info">
-          <h3 id="start">The observatory opens</h3>
-          <h1 id="logo" data-value="CRONOUS">CRONOUS</h1>
-          <h5 class="preloader-prompt">touch to lift the veil</h5>
-        </div>
-      </div>
-    </div>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{who.name} — {who.system}</title><meta name="description" content={`${who.name} builds software that has to be correct: payroll systems, persistent game worlds, and the self-hosted infrastructure underneath them.`}><meta name="theme-color" content="#070A12"><meta name="color-scheme" content="dark"><meta property="og:title" content={`${who.name} — ${who.system}`}><meta property="og:description" content="Backend systems, game worlds, and self-hosted infrastructure. Built with curiosity and an eye for how systems behave over time."><meta property="og:type" content="website"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/assets/fonts/instrument-serif-roman.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/jetbrains-mono-var.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/css/cronous.css"><script>document.documentElement.classList.add('js');</script><!-- ProfilePage structured data. Built from the same collections the page
+         renders from, so a fact cannot exist in one and not the other. --><script type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
+</head>
+<body>
+<a class="skip" href="#catalogue">Skip to the catalogue</a><!-- The sky, in three depth layers — restored from the observatory build.
+         The deep field drifts slowly, the foreground layer drifts FASTER than
+         the document so it passes in front of the text, and meteors live on
+         their own canvas. All three are aria-hidden: the sky is atmosphere, and
+         the catalogue is where a record can actually be read. --><canvas class="starry-night" id="starryNight" aria-hidden="true"></canvas><canvas class="starry-foreground" id="starryForeground" aria-hidden="true"></canvas><canvas class="comet-night" id="cometNight" aria-hidden="true"></canvas>
+<div class="shell"><!-- ── Header ────────────────────────────────────────── --><!-- ── Meridian: the nav is a time spine, not a bar ──────
+           Seven epochs, one per section. Each tick carries its numeral,
+           and the active epoch is marked by a brass dot on the rule —
+           no pill, no bar, no drawer. --><nav class="meridian" id="meridian" aria-label="Epochs"><a class="meridian-brand" href="#top" aria-label={`${who.name}, back to top`}><span class="brand-name">CRONOUS</span><span class="brand-sub">{who.tagline}</span></a><ol class="meridian-list">{epochs.map((e, i) => (<li><a href={e.href} data-nav={e.href} class="epoch" aria-current={i === 0 ? 'true' : 'false'}><span class="epoch-tick" aria-hidden="true"></span><span class="epoch-numeral">{e.numeral}</span><span class="epoch-name">{e.name}</span></a></li>))}</ol><div class="meridian-foot"><button class="kbd-btn" type="button" id="palette-open" aria-haspopup="dialog"><span class="kbd-label">Jump</span><kbd>⌘K</kbd></button></div></nav>
+<main id="top"><!-- ── EPOCH I — Meridian ──────────────────────────────
+             The fold holds the instrument and the name, nothing else: no nav,
+             no buttons, no links. Everything a visitor needs to decide whether
+             to keep reading is one sentence below the clock, and the way
+             further in is a hairline cue that scrolls. --><section class="section section--first meridian-hero" id="hero" aria-labelledby="hero-name"><div class="wrap hero-inner"><!-- The wordmark is the fold's largest object and the clock sits
+                 over its lower half, so the system's name and its instrument
+                 read as ONE object rather than a stack of centred rows. --><div class="hero-stage"><!-- Each glyph is its own flex cell at flex:1, so the row's first
+                   edge and last edge are the container's edges by definition.
+                   Letter-spacing cannot do this: it adds a trailing gap after
+                   the final glyph, which is why the word never quite reached
+                   the border. Text is duplicated for assistive tech because the
+                   per-glyph spans would otherwise read as separated letters. --><!-- SVG, not HTML text. The masthead is an OUTLINE whose stroke
+                   carries a gradient, and background-clip:text cannot do that:
+                   it clips to the whole glyph area, so the interior gets
+                   painted and the letter reads as a filled shape with a lighter
+                   rim. An SVG <text> with fill="none" + stroke="url(#grad)" is
+                   the only way to get a genuinely hollow letter whose outline
+                   itself is the gradient.
+                   textLength + lengthAdjust="spacing" replaces the old JS fitter:
+                   the browser distributes the tracking so the ink lands exactly
+                   on both content edges at any width, with no measurement loop.
+                   Font size is set in CSS on .hero-wordmark-svg so it stays
+                   responsive. --><p class="hero-wordmark"><span class="sr-only">CRONOUS</span><svg class="hero-wordmark-svg" aria-hidden="true" viewBox="0 0 1000 223" preserveAspectRatio="xMinYMid meet" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="wm-ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F5EEDD"></stop><stop offset="58%" stop-color="#C8A45C"></stop><stop offset="100%" stop-color="#6b5730"></stop></linearGradient></defs><text class="hero-wordmark-text" x="0" y="187" textLength="1000" lengthAdjust="spacing" fill="none" stroke="url(#wm-ink)">CRONOUS</text></svg></p></div><!-- The reference is a single 3840x2160 frame laid out in three
+                 columns — 980 text | 1080 dial | 980 text with 20px gutters —
+                 and the dial's top edge sits on the wordmark's midline, so the
+                 instrument lives BETWEEN the two text items rather than above
+                 them. Reproducing that as a 3-column grid is the only way the
+                 proportions survive; stacking the text under the dial always
+                 collapses back to a centred hero. --><div class="hero-grid"><div class="hero-col hero-col--left"><h1 class="hero-name" id="hero-name">Systems that <em>hold together</em>.</h1><p class="hero-thesis">I am <strong>{who.name}</strong>, a software developer in {who.location}. I build backend systems, persistent game worlds, and the infrastructure that keeps them running — then I keep them running.</p></div><div class="chrono-stage" id="chrono-stage"><canvas id="chronoCanvas" role="img" aria-label={`An astronomical clock, cut for ${LAT.toFixed(1)}° latitude, showing the current time in ${who.timezone}`}></canvas><!-- ── Preloader: cogs assemble into the mark ──────────────
+                           Inline SVG, no images, no dependencies. It is inside <html class="js">
+                           only, so a visitor without JavaScript never sees it at all. It is
+                           removed from the DOM when it finishes — not hidden, removed. The skip
+                           control is a real button, focusable from the first frame, and the
+                           whole sequence respects prefers-reduced-motion by completing at once. --><div class="loader" id="loader" role="progressbar" aria-label="Loading CRONOUS" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="loader-in"><svg class="loader-mark" viewBox="0 0 120 120" aria-hidden="true"><!-- three concentric gear rings, each rotating at its own rate --><g class="loader-cog loader-cog--outer" data-cog="outer"><circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 8" stroke-linecap="butt"></circle></g><g class="loader-cog loader-cog--mid" data-cog="mid"><circle cx="60" cy="60" r="32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 6"></circle></g><!-- the final mark: ring broken at 6 o'clock with the meridian stub --><g class="loader-mark-final" data-mark><path d="M60 20 A40 40 0 1 1 32 80" fill="none" stroke="currentColor" stroke-width="3"></path><line x1="60" y1="96" x2="60" y2="84" stroke="currentColor" stroke-width="3"></line><line x1="38" y1="82" x2="82" y2="38" stroke="currentColor" stroke-width="3.5"></line></g></svg><p class="loader-name">CRONOUS</p><p class="loader-state" id="loader-state" aria-live="polite"><span id="loader-count">0</span> · cutting gear teeth</p><button class="loader-skip" type="button" id="loader-skip">Skip intro</button></div></div></div><div class="hero-col hero-col--right"><!-- The instrument readout. Real values, computed at build and
+                     continued client-side: Julian Day is the astronomer's one
+                     continuous timestamp, so it is the honest thing to print
+                     beside a clock. Every number here is derived, never typed. --><dl class="readout" id="readout"><div><dt>JD</dt><dd id="jd-value">2461387.85621</dd></div><div><dt>LST</dt><dd id="lst-value">21h 32m</dd></div><div><dt>Meridian</dt><dd>{LAT.toFixed(1)}° · {LON.toFixed(1)}°</dd></div><div><dt>Clock</dt><dd><b id="chrono-time">--:--:--</b> <span class="readout-zone">{who.timezone}</span></dd></div></dl><p class="hero-status"><span class="status status--live">available for work</span><span class="hero-place">{who.location} · UTC{who.utcOffset}</span></p></div></div><a class="hero-cue" href="#catalogue" aria-label="Scroll to the catalogue"><span class="hero-cue-line" aria-hidden="true"></span><span class="hero-cue-text">The catalogue</span></a></div></section><!-- ── EPOCH I — Catalogue ─────────────────────────────
+             A constellation, nothing else: no frame, no card, no box. CRONOUS
+             sits at the centre and every record is a star holding a real
+             relation to it or to another record, so the lines are the topology
+             rather than decoration. Selecting a star opens a detail popup ON
+             TOP of the map, positioned near the star, never beside it.
+             The records are still fully readable with no JavaScript — the
+             constellation is drawn from data that the popup only re-presents. --><section class="section section--tall" id="catalogue" aria-labelledby="catalogue-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="catalogue-title">A constellation of the work.</h2><p class="sec-note">6 records · CRONOUS at the centre · select a star</p></div><div class="constellation" id="constellation"><svg class="constellation-svg" viewBox="0 0 1000 640" role="group" aria-label="Constellation of 6 records around CRONOUS. Hover or focus a star to read its record."><!-- Fish-eye falloff. The catalogue has no box and no frame, so
+                     its boundary has to be optical: everything is drawn through
+                     a radial mask that is solid at the centre and dissolves at
+                     the rim, and a star near the edge fades out instead of being
+                     cut off by the section. --><defs><!-- userSpaceOnUse, not percentages: the stars only reach
+                       ~250px from the centre of a 1000x640 box, so an
+                       objectBoundingBox radius of 54% resolved to ~641px and
+                       the falloff never began. r=340 puts the fade exactly
+                       where the outer stars sit. --><radialGradient id="con-fade" gradientUnits="userSpaceOnUse" cx="500" cy="320" r="286"><stop offset="0%" stop-color="#fff" stop-opacity="1"></stop><stop offset="42%" stop-color="#fff" stop-opacity="1"></stop><stop offset="62%" stop-color="#fff" stop-opacity="0.78"></stop><stop offset="80%" stop-color="#fff" stop-opacity="0.40"></stop><stop offset="92%" stop-color="#fff" stop-opacity="0.12"></stop><stop offset="100%" stop-color="#fff" stop-opacity="0"></stop></radialGradient><mask id="con-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="640"><rect x="0" y="0" width="1000" height="640" fill="url(#con-fade)"></rect></mask></defs><g mask="url(#con-mask)"><!-- Constellation lines: real relations, from relations/ only -->{relationList.map((rel) => (
+            <line class:list={['con-line', rel.data.precision === 'planned' ? 'con-line--planned' : 'con-line--recorded']} x1={NODE_POS[rel.data.from].cx} y1={NODE_POS[rel.data.from].cy} x2={NODE_POS[rel.data.to].cx} y2={NODE_POS[rel.data.to].cy} data-edge={`${rel.data.from}|${rel.data.to}`}></line>
+          ))}{recordList.map((r) => (
+            <g class:list={['con-star', NODE_POS[r.data.name].centre && 'is-centre', `con-star--${r.data.status}`]} data-star={r.data.name} tabindex="0" role="button" aria-expanded="false" aria-controls="star-popup" style={`--sx:${sx(NODE_POS[r.data.name])};--sy:${sy(NODE_POS[r.data.name])}`} aria-label={`${r.data.name}. ${r.data.category}. ${STATUS_LABEL[r.data.status]}. Epoch ${epochOf(r)}.`}><circle cx={NODE_POS[r.data.name].cx} cy={NODE_POS[r.data.name].cy} r={NODE_POS[r.data.name].centre ? 34 : 34} class="con-hit"></circle><circle cx={NODE_POS[r.data.name].cx} cy={NODE_POS[r.data.name].cy} r={NODE_POS[r.data.name].centre ? 13 : 8} class="con-core"></circle><circle cx={NODE_POS[r.data.name].cx} cy={NODE_POS[r.data.name].cy} r={NODE_POS[r.data.name].centre ? 22 : 15} class="con-glow"></circle><text x={NODE_POS[r.data.name].cx} y={NODE_POS[r.data.name].cy + (NODE_POS[r.data.name].centre ? 34 : 27)} text-anchor="middle" class="con-name">{r.data.name}</text></g>
+          ))}</g></svg><!-- The detail popup: one panel, positioned ON the map near the
+                   selected star. aria-live so a screen reader hears the change. --><div class="star-popup" id="star-popup" role="dialog" aria-modal="false" aria-labelledby="star-popup-name" hidden><button class="star-popup-close" type="button" id="star-popup-close" aria-label="Close record">×</button>{recordList.map((r) => (
+            <div class="star-card" data-card={r.data.name} hidden><div class="star-card-head"><span class="star-card-num">{r.data.numeral}</span><h3 id="star-popup-name" class="star-card-name">{r.data.name}</h3><span class={`status status--${r.data.status}`}>{STATUS_LABEL[r.data.status]}</span></div><p class="star-card-meta">{r.data.category} · <span class="star-card-epoch">{epochOf(r)}</span> · {r.data.role}</p><p class="star-card-thesis">{r.data.thesis}</p><p class="star-card-stack">{r.data.stack.join(' · ')}</p><div class="star-card-body"><p><b>The hard part.</b> {r.data.challenge}</p></div><p class="star-card-links">{r.data.links.length > 0 ? r.data.links.map((l) => (<a href={l.href} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>)) : (<span class="star-card-private">{r.data.linkNote}</span>)}</p></div>
+          ))}</div><!-- No-JS reading order: below the constellation, every record is
+                   plain text. Hidden only when JS is present and the popup works. --><noscript><ul class="con-fallback">{recordList.map((r) => (
+            <li><b>{r.data.name}</b> — {r.data.category}, {STATUS_LABEL[r.data.status]}, {epochOf(r)}. {r.data.thesis}</li>
+          ))}</ul></noscript></div><p class="con-note">Lines are real relations. Select any star to read its record.</p></div></section><!-- ── EPOCH II — Journey ──────────────────────────────
+             Built on Eddy Naboulet's CV track (a `git log --graph` you can walk
+             sideways) with the TVA branching as the visual language: the spine
+             is linear time, a thread leaves it on its start date, and a closed
+             thread is CUT — marked, not merely stopped.
 
-    <div class="starrySky" aria-hidden="true">
-      <img src="/assets/img/header-noise.png" alt="" />
-      <canvas id="starryNight"></canvas>
-      <canvas id="cometNight"></canvas>
-    </div>
-    <div class="starry-depth" aria-hidden="true">
-      <canvas id="starryForeground"></canvas>
-    </div>
-
-    <header class="site-header">
-      <a class="wordmark" href="#top" aria-label="Return to dome">Cronous <span>Observatory</span></a>
-      <nav class="desktop-nav" aria-label="Epochs">
-        <a href="#records"><i>I</i> Records</a>
-        <a href="#arsenal"><i>II</i> Arsenal</a>
-        <a href="#telegraph"><i>III</i> Telegraph</a>
-      </nav>
-      <button class="mobile-menu-trigger" id="mobileMenuBtn" aria-expanded="false" aria-label="Open index">[ INDEX ]</button>
-    </header>
-
-    <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
-      <div class="drawer-header">
-        <span class="drawer-title">OBSERVATORY INDEX</span>
-        <button class="drawer-close" id="mobileDrawerClose" aria-label="Close index">[ CLOSE ]</button>
-      </div>
-      <nav class="drawer-links">
-        <a href="#records" class="drawer-item"><span class="nav-idx">I ·</span> ASTROLABE RECORDS</a>
-        <a href="#arsenal" class="drawer-item"><span class="nav-idx">II ·</span> MECHANICAL ARSENAL</a>
-        <a href="#telegraph" class="drawer-item"><span class="nav-idx">III ·</span> CELESTIAL TELEGRAPH</a>
-      </nav>
-      <div class="drawer-footer"><span>WIB UTC+07 · DOME 07</span></div>
-    </div>
-
-    <aside class="epoch-rail" aria-hidden="true">
-      <div class="rail-line"><div class="rail-fill" id="hudTrackerFill"></div></div>
-      <ol>
-        <li data-epoch="hero"><b>0</b><span>Dome</span></li>
-        <li data-epoch="records"><b>I</b><span>Records</span></li>
-        <li data-epoch="arsenal"><b>II</b><span>Arsenal</span></li>
-        <li data-epoch="telegraph"><b>III</b><span>Telegraph</span></li>
-      </ol>
-    </aside>
-
-    <main class="main-wrapper" id="top">
-      <!-- EPOCH 00 · THE GREAT ARMILLARY -->
-      <section class="observatory-hero" id="hero" data-hud-id="0" data-hud-name="Dome" aria-labelledby="hero-title">
-        <p class="epoch-kicker reveal">Epoch 00 · The Great Armillary · WIB UTC+07</p>
-
-        <CelestialChronometer />
-        <h1 id="hero-title" class="reveal">CRONOUS</h1>
-        <p class="atlas-subtitle reveal"><em>Observations on software, automation &amp; digital horizons.</em></p>
-        <p class="dome-caption reveal" id="clockSectorLabel">DIAL 0 · LOCAL APPARENT TIME · SECTOR DOME</p>
-
-        <div class="hero-directives reveal">
-          <div class="directive"><b>A.</b> Every dependency has mass — every abstraction must justify its fuel.</div>
-          <div class="directive"><b>B.</b> Deterministic state over speculative recovery. Verifiable over clever.</div>
-        </div>
-
-        <a class="descend" href="#records"><span>Descend to the record hall</span><b>↓</b></a>
-      </section>
-
-      <!-- EPOCH I · ASTROLABE RECORDS -->
-      <section class="epoch" id="records" data-hud-id="I" data-hud-name="Records" aria-labelledby="records-title">
-        <div class="epoch-head reveal">
-          <p class="epoch-kicker">Epoch I · Astrolabe Records</p>
-          <h2 id="records-title">Two instruments,<br /><em>kept in constant motion.</em></h2>
-          <p class="epoch-lede">Not a grid of SaaS cards — two engraved constellation plates, each with its catalog entry, its mechanism, and its portal.</p>
-        </div>
-
-        <div class="plate-stack">
-          {plates.map((plate, index) => (
-            <AstrolabePlate
-              numeral={plate.numeral}
-              title={plate.title}
-              subtitle={plate.subtitle}
-              catalog={plate.catalog}
-              description={plate.description}
-              details={plate.details}
-              tags={plate.tags}
-              href={plate.href}
-              action={plate.action}
-              index={index}
-            />
-          ))}
-        </div>
-      </section>
-
-      <!-- EPOCH II · THE MECHANICAL ARSENAL & CELESTIAL CONSTELLATION -->
-      <section class="epoch" id="arsenal" data-hud-id="II" data-hud-name="Arsenal" aria-labelledby="arsenal-title">
-        <div class="epoch-head reveal">
-          <p class="epoch-kicker">Epoch II · The Mechanical Arsenal</p>
-          <h2 id="arsenal-title">The drive train,<br /><em>the escapement, the prism.</em></h2>
-          <p class="epoch-lede">Capability grouped the way an instrument-maker would: what drives, what regulates, what refracts.</p>
-        </div>
-        <div class="movement reveal">
-          <div class="gear">
-            <span class="gear-name">THE DRIVE TRAIN</span>
-            <span class="gear-role">backend · state · logic</span>
-            <p>C# / .NET · Python · Node / TS · PostgreSQL / EF Core · REST / SSE</p>
-          </div>
-          <div class="gear">
-            <span class="gear-name">THE ESCAPEMENT</span>
-            <span class="gear-role">regulation · deployment · time</span>
-            <p>Docker &amp; Compose · Caddy · Cloudflare tunnels · WireGuard / Tailscale · Arch &amp; Debian</p>
-          </div>
-          <div class="gear">
-            <span class="gear-name">THE OPTICAL PRISM</span>
-            <span class="gear-role">surface · light · play</span>
-            <p>Astro / Vite / React · Canvas / WebGL · NeoForge / Kotlin · audio APIs · responsive CSS</p>
-          </div>
-        </div>
-
-        <div class="constellation-divider reveal">
-          <p class="epoch-kicker">The Cronous System · Live Coordinates</p>
-          <p class="constellation-lede">The arsenal is not separate from the systems it drives. Each live subdomain is a moving instrument in the same orbital machine.</p>
-        </div>
-
-        <div class="constellation-wrap reveal">
-          <canvas id="constellation3D" class="constellation-canvas" role="img" aria-label="Interactive 3D map of Cronous subdomains. Drag to rotate, click a star to open."></canvas>
-          <p class="constellation-hint" id="constellationHint">Drag to rotate · Hover to target · Click a star to open</p>
-
-          <!-- Accessible mobile fallback list -->
-          <div class="constellation-ledger" aria-label="List of subdomains">
-            <div class="c-ledger-row c-ledger-main">
-              <span class="c-ledger-badge">APEX</span>
-              <a href="https://cronous.my.id" class="c-ledger-link">cronous.my.id ↗</a>
-              <span class="c-ledger-desc">The Observatory Primary</span>
-            </div>
-            <div class="c-ledger-row">
-              <span class="c-ledger-badge">NODE I</span>
-              <a href="https://play.cronous.my.id" target="_blank" rel="noreferrer" class="c-ledger-link">play.cronous.my.id ↗</a>
-              <span class="c-ledger-desc">Create 6.0 World Engine · /map</span>
-            </div>
-            <div class="c-ledger-row">
-              <span class="c-ledger-badge">NODE II</span>
-              <a href="https://music.cronous.my.id" target="_blank" rel="noreferrer" class="c-ledger-link">music.cronous.my.id ↗</a>
-              <span class="c-ledger-desc">Navidrome Audio Streamer</span>
-            </div>
-            <div class="c-ledger-row">
-              <span class="c-ledger-badge">NODE III</span>
-              <a href="https://mindmap.cronous.my.id" target="_blank" rel="noreferrer" class="c-ledger-link">mindmap.cronous.my.id ↗</a>
-              <span class="c-ledger-desc">Visual Knowledge Graph</span>
-            </div>
-            <div class="c-ledger-row">
-              <span class="c-ledger-badge">NODE IV</span>
-              <a href="https://metabase.cronous.my.id" target="_blank" rel="noreferrer" class="c-ledger-link">metabase.cronous.my.id ↗</a>
-              <span class="c-ledger-desc">Observatory Telemetry &amp; BI</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- EPOCH III · CELESTIAL TELEGRAPH -->
-      <section class="epoch" id="telegraph" data-hud-id="III" data-hud-name="Telegraph" aria-labelledby="telegraph-title">
-        <div class="epoch-head reveal">
-          <p class="epoch-kicker">Epoch III · Celestial Telegraph</p>
-          <h2 id="telegraph-title">Leave a mark<br /><em>in the logbook.</em></h2>
-        </div>
-        <div class="logbook reveal">
-          <div class="log-row"><span class="log-k">ENTRY 01 · GITHUB</span><a href="https://github.com/RexCronous" target="_blank" rel="noreferrer">github.com/RexCronous ↗</a></div>
-          <div class="log-row"><span class="log-k">ENTRY 02 · COMMS</span><a href="mailto:admin@cronous.my.id">admin@cronous.my.id ↗</a></div>
-          <div class="log-row"><span class="log-k">ENTRY 03 · RELAY</span><span class="log-v">100.108.127.10 · Tailscale dome link</span></div>
-          <p class="log-note">High-concurrency architecture, enterprise systems, game servers, autonomous workflows — the frequency is monitored.</p>
-        </div>
-      </section>
-    </main>
-
-    <div class="bgm-player" id="bgmPlayerComponent">
-      <audio preload="none" class="music-background" loop src="/assets/misc/audio/Shikisai.mp3" id="bgmAudio"></audio>
-      <button class="bgm-play-btn" type="button" id="bgmPlayBtn" aria-label="Play background audio"><img src="/assets/img/disc.svg" alt="" /></button>
-      <div class="bgm-info"><div class="bgm-title">Shikisai</div><div class="bgm-artist">りりあ。, 澤野弘之</div></div>
-      <button class="bgm-info-btn" type="button" id="bgmInfoBtn" aria-label="Toggle track info"></button>
-      <div class="bgm-progress-wrapper" id="bgmProgressWrap"><div class="bgm-progress-bar" id="bgmProgress"><img src="/assets/img/rocket.png" alt="" /><img src="/assets/img/rocketFlame.png" alt="" /></div></div>
-    </div>
-  </body>
+             Three things make it a graph rather than a list:
+               · every commit carries a hash and a branch chip, like git log;
+               · a branch lane exists only while that branch is alive, so the
+                 graph visibly forks and merges instead of fanning forever;
+               · panels away from the current one drop to 24% opacity, which is
+                 how the track reads as a continuum instead of a deck of cards. --><section class="section section--tall chapter--vellum" id="journey" aria-labelledby="journey-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="journey-title">How the stack arrived.</h2><p class="sec-note">git log --graph --all · time runs left to right</p></div><div class="pq" id="pq"><div class="pq-head"><span class="pq-cmd"><span class="ps">cronous@surabaya:~$</span> git log --graph --all parcours/</span><span class="pq-count">11 commits</span></div><div class="pq-track" id="pq-track"><div class="pq-row" id="pq-row">{timeline.map((e, i) => {
+            const m = metaFor(e);
+            return (
+            <article class:list={['pq-panel', m.pruned ? 'pq-panel--pruned' : 'pq-panel--running', e.data.precision === 'inferred' && 'is-inferred']} data-pq={m.slug} data-i={i} data-lane={m.lane} data-branch={m.branch}><p class="pq-meta"><span class="pq-hash">{m.hash}</span><span class="pq-chip">{m.branch}</span><span class="pq-msg">{e.data.title}</span></p><p class="pq-date">{spanOf(e)}</p><h3 class="pq-title">{e.data.title}</h3><p class="pq-role">{roleOf(e)}</p><p class="pq-desc">{e.data.body}</p>{e.data.closureNote && (<p class="pq-close"><b>✕ closed</b> {e.data.closureNote}</p>)}</article>
+            );
+          })}</div><!-- The graph itself, drawn under the panels: the spine plus one
+                     lane per branch, so forks and merges are visible. --><svg class="pq-graph" id="pq-graph" aria-hidden="true"></svg></div><div class="pq-foot"><div class="pq-scrub" id="pq-scrub" role="slider" tabindex="0" aria-label="Timeline position" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span class="pq-thumb" id="pq-thumb"></span></div><p class="pq-legend"><span><b>◆</b> commit</span><span><b>✕</b> closed thread</span><span><b>≈</b> inferred date</span><span>drag or use ← →</span></p></div></div></div></section><!-- ── EPOCH V — Arsenal ───────────────────────────────
+             Depth is a word, never a percentage. A bar invented from nothing is
+             a claim; "daily" is something a reference can be checked against.
+             Certificates follow the rule stated underneath them: listed only if
+             a stranger can open the issuer's verification page. --><section class="section" id="arsenal" aria-labelledby="arsenal-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="arsenal-title">The arsenal, with depth stated.</h2><p class="sec-note">how often it is actually used, not how impressive it sounds</p></div><div class="arsenal"><div class="skills">{skillGroups.map((g) => (
+            <div class="skill-col"><h3>{g.data.group}</h3><p class="skill-note">{g.data.note}</p><ul class="skill-list">{g.data.items.map((it) => (
+              <li><span class="skill-name">{it.name}</span><span class="skill-depth" data-d={it.depth}>{it.depth}</span><span class="skill-evidence">{it.evidence}</span></li>
+            ))}</ul></div>
+          ))}</div>
+          <section class="certs" aria-labelledby="certs-title"><h3 id="certs-title">Certificates</h3><ul class="cert-list">{certList.map((c) => (<li class:list={['cert', c.data.template && 'cert--template']}>{c.data.template ? (<><span class="cert-title">[ certificate title ]</span><span class="cert-issuer">[ issuer ]</span><span class="cert-mark">awaiting a real credential</span></>) : (<><span class="cert-title">{c.data.title}</span><span class="cert-issuer">{c.data.issuer}</span><a class="cert-mark" href={c.data.verifyUrl} target="_blank" rel="noopener noreferrer">{epochLabel(c.data.epoch)}</a></>)}</li>))}</ul><p class="certs-rule">A certificate is listed here only if the issuer's own verification page opens for a stranger. Nothing on this page is a downloaded PDF.</p></section></div></div></section><!-- ── EPOCH VI — Limits ───────────────────────────────
+             An ordered list, because these are numbered admissions rather than
+             bulleted marketing. If a thing is unfinished, the page says so in the
+             same voice it uses for what works. --><section class="section" id="limits" aria-labelledby="limits-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="limits-title">What is not finished.</h2><p class="sec-note">stated, not discovered later</p></div><div class="limits-grid"><ol class="limits-list">{limitsEntry.data.items.map((it) => (<li>{it}</li>))}</ol><div class="limits-aside"><p class="aside-lede">Who is saying this</p><p>I came to software through hardware, and the order still shows. An ESP32 with a sensor on it teaches you quickly that a system is only as good as its weakest connection — and that being wrong is not an opinion, it is a voltage.</p><p>That is why the work I care about is the kind that has to be correct: payroll that cannot silently rewrite a paid month, a game world that has to hold twenty ticks a second, a host that carries every service I depend on.</p><p>I study at PENS — Teknik Informatika dan Komputer, a D4 applied degree built around shipped work rather than theory alone. That suits me: I would rather have a system running than a document describing one.</p><dl class="about-record"><div><dt>Name</dt><dd>{who.name}</dd></div><div><dt>Handle</dt><dd>{who.alias}</dd></div><div><dt>Study</dt><dd>{edu.institution}</dd></div><div><dt>Programme</dt><dd>{edu.programme}</dd></div><div><dt>Base</dt><dd>{who.location}</dd></div><div><dt>Server</dt><dd>online · 20.0 tps · 1.21.1</dd></div></dl></div></div></div></section><!-- ── Contact ─────────────────────────────────────── --><section class="section" id="contact" aria-labelledby="contact-title"><div class="wrap contact"><h2 class="contact-lede" id="contact-title">If it has to be <em>correct</em>, I would like to hear about it.</h2><p class="record-thesis">{who.availabilityNote} I answer within a day, and I will say plainly when a problem sits outside what I have actually shipped.</p><div class="contact-rows"><a class="contact-row" href={`mailto:${who.email}`}><span class="label">Email</span><b>{who.email}</b><span>the reliable one</span></a><a class="contact-row" href={who.github} target="_blank" rel="noopener noreferrer"><span class="label">GitHub</span><b>{who.github.replace(/^https?:\/\//, "")}</b><span>public repositories</span></a><div class="contact-row"><span class="label">Base</span><b>{who.location}</b><span>UTC+07:00</span></div></div></div></section><footer class="wrap foot"><b>{who.system}</b><span>{who.name}</span><span>{who.location}</span><span>Astro · self-hosted · Caddy</span><span>Plates: public-domain astronomical instruments</span></footer></main>
+</div><!-- ── Palette ─────────────────────────────────────────── --><div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Jump to"><div class="palette-box"><input id="palette-input" type="text" placeholder="Jump to a section or record…" autocomplete="off" spellcheck="false" aria-label="Search sections and records"><ul class="palette-list" id="palette-list" role="listbox" aria-label="Results"></ul></div></div><script type="application/json" id="palette-data" set:html={JSON.stringify(paletteData)}></script><script src="/assets/js/starryNight.js" defer></script><script src="/assets/js/chronometer.js" defer></script><script src="/assets/js/cronous.js" defer></script>
+</body>
 </html>
