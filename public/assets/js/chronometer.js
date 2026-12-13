@@ -43,10 +43,12 @@
   ];
 
   let W = 0, H = 0, S = 0, dpr = 1;
-  let scrollProgress = window.__chronoScroll || 0;
-  window.addEventListener('chrono:scroll', (e) => {
-    if (typeof e.detail === 'number') scrollProgress = e.detail;
-  });
+  /* Scroll progress has exactly one owner: onScroll() below, driven by the native
+     scroll event. This used to also read window.__chronoScroll and listen for a
+     `chrono:scroll` event, but the dispatcher lived in scroll-effects.js, which
+     the v3 rebuild deleted — nothing in src/ or public/ has written either since.
+     Both were live listeners on a channel that no longer exists. */
+  let scrollProgress = 0;
 
   function resize() {
     const rect = container.getBoundingClientRect();
