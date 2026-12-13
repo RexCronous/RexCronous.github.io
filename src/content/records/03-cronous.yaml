@@ -1,0 +1,40 @@
+order: 3
+numeral: III
+name: CRONOUS
+category: Creative exploration
+status: experimental
+statusNote: This site is the experiment.
+epoch: '2026'
+thesis: 'A digital identity built around a clock and a sky: an attempt to make a personal site behave
+  like an instrument rather than a document.'
+role: Everything
+stack:
+- Astro
+- Canvas 2D
+- CSS
+- TypeScript
+challenge: An interface that is memorable without being an obstacle. The reference sites are memorable
+  because the interaction is the argument; copying their look would only produce a costume.
+decisions:
+- The chronometer is drawn in Canvas 2D with per-segment depth sorting, so the rings occlude correctly
+  instead of being faked with two clipped halves.
+- No WebGL. The scene is simple enough that 2D with real depth ordering is smaller, faster and does not
+  need a fallback path.
+- All motion is transform and opacity, and every animation has a reduced-motion branch that renders a
+  still frame.
+- Content is data. Projects, skills and statuses live in one module so the interface never has to be edited
+  to change a fact.
+facts:
+- - Stack
+  - Astro 7, zero UI dependencies
+- - Clock
+  - Canvas 2D, depth sorted
+- - Motion
+  - Transform and opacity only
+- - Fallback
+  - Full content without JavaScript
+links: []
+linkNote: You are looking at it.
+plate: /assets/plates/planisphaerium.webp
+plateAlt: 'Planisphaerium Ptolemaicum: an engraved map of the celestial spheres'
+plateKind: plate

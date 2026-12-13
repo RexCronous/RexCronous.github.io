@@ -1,0 +1,36 @@
+order: 5
+numeral: V
+name: RequiRoom
+category: Team project
+status: dev
+statusNote: Four repositories, in development.
+epoch: '2026'
+thesis: A team-built system split into backend, frontend, mobile and infrastructure repositories — the
+  first project set where the whole stack is one contract.
+role: Backend
+stack:
+- C# / ASP.NET
+- Frontend
+- Mobile
+- Infrastructure
+challenge: Keeping four repositories and four people in agreement. The interface between them has to be
+  written down before it is written twice.
+decisions:
+- Separate repositories per concern, with the documentation kept in its own so it cannot drift into one
+  app.
+- Backend built on ASP.NET so the API contract is typed rather than described.
+- Infrastructure held apart from application code, so deployment changes never touch business logic.
+facts:
+- - Repositories
+  - 4 — backend, docs, infra, mobile/frontend
+- - Backend
+  - C# / ASP.NET
+- - Documented
+  - Separate docs repository
+links:
+- label: github.com/RexCronous
+  href: https://github.com/RexCronous
+linkNote: Public repositories; scope is a course project, not a shipped product.
+plate: /assets/plates/telescope-ring.webp
+plateAlt: 'La Silla Observatory telescope ring: an instrument built by several teams to one specification'
+plateKind: plate

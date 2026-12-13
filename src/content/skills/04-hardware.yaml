@@ -1,0 +1,13 @@
+order: 4
+group: Hardware
+note: Where software meets voltage
+items:
+- name: ESP32
+  depth: learning
+  evidence: IoT coursework
+- name: Arduino
+  depth: learning
+  evidence: IoT coursework
+- name: Sensors & buses
+  depth: learning
+  evidence: Embedded lab work

@@ -1,0 +1,10 @@
+order: 3
+title: First site
+startDate: '2022-01-01'
+endDate: '2023-08-01'
+precision: inferred
+endPrecision: inferred
+lane: -2
+status: pruned
+body: 'The first version of this page, before anything else on it existed.'
+closureNote: 'Retired and rewritten twice; no part of the original build survives in this one.'

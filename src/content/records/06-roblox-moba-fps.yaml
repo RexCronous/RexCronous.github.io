@@ -1,0 +1,32 @@
+order: 6
+numeral: VI
+name: Roblox MOBA FPS
+category: Game development
+status: planned
+statusNote: Design only. No builds yet.
+epoch: unrecorded
+thesis: A third-person multiplayer game for PC and mobile, mixing MOBA character roles with first-person
+  combat, built in Roblox Studio.
+role: Design and development
+stack:
+- Roblox Studio
+- Luau
+challenge: 'The interaction between two genres that want different things: MOBA roles need readable spacing
+  and cooldowns, while first-person combat wants speed and cover.'
+decisions:
+- Character statistics and resource systems defined before any map work, because the numbers decide the
+  level design.
+- Target both PC and mobile from the start, which constrains controls and camera before they are built.
+facts:
+- - Engine
+  - Roblox Studio
+- - Targets
+  - PC and mobile
+- - State
+  - No playable build yet
+links: []
+linkNote: Nothing to show yet; listed so the plan is visible.
+plate: /assets/plates/star-chart-leo.webp
+plateAlt: An engraved star chart of Leo and Leo Minor, drawn before the constellation boundaries were
+  fixed
+plateKind: plate

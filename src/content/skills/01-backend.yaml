@@ -1,0 +1,16 @@
+order: 1
+group: Backend
+note: The part that has to be correct
+items:
+- name: C# / .NET
+  depth: daily
+  evidence: 'PayRo backend: clean architecture, net10.0'
+- name: PostgreSQL
+  depth: daily
+  evidence: PayRo schema, migrations, sealed runs
+- name: PHP
+  depth: used
+  evidence: Coursework and small web systems
+- name: REST API design
+  depth: daily
+  evidence: PayRo API layer, mobile client

@@ -1,0 +1,41 @@
+order: 1
+numeral: I
+name: PayRo
+category: HRIS & payroll
+status: dev
+statusNote: Built and running; still receiving features.
+epoch: '2025'
+thesis: 'Indonesian payroll for HR teams: PPh 21 under the TER scheme, BPJS, payslips, attendance, overtime
+  and salary components in one system.'
+role: Backend and frontend, schema to interface
+stack:
+- .NET 10
+- PostgreSQL
+- React
+- Flutter
+- Docker
+challenge: A paid month must never quietly change. The tax table is the easy part; making every recalculation
+  reproducible and auditable months later, across tenants, without rewriting history, is not.
+decisions:
+- Clean architecture split into Domain, Application, Infrastructure and API, so the payroll rules do not
+  depend on the database or the transport.
+- Runs are projected into a deterministic state and sealed whole. A later correction is a new projection,
+  never an edit of the old one.
+- Company, job title, schedule and salary component drive the calculation, so every figure can be traced
+  back to what produced it.
+- A Flutter client talks to the same API as the web interface, which keeps one source of truth for the
+  mobile app.
+facts:
+- - Target framework
+  - net10.0
+- - Layers
+  - Domain · Application · Infrastructure · API
+- - Mobile
+  - Flutter 2.0.0
+- - Database
+  - PostgreSQL
+links: []
+linkNote: Source is private while the payroll rules are still moving.
+plate: /assets/shots/payro.webp
+plateAlt: 'PayRo landing page: payroll, PPh 21 TER and BPJS calculated automatically'
+plateKind: screenshot

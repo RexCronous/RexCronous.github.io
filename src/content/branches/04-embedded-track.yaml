@@ -1,0 +1,10 @@
+order: 4
+title: Embedded & IoT
+startDate: '2023-08-01'
+endDate: '2024-01-01'
+precision: inferred
+endPrecision: inferred
+lane: 2
+status: pruned
+body: 'ESP32 and sensor work — where the habit of treating correctness as physical started.'
+closureNote: 'Coursework only. Nothing shipped uses it, and the page says so in Limits.'

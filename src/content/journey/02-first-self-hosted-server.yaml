@@ -1,0 +1,11 @@
+order: 2
+title: First self-hosted server
+kind: systems
+startDate: '2024-01-01'
+endDate: ongoing
+precision: inferred
+endPrecision: null
+body: A spare machine became a host. Reverse proxy, first containers, first certificate that expired at
+  an inconvenient hour.
+note: Year only. This is the first spare-machine host, distinct from RexServer, which dates from March
+  2026.

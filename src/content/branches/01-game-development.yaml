@@ -1,0 +1,9 @@
+order: 1
+title: Game development
+startDate: '2024-01-01'
+endDate: ongoing
+precision: inferred
+lane: 1
+status: running
+body: 'From a self-hosted Minecraft server into a Roblox MOBA FPS design. The thread that never closed.'
+closureNote: null

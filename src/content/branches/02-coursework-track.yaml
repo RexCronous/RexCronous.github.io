@@ -1,0 +1,10 @@
+order: 2
+title: Coursework track
+startDate: '2023-08-01'
+endDate: '2027-08-01'
+precision: inferred
+endPrecision: predicted
+lane: -1
+status: running
+body: 'D4 applied degree at PENS, running alongside everything else rather than instead of it.'
+closureNote: null

@@ -1,0 +1,5 @@
+order: 3
+from: Cronous S2
+relation: is served by
+to: RexServer
+evidence: 'Minecraft NeoForge 1.21.1 container on the same machine, status API public at play.cronous.my.id.'

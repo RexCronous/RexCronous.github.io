@@ -1,0 +1,5 @@
+order: 5
+from: PayRo
+relation: shares a stack with
+to: RequiRoom
+evidence: 'Both are .NET with PostgreSQL; PayRo also uses React and Flutter.'

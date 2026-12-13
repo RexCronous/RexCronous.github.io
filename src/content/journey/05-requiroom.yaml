@@ -1,0 +1,10 @@
+order: 5
+title: RequiRoom
+kind: project
+startDate: '2026-01-01'
+endDate: ongoing
+precision: inferred
+endPrecision: null
+body: First team project with a full stack split across repositories. Learning that the contract between
+  people is harder than the one between services.
+note: Year only.

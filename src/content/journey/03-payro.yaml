@@ -1,0 +1,10 @@
+order: 3
+title: PayRo
+kind: project
+startDate: '2025-01-01'
+endDate: ongoing
+precision: inferred
+endPrecision: null
+body: A payroll system taken from schema to interface. The first project where being wrong would cost
+  someone money, which changed how the work was done.
+note: Year only; no month-of-first-commit is recorded.

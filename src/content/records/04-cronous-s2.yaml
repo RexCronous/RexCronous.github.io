@@ -1,0 +1,38 @@
+order: 4
+numeral: IV
+name: Cronous S2
+category: Game server
+status: live
+statusNote: Online, reachable now.
+epoch: '2026'
+thesis: 'A Create and Aeronautics survival world on NeoForge 1.21.1: twenty slots, one shared save, no
+  wipes. Everything in the world was built by the people playing on it.'
+role: Server operator, telemetry, site
+stack:
+- NeoForge 1.21.1
+- Java
+- Docker
+- Caddy
+challenge: A hundred mods is a hundred failure modes. The server has to hold twenty ticks a second while
+  players build across seven dimensions, on hardware that also runs everything else on the mesh.
+decisions:
+- A telemetry endpoint reads tick rate, tick cost, crew, heap and dimensions straight from the running
+  process, so the site reports the truth rather than a hopeful dot.
+- The container holds a fixed heap, so a runaway mod cannot take the host down with it.
+- Backups are atomic and off-host; a corrupt region file is restorable rather than fatal.
+facts:
+- - Version
+  - 1.21.1
+- - Mods
+  - '101'
+- - Dimensions
+  - '7'
+- - Telemetry
+  - Live, read from the process
+links:
+- label: play.cronous.my.id
+  href: https://play.cronous.my.id/
+linkNote: null
+plate: /assets/shots/play.webp
+plateAlt: Cronous S2 server page with live map, status, tick rate and mod count
+plateKind: screenshot

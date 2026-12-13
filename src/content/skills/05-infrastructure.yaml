@@ -1,0 +1,19 @@
+order: 5
+group: Infrastructure
+note: Who gets paged at 2am
+items:
+- name: Linux / Arch
+  depth: daily
+  evidence: RexServer host, kernel 6.18 LTS
+- name: Docker
+  depth: daily
+  evidence: 23 containers across the mesh
+- name: Cloudflare Tunnel
+  depth: daily
+  evidence: Public entry for self-hosted services
+- name: Caddy
+  depth: daily
+  evidence: Automatic TLS on every subdomain
+- name: WireGuard
+  depth: used
+  evidence: Mesh between hosts

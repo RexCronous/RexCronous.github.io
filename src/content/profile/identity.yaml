@@ -1,0 +1,30 @@
+id: identity
+identity:
+  name: Renza Syamdia Naufal
+  short: Renza
+  alias: RexCronous
+  system: CRONOUS
+  tagline: Catching the stars
+  location: Surabaya, Indonesia
+  timezone: Asia/Jakarta
+  latitude: -7.2575
+  longitude: 112.7521
+  utcOffset: +07:00
+  email: hello@cronous.my.id
+  github: https://github.com/RexCronous
+  available: true
+  availabilityNote: Open to backend and platform work, on-site in Surabaya or remote.
+education:
+  institution: Politeknik Elektronika Negeri Surabaya
+  institutionShort: PENS
+  programme: Teknik Informatika dan Komputer
+  degree: D4 — Sarjana Terapan Teknik Informatika
+  appliedDegree: true
+  note: 'Applied degree: the programme is built around shipped work rather than theory alone.'
+roles:
+- Software developer
+- Front-end / web
+- Game development
+- IoT & embedded
+- Home server maintainer
+- Creative technologist

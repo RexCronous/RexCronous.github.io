@@ -1,0 +1,5 @@
+order: 2
+from: CRONOUS
+relation: is served by
+to: RexServer
+evidence: 'Static build served by Caddy from the host, on cronous.my.id.'

@@ -1,0 +1,16 @@
+order: 2
+group: Frontend
+note: What people actually touch
+items:
+- name: HTML / CSS
+  depth: daily
+  evidence: This site, PayRo frontend, landing page
+- name: JavaScript
+  depth: daily
+  evidence: Observatory clock, canvas work
+- name: React
+  depth: used
+  evidence: PayRo frontend
+- name: Flutter
+  depth: used
+  evidence: PayRo mobile client, v2.0.0

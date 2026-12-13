@@ -1,0 +1,10 @@
+order: 6
+title: CRONOUS
+kind: project
+startDate: '2026-01-01'
+endDate: ongoing
+precision: inferred
+endPrecision: null
+body: 'This site: an attempt to make a portfolio behave like an instrument. Ongoing, and deliberately
+  unfinished.'
+note: Year only.
