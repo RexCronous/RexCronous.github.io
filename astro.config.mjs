@@ -19,7 +19,6 @@ export default defineConfig({
     // path that does not proxy here.
     allowedHosts: [
       'rexserver.tail34102d.ts.net',
-      '100.108.127.10',
     ],
   },
   vite: {

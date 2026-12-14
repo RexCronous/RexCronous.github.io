@@ -25,4 +25,4 @@ pnpm-debug.log*
 
 # Graphify
 graphify-out/
-dogfood-out/
+dogfood-output/
