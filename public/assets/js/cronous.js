@@ -1209,12 +1209,35 @@
 
     var cursor = 0;
     var filtered = items.slice();
+    /* The element that opened the dialog, restored on close. `aria-modal="true"`
+       promises the rest of the page is inert, so focus must not be left behind
+       on <body> when the dialog goes away. */
+    var opener = null;
+    var optionId = function (i) { return 'palette-opt-' + i; };
 
+    /* Everything focusable inside the dialog, in DOM order. Recomputed on each
+       Tab because the result list changes as the user types. */
+    var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), ' +
+                    '[tabindex]:not([tabindex="-1"])';
+    function focusables() {
+      return $$(FOCUSABLE, root).filter(function (el) {
+        return el.offsetParent !== null || el === document.activeElement;
+      });
+    }
+
+    /* Exactly one write of the list per call. Option ids are index-based and
+       stable, so `aria-activedescendant` can point at a row that exists. */
     function render() {
       list.innerHTML = '';
       filtered.forEach(function (it, i) {
         var li = document.createElement('li');
         li.className = 'palette-item' + (i === cursor ? ' is-cur' : '');
+        /* A listbox is only real to assistive technology if its children are
+           options. `aria-selected` carries the cursor, so the visual `.is-cur`
+           class and the announced state can never drift apart. */
+        li.id = optionId(i);
+        li.setAttribute('role', 'option');
+        li.setAttribute('aria-selected', i === cursor ? 'true' : 'false');
         li.innerHTML = '<span class="palette-label">' + it.label + '</span>' +
                        '<span class="palette-kind">' + it.kind + '</span>';
         li.addEventListener('click', function () { choose(it); });
@@ -1226,6 +1249,42 @@
         empty.textContent = 'nothing matches';
         list.appendChild(empty);
       }
+      syncActiveDescendant();
+    }
+
+    /* The input owns focus, so it must name the active option — otherwise arrow
+       keys move something only sighted users can see. With no results there is
+       no option to name, and the attribute is removed rather than left dangling
+       at a stale id. */
+    function syncActiveDescendant() {
+      if (filtered.length) {
+        input.setAttribute('aria-activedescendant', optionId(cursor));
+        input.setAttribute('aria-expanded', 'true');
+      } else {
+        input.removeAttribute('aria-activedescendant');
+        input.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    /* Move the cursor without rebuilding the list: only the two rows whose
+       selected state changed are touched. A rebuild here would retrigger any
+       entrance animation living on those rows. */
+    function moveCursor(next) {
+      var prev = cursor;
+      cursor = next;
+      if (prev === cursor) return;
+      var prevEl = document.getElementById(optionId(prev));
+      var nextEl = document.getElementById(optionId(cursor));
+      if (prevEl) {
+        prevEl.classList.remove('is-cur');
+        prevEl.setAttribute('aria-selected', 'false');
+      }
+      if (nextEl) {
+        nextEl.classList.add('is-cur');
+        nextEl.setAttribute('aria-selected', 'true');
+        nextEl.scrollIntoView({ block: 'nearest' });
+      }
+      syncActiveDescendant();
     }
 
     function choose(it) {
@@ -1242,6 +1301,12 @@
     }
 
     function open() {
+      /* Remember who opened it before focus moves, so close() can put it back.
+         `document.activeElement` is the reliable source: the same open() serves
+         the button, the ⌘K shortcut and the scrim, and only the two keyboard
+         paths have a meaningful opener. */
+      opener = document.activeElement && document.activeElement !== document.body
+        ? document.activeElement : openBtn;
       root.classList.add('is-open');
       input.value = '';
       filtered = items.slice();
@@ -1251,8 +1316,29 @@
     }
 
     function close() {
+      if (!root.classList.contains('is-open')) return;
       root.classList.remove('is-open');
+      input.removeAttribute('aria-activedescendant');
+      /* The combobox must announce itself collapsed as soon as the dialog goes
+         away. Removing only the active descendant left `aria-expanded="true"`
+         against a `display: none` list, so a screen reader was told the list was
+         still open. Set explicitly rather than relying on the empty-results path,
+         because close() is reached from Escape, the scrim and activation alike. */
+      input.setAttribute('aria-expanded', 'false');
       input.blur();
+      /* Restore to the opener when it is still in the document and can actually
+         take focus, otherwise to the trigger button, otherwise leave focus where
+         it is. The middle case matters: the nav rail is intentionally hidden
+         above the hero, and a hidden element silently refuses focus. Forcing it
+         would strand the user on <body> with no indication of where they are. */
+      var candidates = [opener, openBtn];
+      for (var i = 0; i < candidates.length; i++) {
+        var c = candidates[i];
+        if (!c || !c.isConnected || !c.focus) continue;
+        c.focus();
+        if (document.activeElement === c) break;   // focus actually landed
+      }
+      opener = null;
     }
 
     // typing narrows the list; label and kind are both searched
@@ -1272,18 +1358,35 @@
       input.addEventListener('keydown', function (e) {
         if (e.key === 'ArrowDown') {
           e.preventDefault();
-          cursor = Math.min(filtered.length - 1, cursor + 1);
-          render();
+          moveCursor(Math.min(filtered.length - 1, cursor + 1));
         } else if (e.key === 'ArrowUp') {
           e.preventDefault();
-          cursor = Math.max(0, cursor - 1);
-          render();
+          moveCursor(Math.max(0, cursor - 1));
         } else if (e.key === 'Enter') {
           e.preventDefault();
           if (filtered[cursor]) choose(filtered[cursor]);
         } else if (e.key === 'Escape') {
           e.preventDefault();
           close();
+        } else if (e.key === 'Tab') {
+          /* The dialog is modal, so Tab must cycle within it. Without this the
+             browser walks into the page behind the scrim, where focus lands on
+             elements the user cannot see. Only intercept when the palette has
+             focusable children; otherwise let Tab behave normally. */
+          var f = focusables();
+          if (!f.length) return;
+          var first = f[0];
+          var last = f[f.length - 1];
+          var active = document.activeElement;
+          if (e.shiftKey) {
+            if (active === first || !root.contains(active)) {
+              e.preventDefault();
+              last.focus();
+            }
+          } else if (active === last || !root.contains(active)) {
+            e.preventDefault();
+            first.focus();
+          }
         }
       });
     }

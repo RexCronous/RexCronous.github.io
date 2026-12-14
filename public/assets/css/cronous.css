@@ -1402,6 +1402,26 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   backdrop-filter: blur(4px);
 }
 .palette.is-open { display: block; }
+
+/* The scrim and the box settle in together. Animations live on these two
+   elements only — never on `.palette-item` — so rebuilding the result list
+   during filtering cannot restart the entrance. The global reduced-motion
+   kill-switch (0.001ms !important on every animation) disables both. */
+.palette.is-open {
+  animation: palette-scrim var(--dur-ui) var(--ease-out) both;
+}
+.palette.is-open .palette-box {
+  animation: palette-box var(--dur-ui) var(--ease-out) both;
+}
+@keyframes palette-scrim {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes palette-box {
+  from { opacity: 0; transform: translate3d(0, -6px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
 .palette-box {
   width: min(100%, 560px);
   margin-inline: auto;
@@ -1416,7 +1436,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   color: var(--ivory);
   font-family: var(--body);
   font-size: var(--t-small);
-  outline: 0;
+}
+/* The caret is the pointer affordance here; the keyboard affordance is the
+   house ring. Suppressing outline outright left keyboard users with no visible
+   focus inside the dialog, so `outline: 0` is scoped to the pointer case. */
+.palette-box input:focus { outline: 0; }
+.palette-box input:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: -2px;
 }
 .palette-box input::placeholder { color: var(--dim); }
 /* Empty in the static markup and filled by cronous.js at runtime, so this
