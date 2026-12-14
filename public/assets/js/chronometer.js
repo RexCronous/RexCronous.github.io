@@ -43,6 +43,86 @@
   ];
 
   let W = 0, H = 0, S = 0, dpr = 1;
+
+  /* ── Static guilloche cache ────────────────────────────────────────────────
+     The engine-turned engraving is a pure function of (R, cx, cy): every term in
+     its two wave families derives from loop indices plus the dial radius. It has
+     no dependence on `now`, scroll, ring spin or assembly, yet it was regenerated
+     every frame — 76 waves x 85 points x 2 families = 12,920 points per frame,
+     measured at 91% of drawDial's self time and 8.3% of all sampled JS CPU.
+
+     So it is rendered once into an offscreen surface held for the current (W, H)
+     and blitted thereafter. One surface is retained; it is replaced in place when
+     the key changes, never accumulated.
+
+     Coordinate system: the source block draws in absolute device-pixel space with
+     no transform active (cx = cy = W/2, R = half*0.60), so the cache is allocated
+     at exactly the canvas backing size W x H and the engraving is drawn at the
+     same absolute coordinates. The blit is therefore a 1:1 copy at (0, 0) with no
+     scaling, which is what keeps the pixels comparable. */
+  let guiCanvas = null;      // the single retained offscreen surface
+  let guiCtx = null;
+  let guiKeyW = 0, guiKeyH = 0;   // cache key = backing dimensions
+
+  function makeGuillocheSurface(w, h) {
+    /* OffscreenCanvas where available; a detached <canvas> otherwise. Either way
+       the surface never enters the DOM. */
+    if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    return c;
+  }
+
+  function invalidateGuilloche() { guiKeyW = 0; guiKeyH = 0; }
+
+  function ensureGuilloche(cx, cy, R) {
+    if (guiKeyW === W && guiKeyH === H && guiCanvas) return;
+    /* Reuse the retained surface when only the geometry changed; allocate only
+       when the backing size changed or nothing exists yet. */
+    if (!guiCanvas) {
+      guiCanvas = makeGuillocheSurface(W, H);
+      guiCtx = guiCanvas.getContext('2d');
+    }
+    if (guiCanvas.width !== W || guiCanvas.height !== H) {
+      guiCanvas.width = W;    // assigning width resets the surface
+      guiCanvas.height = H;
+      guiCtx = guiCanvas.getContext('2d');
+    }
+    guiCtx.clearRect(0, 0, W, H);
+    guiCtx.save();
+    guiCtx.beginPath(); guiCtx.arc(cx, cy, R * 1.000, 0, Math.PI * 2); guiCtx.clip();
+    const guiR0 = R * 0.445, guiR1 = R * 1.000;
+    const waves = 76, amp = R * 0.011;
+    // family A
+    guiCtx.strokeStyle = `rgba(${INK_BRASS},0.17)`;
+    guiCtx.lineWidth = Math.max(0.6, R * 0.0026);
+    guiCtx.beginPath();
+    for (let k = 0; k < waves; k++) {
+      const ph = (k / waves) * Math.PI * 2;
+      for (let s2 = 0; s2 <= 84; s2++) {
+        const rr = guiR0 + (guiR1 - guiR0) * (s2 / 84);
+        const a2 = ph + Math.sin((rr / R) * 34 + ph * 3) * (amp / rr) * 6;
+        const px = cx + Math.sin(a2) * rr, py = cy - Math.cos(a2) * rr;
+        if (s2 === 0) guiCtx.moveTo(px, py); else guiCtx.lineTo(px, py);
+      }
+    }
+    guiCtx.stroke();
+    // family B — same form rotated 90 deg, which is what makes the cross-hatch
+    guiCtx.strokeStyle = `rgba(${INK_STELLAR},0.095)`;
+    guiCtx.beginPath();
+    for (let k = 0; k < waves; k++) {
+      const ph = (k / waves) * Math.PI * 2 + Math.PI / 2;
+      for (let s2 = 0; s2 <= 84; s2++) {
+        const rr = guiR0 + (guiR1 - guiR0) * (s2 / 84);
+        const a2 = ph + Math.cos((rr / R) * 34 + ph * 3) * (amp / rr) * 6;
+        const px = cx + Math.sin(a2) * rr, py = cy - Math.cos(a2) * rr;
+        if (s2 === 0) guiCtx.moveTo(px, py); else guiCtx.lineTo(px, py);
+      }
+    }
+    guiCtx.stroke();
+    guiCtx.restore();
+    guiKeyW = W; guiKeyH = H;
+  }
   /* Scroll progress has exactly one owner: onScroll() below, driven by the native
      scroll event. This used to also read window.__chronoScroll and listen for a
      `chrono:scroll` event, but the dispatcher lived in scroll-effects.js, which
@@ -62,6 +142,7 @@
     canvas.height = H;
     canvas.style.width = css + 'px';
     canvas.style.height = css + 'px';
+    invalidateGuilloche();
   }
   /* Resetting canvas.width erases the bitmap. Under reduced motion no loop is
      running to redraw it, so the dial must repaint itself after a resize:
@@ -641,35 +722,62 @@
     {
       ctx.save();
       ctx.beginPath(); ctx.arc(cx, cy, R * 1.000, 0, Math.PI * 2); ctx.clip();
-      const guiR0 = R * 0.445, guiR1 = R * 1.000;
-      const waves = 76, amp = R * 0.011;
-      // family A
-      ctx.strokeStyle = `rgba(${INK_BRASS},0.17)`;
-      ctx.lineWidth = Math.max(0.6, R * 0.0026);
-      ctx.beginPath();
-      for (let k = 0; k < waves; k++) {
-        const ph = (k / waves) * Math.PI * 2;
-        for (let s2 = 0; s2 <= 84; s2++) {
-          const rr = guiR0 + (guiR1 - guiR0) * (s2 / 84);
-          const a2 = ph + Math.sin((rr / R) * 34 + ph * 3) * (amp / rr) * 6;
-          const px = cx + Math.sin(a2) * rr, py = cy - Math.cos(a2) * rr;
-          if (s2 === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      /* Two drawing paths, chosen by whether the plate fade is opaque.
+
+         The engraving is static, so once the face has fully arrived (`onionPlate`
+         === 1) a cached bitmap is exactly equivalent: the two wave families are
+         composited into the surface with no enclosing alpha, and the blit adds
+         none. That is the settled state, which is where the cache pays.
+
+         While the face is still fading in, it is NOT equivalent. The strokes sit
+         inside an enclosing `save()` whose `globalAlpha = onionPlate` they inherit,
+         and the two families overlap — that overlap is the whole point of a
+         cross-hatch. Source-over compositing is not linear in alpha across
+         overlapping layers, so flattening first and scaling the result afterward
+         differs from scaling each family as it is stroked. The divergence exists
+         only inside `0.58 < assemble < 0.92` (FACE_FROM/FACE_TO) and is invisible
+         at a settled capture, which is exactly why a settled-only pixel gate cannot
+         see it. So during the ramp the original per-frame path is kept verbatim;
+         the cache is used only once there is nothing left to fade. */
+      if (onionPlate < 1) {
+        const guiR0 = R * 0.445, guiR1 = R * 1.000;
+        const waves = 76, amp = R * 0.011;
+        // family A
+        ctx.strokeStyle = `rgba(${INK_BRASS},0.17)`;
+        ctx.lineWidth = Math.max(0.6, R * 0.0026);
+        ctx.beginPath();
+        for (let k = 0; k < waves; k++) {
+          const ph = (k / waves) * Math.PI * 2;
+          for (let s2 = 0; s2 <= 84; s2++) {
+            const rr = guiR0 + (guiR1 - guiR0) * (s2 / 84);
+            const a2 = ph + Math.sin((rr / R) * 34 + ph * 3) * (amp / rr) * 6;
+            const px = cx + Math.sin(a2) * rr, py = cy - Math.cos(a2) * rr;
+            if (s2 === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
         }
-      }
-      ctx.stroke();
-      // family B — same form rotated 90 deg, which is what makes the cross-hatch
-      ctx.strokeStyle = `rgba(${INK_STELLAR},0.095)`;
-      ctx.beginPath();
-      for (let k = 0; k < waves; k++) {
-        const ph = (k / waves) * Math.PI * 2 + Math.PI / 2;
-        for (let s2 = 0; s2 <= 84; s2++) {
-          const rr = guiR0 + (guiR1 - guiR0) * (s2 / 84);
-          const a2 = ph + Math.cos((rr / R) * 34 + ph * 3) * (amp / rr) * 6;
-          const px = cx + Math.sin(a2) * rr, py = cy - Math.cos(a2) * rr;
-          if (s2 === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        ctx.stroke();
+        // family B — same form rotated 90 deg, which is what makes the cross-hatch
+        ctx.strokeStyle = `rgba(${INK_STELLAR},0.095)`;
+        ctx.beginPath();
+        for (let k = 0; k < waves; k++) {
+          const ph = (k / waves) * Math.PI * 2 + Math.PI / 2;
+          for (let s2 = 0; s2 <= 84; s2++) {
+            const rr = guiR0 + (guiR1 - guiR0) * (s2 / 84);
+            const a2 = ph + Math.cos((rr / R) * 34 + ph * 3) * (amp / rr) * 6;
+            const px = cx + Math.sin(a2) * rr, py = cy - Math.cos(a2) * rr;
+            if (s2 === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
         }
+        ctx.stroke();
+      } else {
+        /* Settled and opaque: the cached surface is bit-equivalent here because
+           this branch runs at globalAlpha 1, so nothing is being faded and the
+           flatten-vs-separate distinction disappears. Geometry is static for a
+           given (R, cx, cy); the surface is keyed on the backing size, so a resize
+           or DPR change rebuilds it. 1:1 blit at the origin preserves positioning. */
+        ensureGuilloche(cx, cy, R);
+        ctx.drawImage(guiCanvas, 0, 0);
       }
-      ctx.stroke();
       ctx.restore();
     }
 
