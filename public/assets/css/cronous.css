@@ -108,6 +108,21 @@
   --rule: 1px;
   --speed: 240ms;
   --ease: cubic-bezier(.22,.08,.16,1);
+
+  /* ── motion: named durations, one arrival curve, one continuous curve ──────
+     Four durations cover every animation in the page; anything that needs a
+     fifth is usually two of these in sequence. The arrival curve is the same
+     one the reveals already used, so new motion matches old motion instead of
+     introducing a second house style. `--ease-io` is deliberately calmer: it
+     drives things that never "land" (a halo breathing, a comet crossing), where
+     a fast-out curve would read as impatience. */
+  --dur-micro:  160ms;   /* hover, focus, ink   */
+  --dur-ui:     280ms;   /* popup, panel state  */
+  --dur-reveal: 520ms;   /* section entrance    */
+  --dur-cine:  1100ms;   /* hero / cinematic    */
+  --dur-sky:   2400ms;   /* starfield brighten  */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);   /* arrivals: decelerate hard */
+  --ease-io:  cubic-bezier(0.45, 0.05, 0.55, 0.95); /* continuous: symmetric */
   /* the meridian rail's width; the whole shell is inset by it */
   --rail: 168px;
   /* Figma FHD (node 10:48) starts the content at x=190 on a 1920 canvas. The
@@ -322,16 +337,23 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .epoch:hover { color: var(--ivory); }
 .epoch:hover .epoch-tick { background: var(--brass-dim); }
 
-/* the tick sits on the rail's own rule */
+/* the tick sits on the rail's own rule. It transitions by `transform` only:
+   the active state turns the same 6x1 rule into an 8x8 dot rather than resizing
+   it, because `width`/`height`/`left` are layout properties and animating them
+   reflows the rail on every frame. `scale` plus a `scaleY` on the track gives the
+   same two shapes with no layout work. */
 .epoch-tick {
   position: absolute;
   left: -3px;
   top: 50%;
-  width: 6px;
-  height: 1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   background: var(--border);
-  transform: translateY(-50%);
-  transition: background var(--speed) linear, width var(--speed) linear;
+  transform: translateY(-50%) scale(0.75, 0.125);
+  transform-origin: left center;
+  transition: background var(--dur-micro) var(--ease-out),
+              transform var(--dur-micro) var(--ease-out);
 }
 .epoch-numeral {
   grid-area: num;
@@ -339,7 +361,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font-size: var(--t-small);
   font-variant-numeric: tabular-nums;
   color: var(--dim);
-  transition: color var(--speed) linear;
+  transition: color var(--dur-micro) var(--ease-out);
 }
 .epoch-name {
   grid-area: name;
@@ -352,11 +374,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .epoch[aria-current='true'] { color: var(--ivory); }
 .epoch[aria-current='true'] .epoch-numeral { color: var(--brass); }
 .epoch[aria-current='true'] .epoch-tick {
-  left: -4px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
   background: var(--brass);
+  transform: translateY(-50%) scale(1);
 }
 
 .meridian-foot {
@@ -752,6 +771,24 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .hero-grid > .chrono-stage {
   position: relative;
   top: -18.33vh;             /* 198px on the 1080 reference canvas */
+}
+
+/* ── Instrument depth response ───────────────────────────────
+   createHeroTilt() writes a small clamped transform here on a fine pointer. The
+   transition is symmetric and short so the dial settles back to neutral rather
+   than snapping, but it is short enough that the tilt still feels attached to the
+   cursor. `will-change` is deliberately absent: this element holds a full-size
+   canvas and promoting it permanently would cost memory on every page load for
+   an effect that only exists while the pointer is inside the hero. */
+.hero-grid > .chrono-stage {
+  transition: transform 220ms var(--ease-io);
+  will-change: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-grid > .chrono-stage { transition: none; transform: none !important; }
+}
+@media (hover: none), (pointer: coarse) {
+  .hero-grid > .chrono-stage { transition: none; }
 }
 
 /* the dial is the middle cell; the stage rules above must not offset it */
@@ -1160,6 +1197,19 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   display: grid;
   gap: 4px;
   align-content: start;
+  /* The column's top rule is drawn rather than bordered, so it can grow with the
+     reveal without a border-width transition (which would reflow). */
+  position: relative;
+}
+.skill-col::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: var(--rule);
+  background: var(--brass-dim);
+  transform-origin: left center;
+  transform: scaleX(0);
 }
 .skill-col h3 {
   margin: 0;
@@ -1175,8 +1225,21 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   gap: 1px;
   padding-top: 7px;
   border-top: var(--rule) solid var(--border-soft);
+  transition:
+    border-color var(--dur-micro) var(--ease-out),
+    padding-left var(--dur-micro) var(--ease-out);
 }
 .skill-list li:first-child { border-top: 0; padding-top: 0; }
+/* Item feedback is a rule-and-indent response, not colour alone: the top border
+   brightens to brass and the row insets slightly, which reads as "this line" at a
+   glance and survives a greyscale or low-vision view. Deliberately NOT a progress
+   bar or a percentage — the authored `depth` label is the only quantitative
+   claim this page makes, and inventing a meter would contradict it. */
+.skill-list li:hover,
+.skill-list li:focus-within {
+  border-top-color: var(--brass-dim);
+  padding-left: 6px;
+}
 .skill-name {
   display: flex;
   align-items: baseline;
@@ -1192,6 +1255,34 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 /* the data-d colour mapping lives in the skill-block rules below — declared once
    there so the two blocks cannot disagree */
+/* Column reveal: three columns arrive in sequence, and each draws its own top
+   rule before its rows appear. The index comes from inline `--ci` set in the
+   markup, so the order is authored rather than implied by DOM position. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .skill-col::before {
+    transition: transform 620ms var(--ease-out);
+    transition-delay: calc(var(--ci, 0) * 110ms + 120ms);
+  }
+  html.js .skill-col.is-in::before { transform: scaleX(1); }
+
+  html.js .skill-list li {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+    transition:
+      opacity 420ms var(--ease-out),
+      transform 420ms var(--ease-out),
+      border-color var(--dur-micro) var(--ease-out),
+      padding-left var(--dur-micro) var(--ease-out);
+    /* the delay applies to the entrance only; hover must feel immediate */
+  }
+  html.js .skill-col.is-in .skill-list li {
+    transition-delay: calc(var(--ci, 0) * 110ms + var(--li, 0) * 55ms + 240ms);
+  }
+  html.js .skill-col.is-in .skill-list li {
+    opacity: 1;
+    transform: none;
+  }
+}
 .skill-evidence {
   font-family: var(--body);
   font-size: var(--t-small);
@@ -1240,9 +1331,21 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   min-height: 84px;
   display: grid;
   gap: 5px;
-  transition: background var(--speed) linear;
+  transition: background var(--dur-micro) var(--ease-out),
+              transform var(--dur-micro) var(--ease-out),
+              box-shadow var(--dur-micro) var(--ease-out);
 }
-.contact-row:hover { background: var(--surface); }
+/* Hover and focus are the same state. A contact row is a link target, so a
+   pointer affordance that a keyboard user cannot see is a defect: both get the
+   lift, the rule and the arrow response. `:focus-visible` is used rather than
+   `:focus` so a mouse click does not leave the row stuck in its hover pose. */
+.contact-row:hover,
+.contact-row:focus-visible {
+  background: var(--surface);
+  transform: translate3d(0, -2px, 0);
+  box-shadow: inset 2px 0 0 var(--brass);
+}
+.contact-row:focus-visible { outline: none; }
 .contact-row .label { font-size: var(--t-small); }
 .contact-row b {
   font-family: var(--body);
@@ -1279,7 +1382,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   html.js .rise {
     opacity: 0;
     transform: translate3d(0, 12px, 0);
-    transition: opacity 520ms cubic-bezier(0.16, 1, 0.3, 1), transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition:
+      opacity var(--dur-reveal) var(--ease-out),
+      transform var(--dur-reveal) var(--ease-out);
     transition-delay: var(--d, 0ms);
   }
   html.js .rise.is-in { opacity: 1; transform: none; }
@@ -1691,8 +1796,49 @@ html.js body.is-revealed > .shell { visibility: visible; }
 /* ── EPOCH IV: the vellum chapter ──────────────────────────── */
 
 .chapter--vellum {
+  /* The one inversion on the page. Instead of a hard cut where the midnight
+     observatory meets the paper chapter, the vellum ground is carried a little
+     past each boundary with a gradient, so entering and leaving the chapter read
+     as turning a page rather than as a colour switch. Purely decorative: the
+     section's own background is unchanged, and the gradients are painted as
+     pseudo-elements outside its box so no content moves and nothing gains a
+     stacking context that would trap the timeline's own layers. */
   background: var(--vellum-ground);
   color: var(--vellum-ink);
+  position: relative;
+}
+.chapter--vellum::before,
+.chapter--vellum::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 88px;
+  pointer-events: none;
+  z-index: 0;
+}
+/* meeting the midnight above: paper resolves out of the dark */
+.chapter--vellum::before {
+  bottom: 100%;
+  background: linear-gradient(to bottom,
+    rgba(239, 230, 210, 0) 0%,
+    rgba(239, 230, 210, 0.10) 42%,
+    rgba(239, 230, 210, 0.42) 74%,
+    rgba(239, 230, 210, 0.78) 100%);
+}
+/* returning to the dark below */
+.chapter--vellum::after {
+  top: 100%;
+  background: linear-gradient(to top,
+    rgba(239, 230, 210, 0) 0%,
+    rgba(239, 230, 210, 0.10) 42%,
+    rgba(239, 230, 210, 0.42) 74%,
+    rgba(239, 230, 210, 0.78) 100%);
+}
+/* the seam must not sit over the neighbouring sections' own content */
+@media (prefers-reduced-motion: reduce) {
+  .chapter--vellum::before,
+  .chapter--vellum::after { display: none; }
 }
 /* The chapter inverts the page, so every inherited colour has to be re-pointed.
    Without this, --ivory text (#EFE6D2) lands on the vellum ground of the same
@@ -1993,13 +2139,80 @@ section[id] { scroll-margin-top: 28px; }
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
   fill: none;
-  transition: stroke var(--speed) linear, opacity var(--speed) linear;
+  transition: stroke var(--dur-micro) linear, opacity var(--dur-micro) linear;
 }
 .con-line--planned {
   stroke-dasharray: 3 7;
   stroke: var(--brass-dim);
   opacity: 0.55;
 }
+
+/* ── First-reveal choreography ────────────────────────────────
+   `.con-in` is added once, when the catalogue first enters view. Both stages are
+   pure `opacity`/`stroke-dashoffset`, so no geometry moves and every hit target
+   stays exactly where it was before the animation.
+
+   Lines draw themselves in. A `<line>` cannot be `pathLength`-normalised, so
+   the dash pattern is a large fixed length that safely exceeds every edge in the
+   1000×640 viewBox. Planned edges are permanently dashed, so they cannot use
+   that trick — instead they fade with the same stagger, which keeps the two
+   edge kinds visually distinct (solid draws, dashed fades) rather than forcing
+   one convention onto both. */
+@media (prefers-reduced-motion: no-preference) {
+  .constellation:not(.con-in) .con-line {
+    stroke-dasharray: 1600;
+    stroke-dashoffset: 1600;
+    opacity: 0;
+  }
+  .constellation:not(.con-in) .con-line--planned {
+    stroke-dasharray: 3 7;
+    stroke-dashoffset: 0;
+  }
+  .constellation.con-in .con-line--recorded {
+    stroke-dasharray: 1600;
+    animation: con-draw 900ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 55ms);
+  }
+  .constellation.con-in .con-line--planned {
+    animation: con-fade 700ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 55ms);
+  }
+  /* planned edges rest at 0.55, so their fade must land there, not at 1 */
+  .constellation.con-in .con-line--planned { --con-rest: 0.55; }
+  /* `--i` is the record's index, set inline by index.astro. Opacity and a
+     slight scale only: `transform-box: fill-box` keeps the origin at each
+     star's own centre, so no star drifts toward another. */
+  .constellation:not(.con-in) .con-star {
+    opacity: 0;
+    transform: scale(0.86);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .constellation.con-in .con-star {
+    animation: con-arrive 620ms var(--ease-out) forwards;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+}
+
+/* The `from` is explicit in both. Without it the animation would start from the
+   element's computed value *at the moment .con-in is added* — and adding the
+   class removes the `:not(.con-in)` rule that held the staged values, so the
+   start value is already the final one and the animation runs 1 -> 1 as a
+   silent no-op. Every settled-state assertion still passes in that case, which
+   is exactly why the mid-flight probe exists. */
+@keyframes con-draw {
+  from { stroke-dashoffset: 1600; opacity: 0; }
+  to   { stroke-dashoffset: 0;    opacity: 1; }
+}
+@keyframes con-fade {
+  from { opacity: 0; }
+  to   { opacity: var(--con-rest, 1); }
+}
+@keyframes con-arrive {
+  from { opacity: 0; transform: scale(0.86); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
 
 /* stars */
 .con-star { cursor: pointer; outline: none; }
@@ -2062,7 +2275,7 @@ section[id] { scroll-margin-top: 28px; }
 .con-star:focus-visible .con-glow { stroke: var(--ivory); opacity: 0.7; }
 .con-star.is-active .con-core { fill: var(--ivory); }
 .con-star.is-dim { opacity: 0.35; }
-.con-star { transition: opacity 160ms linear; }
+.con-star { transition: opacity var(--dur-micro) var(--ease-out); }
 
 /* ── The popup sits ON the map ──────────────────────────────
    Absolute inside .constellation, anchored to the selected star by its own
@@ -2081,6 +2294,28 @@ section[id] { scroll-margin-top: 28px; }
   overscroll-behavior: contain;
 }
 .star-popup[hidden] { display: none; }
+
+/* Entrance and exit. `hidden` cannot be transitioned, so the exit is a class
+   that fades the popup before the attribute is set; the entrance transitions
+   from that same resting state. `transform` composes with the existing
+   translate(-50%, -50%) anchoring, so the movement is 6px and does not fight
+   the placement maths. */
+@media (prefers-reduced-motion: no-preference) {
+  .star-popup {
+    opacity: 1;
+    transition:
+      opacity var(--dur-micro) var(--ease-out),
+      transform var(--dur-micro) var(--ease-out);
+  }
+  .star-popup.is-leaving {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(0, -6px, 0);
+  }
+}
+.star-popup[aria-hidden="true"] {
+  opacity: 0;
+  transform: translate(-50%, -50%) translate3d(0, -6px, 0);
+}
 
 .star-popup-close {
   position: absolute;
@@ -2237,21 +2472,24 @@ section[id] { scroll-margin-top: 28px; }
   will-change: transform;
 }
 
-/* Eddy's falloff: everything at 24% except the one you are on. This is what
-   makes the track read as a continuum rather than a row of separate cards. */
+/* Eddy's falloff: everything sits back except the one you are on. This is what
+   makes the track read as a continuum rather than a row of separate cards.
+   Opacity is the only channel, so the three states must be clearly separated:
+   far, near, current. A quantised `steps(3)` easing made each transition land
+   as three visible clicks; the arrival curve makes it one movement. */
 .pq-panel {
   flex: 0 0 clamp(268px, 30vw, 372px);
   width: clamp(268px, 30vw, 372px);
   /* left gutter holds the graph rail, so line work never crosses text */
   padding-left: 34px;
   margin-right: clamp(72px, 9vw, 128px);
-  opacity: 0.24;
-  transition: opacity 160ms steps(3, end);
+  opacity: 0.28;
+  transition: opacity var(--dur-ui) var(--ease-out);
   position: relative;
   z-index: 1;
 }
 .pq-panel.is-cur { opacity: 1; }
-.pq-panel.is-near { opacity: 0.52; }
+.pq-panel.is-near { opacity: 0.54; }
 
 .pq-meta {
   display: flex;
@@ -2376,7 +2614,7 @@ section[id] { scroll-margin-top: 28px; }
   margin-left: -5px;
   transform: translateY(-50%) rotate(45deg);
   background: var(--vellum-brass);
-  transition: left 120ms linear;
+  transition: left 120ms linear;   /* linear on purpose: must track the finger */
 }
 .pq-legend {
   display: flex;
@@ -2400,19 +2638,49 @@ section[id] { scroll-margin-top: 28px; }
    own --i so the wordmark, copy, readout and nav arrive in sequence rather than
    the whole block fading in as one slab. */
 @media (prefers-reduced-motion: no-preference) {
+  /* Two-level stagger. The three top-level rows (stage, grid, cue) set the coarse
+     rhythm; the grid's own children then stagger *inside* row 2 so the copy and
+     readout arrive as themselves rather than as one slab.
+
+     `.hero-grid` itself is exempt from the coarse layer, and must stay exempt:
+     it is the *ancestor* of the canvas the chronometer assembles into while the
+     preloader is still up. Fading the grid fades the assembling dial with it, so
+     the instrument builds inside an invisible box and the whole assembly plays to
+     nobody — the preloader appears to have lost its animation entirely. The
+     exemption therefore covers the grid, and the only thing it now excludes from
+     the *arrival* is the dial, which is the handover rather than an arrival.
+     Decorations are on `.hero-col`, which is where the stagger is wanted. */
   html.js .hero-inner > * {
     opacity: 0;
     transform: translate3d(0, 26px, 0);
-    transition: opacity 1250ms cubic-bezier(0.16, 1, 0.3, 1),
-                transform 1250ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition:
+      opacity var(--dur-cine) var(--ease-out),
+      transform var(--dur-cine) var(--ease-out);
     transition-delay: calc(var(--i, 0) * 170ms + 260ms);
   }
   html.js body.is-revealed .hero-inner > * {
     opacity: 1;
     transform: none;
   }
-  /* the dial is the handover, not an arrival: it must not fade or slide */
+  /* the grid carries the assembling instrument: never fade or slide it */
   html.js .hero-inner > .hero-grid { transition: none; transform: none; opacity: 1; }
+
+  /* inner stagger: left copy, then right readout. The dial between them is the
+     handover and never fades or slides — it is what the assembly produced. */
+  html.js .hero-grid > .hero-col {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    transition:
+      opacity var(--dur-cine) var(--ease-out),
+      transform var(--dur-cine) var(--ease-out);
+  }
+  html.js .hero-grid > .hero-col--left  { transition-delay: 560ms; }
+  html.js .hero-grid > .hero-col--right { transition-delay: 720ms; }
+  html.js body.is-revealed .hero-grid > .hero-col {
+    opacity: 1;
+    transform: none;
+  }
+  html.js .hero-grid > .chrono-stage { transition: none; transform: none; opacity: 1; }
 }
 
 /* Scroll is locked while the instrument assembles, so the page cannot be
@@ -2424,9 +2692,12 @@ html.js:not(.booted) body { overflow: hidden; }
    the shell never touched them — the sky stayed fully lit behind an otherwise
    empty page. They are held low during assembly and brightened to their authored
    opacity, which is what makes the sky feel like it switches on with the dial. */
-html.js .starry-night      { transition: opacity 2400ms cubic-bezier(0.16, 1, 0.3, 1); }
-html.js .starry-foreground { transition: opacity 2400ms cubic-bezier(0.16, 1, 0.3, 1); }
-html.js .comet-night       { transition: opacity 2400ms cubic-bezier(0.16, 1, 0.3, 1); }
+/* The sky is the longest beat on the page: it brightens with the dial rather
+     than with the copy, so it outlasts the hero stagger deliberately. 2400ms is
+     a duration and not an easing choice, so it lives in its own token. */
+html.js .starry-night      { transition: opacity var(--dur-sky) var(--ease-out); }
+html.js .starry-foreground { transition: opacity var(--dur-sky) var(--ease-out); }
+html.js .comet-night       { transition: opacity var(--dur-sky) var(--ease-out); }
 
 html.js:not(.booted) .starry-night      { opacity: 0.16; }
 html.js:not(.booted) .starry-foreground { opacity: 0.06; }
