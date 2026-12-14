@@ -531,6 +531,11 @@
     }
 
     function paint(name) {
+      /* `has-sel` is the section-level flag the stylesheet keys the non-colour
+         dimming cue on, so a label-only greyscale reader still sees which record
+         is selected. Set alongside the per-star classes so the two cannot
+         disagree. */
+      root.classList.toggle('has-sel', !!name);
       lines.forEach(function (l) {
         var pair = (l.getAttribute('data-edge') || '').split('|');
         var on = !!name && (pair[0] === name || pair[1] === name);
@@ -819,16 +824,94 @@
 
     var index = 0;
     var offset = 0;          // current translate in px
-    /* was `window.matchMedia(...).matches` — a second, independent read that the
-       module-level listener never updated. Consult the tracked value so a live
-       flip is honoured here too. */
-    var reduced = reduce;
+
+    /* One frame handle for the graph, owned here so it can be cancelled. A drag
+       fires pointermove far faster than the compositor paints, so rendering the
+       SVG from the event itself rebuilt the whole tree ~100x/s and destroyed any
+       animation living inside it. Painting is now coalesced to one write per
+       frame; the event only updates numbers. */
+    var raf = 0;
+    var graphLive = false;     // false until the first paint commits the structure
+    var graphKey = '';         // structural signature: what would be rebuilt
+    var prevCur = -1;          // previous current index, for the highlight swap
 
     function maxOffset() {
       var last = panels[panels.length - 1];
       var travel = last.offsetLeft + last.offsetWidth - track.clientWidth;
       return Math.max(0, travel);
     }
+
+    /* Geometry only — no DOM. Called by the painter, never by an inline style
+       write, so the digest can be compared against the last committed one. */
+    function geomNow() {
+      return { w: track.clientWidth, h: track.clientHeight, offset: offset };
+    }
+
+    /* `offsetLeft` is layout-relative: if any ancestor becomes positioned, every
+       panel's value shifts by a constant and the digest would look "changed" on
+       every frame, silently re-emitting the markup. Normalising against the
+       first panel removes that constant without weakening the check — a real
+       layout change still moves panels relative to each other. */
+    function contentOrigin() {
+      return panels.length ? panels[0].offsetLeft : 0;
+    }
+
+    /* Structural digest. Deliberately excludes `offset` and the selected index:
+       the strip's scroll is one <g> transform, and the highlight is a class, so
+       neither may force a rebuild. Size, lane count, and branch topology are
+       what genuinely change the emitted markup. */
+    function structureKey(geom) {
+      var parts = [geom.w, geom.h, panels.length];
+      var o0 = contentOrigin();
+      panels.forEach(function (p) {
+        parts.push(p.offsetLeft - o0, p.offsetWidth, p.dataset.branch || 'main',
+                   panelLane(p), p.classList.contains('pq-panel--pruned') ? 1 : 0);
+      });
+      return parts.join(',');
+    }
+
+    /* The only place graph markup is written. Called at most once per frame. */
+    function paintGraph() {
+      if (!graph) return;
+      var geom = geomNow();
+      var key = structureKey(geom);
+
+      if (!graphLive || key !== graphKey) {
+        renderBranchGraph(graph, panels, index, geom);
+        graphKey = key;
+        graphLive = true;
+        prevCur = index;
+      } else {
+        /* Same structure. Move the scroll with one attribute, and move the
+           highlight with classes — no markup is touched. */
+        var shift = graph.querySelector('.pq-shift');
+        if (shift) shift.setAttribute('transform', 'translate(' + (-offset) + ',0)');
+
+        if (prevCur !== index) {
+          var prev = graph.querySelector('.pq-node.is-cur');
+          if (prev) prev.classList.remove('is-cur');
+          var next = graph.querySelector('[data-node="' + index + '"]');
+          if (next) next.classList.add('is-cur');
+          prevCur = index;
+        }
+      }
+    }
+
+    /* Cancel before teardown so no frame can write into a detached node. */
+    function cancelFrame() {
+      if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+    }
+
+    function scheduleGraph() {
+      if (raf) return;                      // at most one per frame
+      raf = window.requestAnimationFrame(function () {
+        raf = 0;
+        if (!graphLive && !graph.isConnected) return;   // torn down mid-flight
+        paintGraph();
+      });
+    }
+
+    function onTeardown() { cancelFrame(); }
 
     function apply(px, forceIndex) {
       offset = Math.max(0, Math.min(maxOffset(), px));
@@ -850,8 +933,7 @@
          therefore names its target; drag and scrub keep the proximity rule. */
       index = (typeof forceIndex === 'number') ? forceIndex : nearest;
       syncState();
-      renderBranchGraph(graph, panels, index,
-        { w: track.clientWidth, h: track.clientHeight, offset: offset });
+      scheduleGraph();
     }
 
     /* Everything that must agree with `index` and `offset`: the selected and
@@ -879,7 +961,7 @@
       i = Math.max(0, Math.min(panels.length - 1, i));
       var p = panels[i];
       var target = p.offsetLeft + p.offsetWidth / 2 - track.clientWidth * 0.34;
-      apply(target, i);
+      apply(target, i);                // explicit navigation
     }
 
 
@@ -917,6 +999,8 @@
         if (!dragging) return;
         var dx = ev.clientX - startX;
         moved = Math.max(moved, Math.abs(dx));
+        /* Dragging rebuilds structure, because the rails and diamonds are placed
+           from `offset`. Coalescing still holds: at most one write per frame. */
         apply(startOffset - dx);
       });
       function endDrag(ev) {
@@ -969,8 +1053,13 @@
     wireScrub();
     wireResize();
 
-    // initial position: the oldest commit, which is the left edge
-    apply(0);
+    /* Explicit teardown: failsafe for a future router or hot reload. Cancelling
+       the frame here is what guarantees no callback lands after the tree is
+       gone; the `isConnected` guard inside the frame covers the implicit case. */
+    window.addEventListener('pagehide', onTeardown);
+
+    // initial position: the oldest commit, which is the left edge.
+    apply(0, 0);
   }
 
   function panelLane(p) { return Number(p.dataset.lane || 0); }
@@ -982,6 +1071,12 @@
     return max + 1;
   }
 
+  /* The graph is emitted in CONTENT space and translated by a single <g>, so
+     scrolling the strip moves one transform instead of re-emitting every rail.
+     `geom.offset` is therefore only used for that wrapper's initial transform,
+     never for positioning individual elements. Everything inside is structure:
+     it changes with lane count or panel widths, never with the selected index or
+     the scroll offset. */
   function renderBranchGraph(graph, panels, current, geom) {
     var w = geom.w;
     var h = geom.h;
@@ -995,12 +1090,19 @@
     // y for a given lane index
     var yOf = function (lane) { return top + lane * gap; };
 
+    // full history width in content space, so the trunk spans all of it
+    var o0 = panels.length ? panels[0].offsetLeft : 0;
+    var contentW = 0;
+    panels.forEach(function (p) {
+      contentW = Math.max(contentW, p.offsetLeft - o0 + p.offsetWidth);
+    });
+
     var out = '';
 
     // The trunk: linear time itself. Every branch merges into this line, so
     // without it the lanes read as unrelated decoration.
     var trunkY = yOf(0);
-    out += '<line x1="0" y1="' + trunkY + '" x2="' + w + '" y2="' + trunkY +
+    out += '<line x1="0" y1="' + trunkY + '" x2="' + contentW + '" y2="' + trunkY +
            '" style="stroke:var(--vellum-brass)" stroke-width="3" opacity="0.75"/>';
 
     /* A branch group usually holds ONE panel, so grouping by branch gave a
@@ -1010,7 +1112,7 @@
        open. So the rail is drawn from that panel's x to the end of the
        history, not to itself. */
 
-    var rightEdge = w - 12;
+    var rightEdge = contentW - 12;
     var byBranch = {};
     panels.forEach(function (p) {
       var b = p.dataset.branch || 'main';
@@ -1025,10 +1127,10 @@
       var y = yOf(lane);
       var trunk = yOf(0);
 
-      var opened = group[0].offsetLeft - geom.offset - 26;
+      var opened = group[0].offsetLeft - o0 - 26;
       var isPruned = group[0].classList.contains('pq-panel--pruned');
       var last = group[group.length - 1];
-      var closed = last.offsetLeft - geom.offset - 26;
+      var closed = last.offsetLeft - o0 - 26;
 
       // a closed branch ends where it closed; an open one runs on to the edge
       var end = isPruned ? closed : rightEdge;
@@ -1059,22 +1161,29 @@
 
     // the commits themselves: one diamond per panel, on its own lane
     panels.forEach(function (p, i) {
-      var x = p.offsetLeft - geom.offset - 26;
+      var x = p.offsetLeft - o0 - 26;
       var y = yOf(panelLane(p));
       var isCur = i === current;
       var closed = p.classList.contains('pq-panel--pruned');
 
+      /* `data-node` lets the painter move the highlight between frames without
+         rebuilding the tree; `is-cur` carries it. Both are state, so they are
+         settable on an existing node — which is why the selected index is NOT
+         part of the structural digest. */
+      out += '<g class="pq-node' + (isCur ? ' is-cur' : '') + '" data-node="' + i + '">';
       out += '<rect x="' + (x - 6.5) + '" y="' + (y - 6.5) + '" width="13" height="13" ' +
              'transform="rotate(45 ' + x + ' ' + y + ')" ' +
-             'style="fill:' + (closed ? 'var(--vellum-signal)' : 'var(--vellum-brass)') + '" ' +
-             'opacity="' + (isCur ? 1 : 0.42) + '"/>';
-      if (isCur) {
-        out += '<circle cx="' + x + '" cy="' + y + '" r="9" fill="none" ' +
-               'style="stroke:var(--vellum-brass)" stroke-width="1" opacity="0.5"/>';
-      }
+             'style="fill:' + (closed ? 'var(--vellum-signal)' : 'var(--vellum-brass)') + '"/>';
+      /* The halo is always emitted and shown by `.is-cur`, so toggling selection
+         never needs a rebuild. */
+      out += '<circle cx="' + x + '" cy="' + y + '" r="9" fill="none" ' +
+             'style="stroke:var(--vellum-brass)" stroke-width="1"/>';
+      out += '</g>';
     });
 
-    graph.innerHTML = out;
+    /* One wrapper carries the scroll offset. Everything inside is content-space,
+       so a drag updates a single transform attribute. */
+    graph.innerHTML = '<g class="pq-shift" transform="translate(' + (-geom.offset) + ',0)">' + out + '</g>';
   }
 
     return { init: initTimeline };

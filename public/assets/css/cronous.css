@@ -2277,6 +2277,39 @@ section[id] { scroll-margin-top: 28px; }
 .con-star.is-dim { opacity: 0.35; }
 .con-star { transition: opacity var(--dur-micro) var(--ease-out); }
 
+/* ── Selection feedback ───────────────────────────────────────
+   Selecting a record previously swapped fill and opacity in single frames, so
+   the graph read as a jump cut. The core now eases its fill and slightly grows
+   its glow, and dimming still runs last so the selected star is unambiguous.
+
+   Colour is never the only channel: the selected star also carries
+   `aria-expanded="true"`, its `con-name` label rises in weight, and the popup
+   opens with its heading. That survives greyscale, and it survives reduced
+   motion because all of it is a static end state.
+
+   `transform-box: fill-box` keeps the scale centred on each star rather than on
+   the SVG origin, so no star drifts toward another. */
+.con-core { transition: fill var(--dur-ui) var(--ease-out); }
+.con-glow { transition: opacity var(--dur-ui) var(--ease-out), stroke var(--dur-ui) var(--ease-out); }
+.con-name { transition: opacity var(--dur-micro) var(--ease-out); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .con-star.is-active .con-glow {
+    opacity: 0.55;
+    transform: scale(1.14);
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: opacity var(--dur-ui) var(--ease-out), transform var(--dur-ui) var(--ease-out);
+  }
+  .con-star { transition: opacity var(--dur-ui) var(--ease-out); }
+}
+
+/* The selected record's label is the non-colour cue: it goes full opacity while
+   the rest of the graph dims. Applies with and without motion. */
+.con-star.is-active .con-name { opacity: 1; }
+.constellation.has-sel .con-star:not(.is-active) .con-name { opacity: 0.55; }
+.con-name { opacity: 0.82; }
+
 /* ── The popup sits ON the map ──────────────────────────────
    Absolute inside .constellation, anchored to the selected star by its own
    --sx/--sy, so it opens over the stars rather than pushing them aside. */
@@ -2584,6 +2617,101 @@ section[id] { scroll-margin-top: 28px; }
 }
 .pq-graph .lane-dot.is-closed {
   fill: var(--vellum-signal);
+}
+
+/* ── Journey motion ───────────────────────────────────────────
+   The rails and the merge curves draw themselves in when the graph settles,
+   and the commit diamonds arrive after them. Everything is stroke-dashoffset or
+   opacity, so no geometry moves and every panel keeps its exact position.
+
+   `dasharray`/`dashoffset` are attributes on the emitted rails rather than here;
+   the closed thread is permanently dashed (5 5) and uses the offset channel
+   instead, so the two kinds stay distinguishable while both animate.
+
+   Keyed on element type, not on a wrapper class, so a structural rebuild re-runs
+   the draw exactly like the first paint — which is what makes this survive the
+   coalesced painter. Reduced motion removes the sequencing entirely through the
+   media query: the graph is simply already drawn. */
+@media (prefers-reduced-motion: no-preference) {
+  /* the trunk and the lanes */
+  .pq-shift > line {
+    stroke-dasharray: 6000;
+    animation: pq-draw 900ms var(--ease-out) both;
+  }
+  /* merge curves */
+  .pq-shift > path {
+    stroke-dasharray: 6000;
+    animation: pq-draw 700ms var(--ease-out) 180ms both;
+  }
+  /* commit diamonds arrive after the rails, staggered along the history */
+  .pq-shift .pq-node {
+    opacity: 0;
+    animation: pq-node-in 420ms var(--ease-out) both;
+  }
+  .pq-shift .pq-node:nth-of-type(1)  { animation-delay: 260ms; }
+  .pq-shift .pq-node:nth-of-type(2)  { animation-delay: 300ms; }
+  .pq-shift .pq-node:nth-of-type(3)  { animation-delay: 340ms; }
+  .pq-shift .pq-node:nth-of-type(4)  { animation-delay: 380ms; }
+  .pq-shift .pq-node:nth-of-type(5)  { animation-delay: 420ms; }
+  .pq-shift .pq-node:nth-of-type(6)  { animation-delay: 460ms; }
+  .pq-shift .pq-node:nth-of-type(n+7){ animation-delay: 500ms; }
+
+  /* the current diamond's halo breathes in rather than snapping. Driven by the
+     class alone, so selection never needs a rebuild. */
+  .pq-shift .pq-node > circle {
+    opacity: 0;
+    transition: opacity var(--dur-ui) var(--ease-out), transform var(--dur-ui) var(--ease-out);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .pq-shift .pq-node.is-cur > circle {
+    opacity: 0.5;
+    transform: scale(1);
+    animation: pq-halo 520ms var(--ease-out) both;
+  }
+}
+
+/* Reduced motion: no sequencing at all. These are the same terminal values the
+   animations end on, asserted directly so the graph is never invisible. */
+@media (prefers-reduced-motion: reduce) {
+  .pq-shift > line,
+  .pq-shift > path,
+  .pq-shift .pq-node {
+    animation: none !important;
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  .pq-shift .pq-node > circle {
+    transition: none;
+    animation: none !important;
+  }
+  .pq-shift .pq-node > circle { opacity: 0; }
+  .pq-shift .pq-node.is-cur > circle { opacity: 0.5; transform: none; }
+}
+
+/* Layout and style containment keep the scroll transform from invalidating the
+   whole section: the rails and diamonds are independent subtrees, so moving the
+   wrapper cannot force a reflow of the panels that sit above them. Scoped to the
+   three element kinds the graph emits so nothing else is affected. */
+.pq-shift > line,
+.pq-shift > path,
+.pq-shift .pq-node { contain: layout style; }
+
+/* Diamonds are dim until they are current — state, not motion. */
+.pq-shift .pq-node > rect { opacity: 0.42; }
+.pq-shift .pq-node.is-cur > rect { opacity: 1; }
+
+@keyframes pq-draw {
+  from { stroke-dashoffset: 6000; opacity: 0; }
+  to   { stroke-dashoffset: 0;    opacity: 1; }
+}
+@keyframes pq-node-in {
+  from { opacity: 0; transform: scale(0.84); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes pq-halo {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 0.5; transform: scale(1); }
 }
 
 /* ── scrubber ─────────────────────────────────────────────── */
