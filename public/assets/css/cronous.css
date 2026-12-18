@@ -1,31 +1,4 @@
-/* ══════════════════════════════════════════════════════════════
-   CRONOUS — a digital identity system
-   Catching the stars.
 
-   Design language: celestial editorial. Deep midnight ground, ivory
-   type, brass instruments. Everything is drawn with rules and type;
-   nothing floats, nothing glows for decoration.
-   ══════════════════════════════════════════════════════════════ */
-
-/* ── Cascade order, stated explicitly ─────────────────────────
-   Two layout bugs in this file were caused by the same thing: a later rule with
-   equal specificity silently beating an earlier one (.section overriding the
-   hero's display, and a duplicate .skill-depth colour mapping). Source order was
-   the only thing deciding the winner, which is invisible when reading one block
-   at a time.
-
-   The order below makes precedence deliberate. Layer order beats specificity, so
-   a rule in `overrides` always wins over `components` regardless of where each
-   is written. Unlayered CSS (everything not yet moved) still wins over ALL
-   layers, so declaring this changes nothing today — new or refactored rules can
-   opt into a layer and get predictable precedence immediately.
-
-     tokens     custom properties and @font-face only
-     base       resets, ground, typography defaults
-     layout     shell, rails, section rhythm
-     components named blocks (hero, readout, ledger, journey, constellation)
-     overrides  section-specific corrections that must beat their component
-*/
 @layer tokens, base, layout, components, overrides;
 
 @font-face {
@@ -58,84 +31,60 @@
 }
 
 :root {
-  /* ── ground (dark field, six of seven sections) ─────────────── */
-  --midnight: #070A12;      /* --void: the ground */
-  --surface:  #0D111C;      /* --plate: one tone step up, never a border */
-  --surface-2:#1B2231;      /* --plate-raised: readable as a fill at 1.9:1 */
-  --surface-3:#252E40;      /* hover state for raised surfaces */
+  --midnight: #070A12;
+  --surface:  #0D111C;
+  --surface-2:#1B2231;
+  --surface-3:#252E40;
 
-  /* ── structural rules only ─────────────────────────────────── */
-  --border:      #232A38;   /* 1.4:1 — a line, not a highlight */
+  --border:      #232A38;
   --border-soft: #1A2230;
 
-  /* ── ink, measured against --midnight ──────────────────────── */
-  --ivory: #EFE6D2;         /* 15.9:1 — running text */
-  --muted: #C9C2B4;         /* 11.2:1 — secondary prose */
-  --dim:   #8C8F99;         /*  6.1:1 — metadata */
+  --ivory: #EFE6D2;
+  --muted: #C9C2B4;
+  --dim:   #8C8F99;
 
-  /* ── accents, each with one job ────────────────────────────── */
-  --brass:     #C8A45C;     /* 8.4:1 — the action and the epoch marks */
-  --brass-dim: #7A5A1F;     /* vellum-safe deep brass */
-  --stellar:   #8FB8DE;     /* 9.6:1 — time and live state ONLY */
+  --brass:     #C8A45C;
+  --brass-dim: #7A5A1F;
+  --stellar:   #8FB8DE;
 
-  /* ── vellum chapter (one inversion per page) ───────────────── */
   --vellum-ground: #EFE6D2;
-  --vellum-ink:    #12161F; /* 14.6:1 */
+  --vellum-ink:    #12161F;
   --vellum-soft:   #3A3F4B;
-  --vellum-dim:    #4A4F5C; /*  6.6:1 */
-  --vellum-brass:  #7A5A1F; /*  5.1:1 — full brass is 1.9:1 here */
-  --vellum-signal: #2E5F8A; /*  5.4:1 */
+  --vellum-dim:    #4A4F5C;
+  --vellum-brass:  #7A5A1F;
+  --vellum-signal: #2E5F8A;
   --vellum-line:   #C9BFA6;
 
-  /* ── three faces, three jobs ───────────────────────────────── */
   --display: 'Instrument', Georgia, 'Times New Roman', serif;
   --body: 'Inter', -apple-system, system-ui, sans-serif;
   --mono: 'JetBrains', ui-monospace, 'SFMono-Regular', monospace;
 
-  /* ── five type tiers, no more ──────────────────────────────── */
   --t-h2:      clamp(1.7rem, 3.1vw, 2.9rem);
   --t-h3:      clamp(1.15rem, 1.6vw, 1.45rem);
   --t-body:    clamp(1rem, 1.05vw, 1.125rem);
-  /* 13px is the floor for RUNNING TEXT (labels, prose, table cells). Instrument
-     micro-type is deliberately smaller: timeline/axis marks, chips, dates and
-     role qualifiers sit at 10.6–12.5px, which is correct for type the eye reads
-     as a marking rather than a sentence. Anything that must be READ sits on
-     --t-small or above. */
-  --t-small:   0.8125rem;   /* 13px — running-text floor */
+  --t-small:   0.8125rem;
 
-  /* ── geometry: base 8, angles in 15s, radii in a 4-step ladder ─ */
   --pad: clamp(20px, 4.4vw, 72px);
+  --measure: 1180px;
+  --field-max: var(--measure);
   --rule: 1px;
   --speed: 240ms;
   --ease: cubic-bezier(.22,.08,.16,1);
 
-  /* ── motion: named durations, one arrival curve, one continuous curve ──────
-     Four durations cover every animation in the page; anything that needs a
-     fifth is usually two of these in sequence. The arrival curve is the same
-     one the reveals already used, so new motion matches old motion instead of
-     introducing a second house style. `--ease-io` is deliberately calmer: it
-     drives things that never "land" (a halo breathing, a comet crossing), where
-     a fast-out curve would read as impatience. */
-  --dur-micro:  160ms;   /* hover, focus, ink   */
-  --dur-ui:     280ms;   /* popup, panel state  */
-  --dur-reveal: 520ms;   /* section entrance    */
-  --dur-cine:  1100ms;   /* hero / cinematic    */
-  --dur-sky:   2400ms;   /* starfield brighten  */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);   /* arrivals: decelerate hard */
-  --ease-io:  cubic-bezier(0.45, 0.05, 0.55, 0.95); /* continuous: symmetric */
-  /* the meridian rail's width; the whole shell is inset by it */
-  --rail: 168px;
-  /* Figma FHD (node 10:48) starts the content at x=190 on a 1920 canvas. The
-     shell inset is rail + rail-gap, so the gap has to be 22px for the two to
-     agree: 168 + 22 = 190. It was 56, which pushed everything 34px right. */
+  --dur-micro:  160ms;
+  --dur-ui:     280ms;
+  --dur-reveal: 520ms;
+  --dur-cine:  1100ms;
+  --dur-sky:   2400ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-io:  cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  --rail: 96px;
   --rail-gap: clamp(16px, 1.2vw, 22px);
 }
-
 
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
-  /* the bottom strip is 46px tall on narrow screens; anchors must clear it */
   scroll-padding-bottom: 64px;
   background: var(--midnight);
   color-scheme: dark;
@@ -187,17 +136,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .skip:focus { left: 8px; top: 8px; }
 
-/* ── Small caps label ─────────────────────────────────────── */
-
 .label {
   font-family: var(--body);
   font-size: var(--t-small);
   color: var(--brass);
 }
-
-/* ── Sky ──────────────────────────────────────────────────────
-   The ground is not flat black: it is a slow gradient of night with a
-   field of stars drawn in CSS. No canvas, no images, no JS. */
 
 .sky {
   position: fixed;
@@ -215,7 +158,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background-size: 480px 480px;
 }
 .sky::before {
-  /* small stars, unevenly clustered, drawn not painted */
   background-image:
     radial-gradient(1.5px 1.5px at 22px 34px, rgba(234, 227, 210, 0.55), transparent),
     radial-gradient(1px 1px at 148px 96px, rgba(234, 227, 210, 0.36), transparent),
@@ -228,7 +170,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   opacity: 0.8;
 }
 .sky::after {
-  /* a second, larger layer for parallax depth */
   background-size: 720px 720px;
   background-image:
     radial-gradient(2px 2px at 120px 210px, rgba(234, 227, 210, 0.30), transparent),
@@ -246,38 +187,26 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .sky::after { animation: none; }
 }
 
-/* ── Shell ─────────────────────────────────────────────────── */
-
 .shell {
   position: relative;
   z-index: 1;
   min-height: 100dvh;
-  /* Clear the fixed meridian rail. The right gutter mirrors the rail so the
-     content column stays optically centred in the viewport rather than
-     shifted left by the rail's width — a ledger page has a binding margin
-     on one side and its counterweight on the other. */
-  margin-left: var(--rail);
+  margin-left: 0;
   padding-left: var(--rail-gap);
-  padding-right: calc(var(--rail) + var(--rail-gap));
+  padding-right: var(--rail-gap);
 }
 @media (max-width: 900px) {
   .shell {
     margin-left: 0;
     padding-inline: 0;
-    padding-bottom: 56px;   /* clear the bottom strip */
+    padding-bottom: 56px;
   }
 }
 
 .wrap {
-  width: min(100% - (var(--pad) * 2), 1180px);
+  width: min(100% - (var(--pad) * 2), var(--measure));
   margin-inline: auto;
 }
-
-/* ── Meridian: the nav is a time spine ────────────────────────
-   A vertical rule down the left edge. Each epoch is a tick on that rule,
-   labelled with its numeral and name. The active epoch gets a brass dot
-   sitting ON the rule. No bar, no pill, no blur, no drawer: the nav is
-   drawn with the same hairline geometry as the instrument.              */
 
 .meridian {
   position: fixed;
@@ -295,8 +224,19 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .meridian-brand {
   display: grid;
   gap: 2px;
-  padding-inline: 18px 12px;
-  margin-bottom: 26px;
+  padding-inline: 6px 0;
+  margin-bottom: 14px;
+}
+
+.meridian.radial .meridian-brand::after {
+  content: '';
+  display: block;
+  height: 1px;
+  margin-top: 12px;
+  background: linear-gradient(90deg,
+    rgba(200, 164, 92, 0.46) 0%,
+    rgba(200, 164, 92, 0.14) 62%,
+    rgba(200, 164, 92, 0) 100%);
 }
 .meridian-brand .brand-name {
   font-family: var(--display);
@@ -312,16 +252,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   line-height: 1.3;
 }
 
-.meridian-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0;
-  flex: 1;
-  align-content: start;
-}
-
 .epoch {
   position: relative;
   display: grid;
@@ -335,33 +265,12 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   transition: color var(--speed) linear;
 }
 .epoch:hover { color: var(--ivory); }
-.epoch:hover .epoch-tick { background: var(--brass-dim); }
-
-/* the tick sits on the rail's own rule. It transitions by `transform` only:
-   the active state turns the same 6x1 rule into an 8x8 dot rather than resizing
-   it, because `width`/`height`/`left` are layout properties and animating them
-   reflows the rail on every frame. `scale` plus a `scaleY` on the track gives the
-   same two shapes with no layout work. */
-.epoch-tick {
-  position: absolute;
-  left: -3px;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--border);
-  transform: translateY(-50%) scale(0.75, 0.125);
-  transform-origin: left center;
-  transition: background var(--dur-micro) var(--ease-out),
-              transform var(--dur-micro) var(--ease-out);
-}
 .epoch-numeral {
   grid-area: num;
   font-family: var(--display);
   font-size: var(--t-small);
   font-variant-numeric: tabular-nums;
   color: var(--dim);
-  transition: color var(--dur-micro) var(--ease-out);
 }
 .epoch-name {
   grid-area: name;
@@ -370,13 +279,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   line-height: 1.2;
 }
 
-/* active epoch: a brass dot ON the rule, brass numeral, ivory name */
 .epoch[aria-current='true'] { color: var(--ivory); }
 .epoch[aria-current='true'] .epoch-numeral { color: var(--brass); }
-.epoch[aria-current='true'] .epoch-tick {
-  background: var(--brass);
-  transform: translateY(-50%) scale(1);
-}
 
 .meridian-foot {
   padding: 16px 12px 0 18px;
@@ -402,11 +306,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .kbd-btn:hover kbd { color: var(--brass); }
 @media (hover: none) and (pointer: coarse) {
   .meridian-foot { border: 0; padding: 0; margin: 0; }
-  .kbd-btn { display: none; }
+  .kbd-btn { display: inline-flex; }
+  .kbd-btn kbd { display: none; }
 }
 
-/* Below the rail breakpoint the spine becomes a bottom strip of numerals.
-   Same data, one line, no drawer to open. */
 @media (max-width: 900px) {
   .meridian {
     inset: auto 0 0 0;
@@ -418,11 +321,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
     border-top: var(--rule) solid var(--border-soft);
   }
   .meridian-brand { display: none; }
-  .meridian-list {
-    flex: 1;
-    display: flex;
-    justify-content: space-around;
-  }
+
   .epoch {
     grid-template-columns: auto;
     grid-template-areas: 'num';
@@ -430,24 +329,32 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
     min-height: 46px;
     justify-items: center;
   }
-  .epoch-name { display: none; }
-  .epoch-tick { display: none; }
-  .meridian-foot { display: none; }
-  .epoch[aria-current='true'] .epoch-numeral::after {
-    content: '';
-    display: block;
-    width: 12px;
-    height: 1px;
-    margin: 4px auto 0;
-    background: var(--brass);
+  .meridian.radial .epoch-name { display: inline; }
+  .meridian.radial .radial-node .epoch-name { display: inline; }
+  .meridian-foot {
+    display: flex;
+    align-items: stretch;
+    padding: 0;
+    margin-top: 0;
+    border-top: 0;
+    border-left: var(--rule) solid var(--border-soft);
   }
+  .meridian-foot .kbd-btn {
+    align-items: center;
+    padding: 0 16px;
+    min-height: 46px;
+    min-width: 44px;
+  }
+  .meridian-foot .kbd-btn .kbd-label,
+  .meridian-foot .kbd-btn kbd {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
 }
 
-/* ── Section frame ─────────────────────────────────────────── */
-
 .section {
-  /* No rule between sections: separation is space and a tone change.
-     A line is reserved for real tables and form fields. */
   padding: clamp(72px, 9vw, 176px) 0;
   scroll-margin-top: 24px;
 }
@@ -476,14 +383,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   color: var(--dim);
 }
 
-/* ── Star field ────────────────────────────────────────────────
-   Fixed behind everything, sized to the viewport. It is painted by one
-   canvas and never intercepts a pointer.                                  */
-
-/* Three layers, three depths. The deep field sits behind everything; the
-   foreground layer sits in FRONT of the page content so its faster parallax
-   actually passes over the text — that is the effect, not a bug. It is
-   pointer-events:none so it never intercepts a click. */
 .starry-night,
 .starry-foreground,
 .comet-night {
@@ -495,33 +394,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   display: block;
 }
 .starry-night { z-index: 0; }
-/* The shell carries the content. It sits ABOVE the deep field but BELOW the
-   foreground stars, which is what makes the foreground read as passing in
-   front of the page — the effect Captain asked for. Text is protected by every
-   section painting its own ground, not by the stacking order. */
 .shell { position: relative; z-index: 1; }
 .comet-night { z-index: 2; }
-/* The foreground layer sits above the content so its faster parallax reads as
-   passing in front of the page. Captain asked for that effect specifically.
-   Kept faint, and every text-bearing block paints its own ground, so a star
-   can brighten a gap but never a sentence. */
 .starry-foreground {
   z-index: 3;
-  /* Single declaration. This was previously 0.32 here and then silently
-     overridden to 0.4 by a duplicate rule ~2200 lines later; the effective value
-     was always 0.4 and the earlier number was dead. Declared once so there is
-     nothing left to override. */
   opacity: 0.4;
 }
 
-/* ── Rail: hidden until the fold is behind you ────────────────
-   The opening composition has no nav. The rail fades in once the reader is
-   more than halfway through the hero, then behaves normally.               */
-
 .meridian {
   opacity: 0;
-  /* visibility, not just opacity: an invisible nav that still takes focus is a
-     trap for a keyboard user, who would tab into something they cannot see. */
   visibility: hidden;
   pointer-events: none;
   transition: opacity 520ms var(--ease), visibility 0s linear 520ms;
@@ -535,61 +416,27 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 @media (prefers-reduced-motion: reduce) {
   .meridian { transition: none; }
 }
-/* If the rail is hidden, the content must still use the space it holds. */
-
-/* ── EPOCH I — Meridian ──────────────────────────────────────
-   The fold is one instrument and one sentence. No nav, no buttons, no links:
-   the page opens with a clock cut for the latitude it was built at, the name
-   of the thing, and the claim. Everything else waits below. The column is
-   centred rather than split, because a horologist's card is symmetrical and
-   a two-column hero would put the clock beside the argument instead of over
-   it — and the clock is the argument. */
 
 .meridian-hero {
   position: relative;
   min-height: 100svh;
-  /* Declared to MATCH what .section already does further down the file. The
-     previous `display: grid; place-items: center` here was a lie: .section
-     (same specificity, later in source order) sets `display: flex; flex-direction:
-     column`, so the computed display was ALWAYS flex and the grid-only
-     `place-items` was inert. The hero only lined up because a late override
-     happened to also set justify-content. Stating flex here makes the rules agree
-     instead of relying on which one is written last. */
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* The frame is NOT vertically centred: there is more room above the wordmark
-     than below the cue, so the frame's own top margin is used directly.
-     This is a GRID, and `place-items:center` stretches the implicit row to the
-     full viewport height and centres the item inside it — that stretch is what
-     silently added 36px top and bottom and defeated every padding change. The
-     stretch is cleared by justify-content:flex-start (grid maps it to the block
-     axis here) and the row is then sized by the content. */
   justify-content: flex-start;
   align-items: center;
   padding-block: 13.4vh 0;
   overflow: hidden;
 }
 
-/* The reference frame is 3840 wide with 380px margins, i.e. the content is
-   80% of the canvas. The page's default .wrap caps at 1180px, which inside a
-   168px rail leaves barely 62% — the wordmark then cannot reach the size the
-   frame asks for. The hero therefore gets its own, wider measure. */
 .meridian-hero > .hero-inner {
-  /* NOT viewport width. The meridian rail is fixed chrome painted over the page,
-     so a masthead bleeding to x=0 has its first glyph hidden underneath it. The
-     reachable border is the content edge, which is what textLength fills. */
   width: 100%;
   margin-left: 0;
-  /* .wrap centres its content vertically; inside the hero that offset (29.5px)
-     was inherited and pushed the stack down. Top-align against the padding. */
   align-items: flex-start;
   justify-content: flex-start;
 }
 
 @media (max-width: 900px) {
-  /* .shell drops its rail inset at this breakpoint, so there is nothing to pull
-     back out of: the bleed must stop, or the row lands off the left edge. */
   .meridian-hero > .hero-inner {
     width: 100%;
     margin-left: 0;
@@ -603,49 +450,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   align-items: center;
   justify-content: center;
   gap: 0;
-  /* the wordmark's size is a share of this row, so it must be a container */
   container-type: inline-size;
 }
 
-/* ── The stage: wordmark and dial as one object ────────────────
-   3840x2160 reference — wordmark occupies x 380..3460 at y 180..900,
-   clock 1080 square at x 1380..2460, y 540..1620. Its top edge lands
-   exactly on the wordmark's vertical centre (540 = 180 + 360), so the
-   dial bisects the name instead of sitting under it.
-   The wordmark's type box is 720px tall but its glyphs only fill
-   ~0.72 of that, so `translateY` is what actually aligns the overlap. */
-
-/* One source of truth for the wordmark's rendered height, because the grid
-   below is pulled upward by exactly half of it: the frame puts the dial's top
-   edge on the wordmark's midline (180 + 720/2 = 540), so the overlap is not a
-   decoration, it is arithmetic. */
 .hero-inner {
-  /* Seven glyphs must fill the measure exactly. Measured rendered advance is
-     0.9625em per glyph (letterform plus its share of the flex-distributed gap),
-     so the exact fit is 100cqi / (7 * 0.9625) = 14.84cqi. Deriving the value
-     from the glyph count keeps every viewport honest instead of tuning a
-     percentage until sampled widths happen to pass.
-     cqi resolves against THIS element, which is the bleed-width box, so the
-     number means the same thing at every breakpoint.
-     Figma FHD (10:51) sets text-[320px] in a 1540px box. The rendered natural
-     run at that size measures 1639px (run/size = 5.12), so the word is
-     naturally 1.064x the measure: filling it needs a little NEGATIVE tracking,
-     not positive. Sizing purely from 320/1080 (29.63) made the word too wide and
-     the hero's overflow:hidden clipped the final S at every width except the
-     two where the cap happened to line up.
-     The 320/1080 ratio (29.63) only reproduces at exactly 1920x1080. The rail is
-     a FIXED 168px, so the measure is 80.2% of the viewport at 1920 but only
-     77.6% at 1680 — a height-derived size then cannot fit the measure, and the
-     required compression (-0.134em per pair at 1680) would collide the letters.
-     The property that must hold at EVERY resolution is "natural run fills the
-     measure", so the size is derived from the measure: run/size measures 5.12,
-     therefore measure/5.12 = 19.53cqi. The fitter then distributes whatever
-     small remainder is left. */
   --wm-size: min(21cqi, 31vh);
-  /* Both vertical placements are expressed against the canvas height so they
-     stay proportional at every resolution. Tune these two, nothing else.
-     --side-top:   where the flanking columns begin
-     --cue-bottom: gap between the catalogue cue and the hero's bottom edge */
   --side-top: 0.25vh;
   --cue-bottom: 4.2vh;
 }
@@ -656,45 +465,23 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  /* No top margin: in the frame the wordmark box begins at the content edge
-     (y=100) with nothing above it. This clamp added 12.96px and pushed the
-     entire stack down. */
   margin-block: 0;
 }
 
-/* The wordmark is the largest object on the fold. Sized by width so it
-   always fills the column, letter-spaced to match the reference's 64px
-   tracking at 640px type (0.1em). */
 .hero-wordmark {
   margin: 0;
   padding: 0;
   width: 100%;
   max-width: none;
   align-self: stretch;
-  /* guard against a short window making the word taller than the fold */
   max-height: 40vh;
-  /* The masthead is an SVG outline now, so the type properties that used to
-     live here (font, background-clip, text-stroke, text-shadow) moved onto
-     .hero-wordmark-text where they apply to the glyphs. Only layout, sizing
-     and the halo container remain. */
   font-size: var(--wm-size);
-  /* 320px type over a 340px box: leading 1.0625 keeps the line box honest so
-     the dial overlap arithmetic (half the wordmark height) still holds. */
   line-height: 1.0625;
-  opacity: 0.5;      /* the dial is the focal object; this sits behind it */
+  opacity: 0.5;
   user-select: none;
   display: block;
 }
 
-/* ── The hollow masthead ─────────────────────────────────────────
-   An OUTLINE whose stroke IS the gradient. background-clip:text cannot do
-   this: it clips to the whole glyph area, so the interior gets painted and
-   the letter reads as a filled shape with a lighter rim. SVG <text> with
-   fill="none" and stroke="url(#gradient)" is the only way to get a genuinely
-   hollow letter whose outline carries the ramp.
-   textLength + lengthAdjust="spacing" also replaces the old JS fitter — the
-   browser distributes the tracking so the ink lands exactly on both content
-   edges at any width, with no measurement loop or resize listener. */
 .hero-wordmark-svg {
   display: block;
   width: 100%;
@@ -703,83 +490,37 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 
 .hero-wordmark-text {
-  /* JetBrains Mono 800. A hollow outline needs a uniform, heavy stroke to
-     survive being reduced to a rim: high-contrast serif hairlines vanish when
-     hollowed, whereas mono's even advances keep the rim continuous at every
-     size. It is also the site's instrument face, so the masthead belongs to
-     the same system as the readouts. */
   font-family: var(--mono);
   font-weight: 800;
-  font-size: 208px;          /* viewBox units; the SVG scales it */
+  font-size: 208px;
   paint-order: stroke fill;
-  /* Stroke width is in VIEWBOX units, so it shrinks with the SVG: at 1 unit the
-     rim measures 3.46px at 4K, 1.54px at FHD, but only 0.36px on a 360px phone —
-     below one physical pixel, where the outline aliases out and the wordmark
-     effectively disappears. The value below is the large-screen setting; the
-     media queries that follow raise it so the rim never drops under ~1.1px. */
   stroke-width: 1;
 }
 
 @media (max-width: 1600px) {
-  /* sy ~1.0 at 1366-1536px, where 1 unit renders at 0.997px — exactly on the
-     sub-pixel boundary and visibly aliased. 1.6 units => 1.6px. */
   .hero-wordmark-text { stroke-width: 1.6; }
 }
 @media (max-width: 1024px) {
-  /* sy ~0.75 at 768px: 2.4 units => 1.8px */
   .hero-wordmark-text { stroke-width: 2.4; }
 }
 @media (max-width: 480px) {
-  /* sy ~0.36-0.39 on phones: 3.2 units => 1.15-1.25px, just over one pixel */
   .hero-wordmark-text { stroke-width: 3.2; }
 }
 
-/* the dial rides over the wordmark's lower half and stays the focal object */
-
-
-/* ── The two flanking items ────────────────────────────────────
-   In the reference these sit at x 380..1360 and x 2480..3460, i.e. flush
-   to the outer margins with the dial between them — not centred beneath
-   it. The grid gives the dial its own middle column, so the text never
-   has to be pushed out of its way with magic margins. */
-
-/* Frame columns: 980 | 1080 | 980 with 20px gutters = 3080 total, so the
-   proportions are 31.8% / 35.1% / 31.8% with a tiny gap. Reproduce the ratio,
-   not the pixels, and the layout holds at any width.
-   The whole row is then raised by half the wordmark's height, which puts the
-   dial's top edge on the wordmark's midline — exactly where the frame has it. */
 .hero-grid {
   display: grid;
-  /* Middle column = the dial. Figma FHD (10:52) is a 540 disc on a 1080 canvas,
-     so the column is exactly half the viewport height. The flanking items are
-     then 472.5 each, which falls out of the remaining space automatically — the
-     old 44% cap made the dial 540 but squeezed the columns to 439. */
   grid-template-columns: minmax(0, 1fr) min(50vh, 62%) minmax(0, 1fr);
   align-items: start;
   gap: clamp(10px, 1.4vw, 28px);
   width: 100%;
-  /* No pull on the row: in the frame the reading columns begin BELOW the
-     wordmark (440 -> 468). The overlap belongs to the dial alone, which is why
-     it is applied to .hero-grid > .chrono-stage below. */
-  margin-top: 2.59vh;   /* 28px on a 1080 canvas */
+  margin-top: 2.59vh;
 }
 
-/* Only the dial rides up over the wordmark: frame dial top 270 = 198px above the
-   item tops at 468. A negative margin cannot do this — grid places items by
-   their area, so the pull is either absorbed or moves the whole row. A relative
-   offset moves this item alone. */
 .hero-grid > .chrono-stage {
   position: relative;
-  top: -18.33vh;             /* 198px on the 1080 reference canvas */
+  top: -18.33vh;
 }
 
-/* ── Instrument depth response ───────────────────────────────
-   createHeroTilt() writes a small clamped transform here on a fine pointer. The
-   transition is symmetric and short so the dial settles back to neutral rather
-   than snapping, but it is short enough that the tilt still feels attached to the
-   cursor. `will-change` is deliberately absent: this element holds a full-size
-   canvas and promoting it permanently would cost memory on every page load for
-   an effect that only exists while the pointer is inside the hero. */
 .hero-grid > .chrono-stage {
   transition: transform 220ms var(--ease-io);
   will-change: auto;
@@ -791,7 +532,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .hero-grid > .chrono-stage { transition: none; }
 }
 
-/* the dial is the middle cell; the stage rules above must not offset it */
 .hero-grid .chrono-stage {
   position: relative;
   z-index: 2;
@@ -805,33 +545,21 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   display: flex;
   flex-direction: column;
   min-width: 0;
-  /* Frame type sizes are shares of the 980px column, not of the viewport:
-     headline 110/980 = 11.22%, body 48/980 = 4.9%. Container units keep that
-     relationship exact at any width instead of drifting with vw. */
   container-type: inline-size;
 }
 .hero-col--left {
   align-items: flex-start;
   text-align: left;
-  /* Positioned directly against the canvas height instead of being derived from
-     --dial-size: that token is the 540px STAGE WIDTH, so scaling a vertical
-     offset by it meant "468px at 1920" silently became something else at other
-     heights. --side-top is the honest expression of where the column begins. */
   padding-top: var(--side-top);
 }
-/* the instrument sits to the right of the dial and is pushed down so its
-   centre lines up with the reference's staggered second item */
 .hero-col--right {
   align-items: flex-end;
   text-align: right;
   padding-top: calc(var(--side-top) - 0.6vh);
 }
 
-/* the headline is the first item of the left column */
 .hero-name {
   margin: 0;
-  /* Frame: JetBrains Mono Bold 110px of 2160 = 5.1% of the canvas height. The
-     reference's italic is the only place a second axis appears. */
   font-family: var(--mono);
   font-size: clamp(1.1rem, 11.22cqi, 2.6rem);
   font-weight: 700;
@@ -850,7 +578,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .hero-thesis {
   margin: clamp(14px, 2vh, 22px) 0 0;
   max-width: 46ch;
-  font-family: var(--mono);   /* frame sets the body in the same face */
+  font-family: var(--mono);
   font-size: clamp(0.62rem, 4.9cqi, 1rem);
   font-weight: 700;
   line-height: 1.55;
@@ -871,21 +599,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .hero-place { color: var(--dim); }
 
-/* the way in. A hairline that draws itself and a word — no button, because a
-   first screen with a call to action is selling, and this page is a specimen.
-   Positioned like the frame (10:67 at top 828 on a 1080 canvas) instead of
-   flowing after the dial, which pushed it 49px below the fold. */
 .hero-cue {
   position: absolute;
-  /* Anchored to the hero's BOTTOM, not to the clock. Deriving the cue's position
-     from the dial meant any change to the dial size silently moved the cue with
-     it, and the two read as one object. bottom-anchoring decouples them: the cue
-     is now a fixed distance above the fold edge whatever the instrument does.
-     --cue-bottom is the single tuning knob. */
   bottom: var(--cue-bottom);
   top: auto;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: max-content;
   margin-top: 0;
   display: inline-flex;
   flex-direction: column;
@@ -916,55 +637,34 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .hero-cue-line { animation: none; }
 }
 
-/* ── The clock stage ──────────────────────────────────────────
-   Sized in vw so the dial is the largest object in the fold without ever
-   overflowing it: 52vw on desktop, 78vw on a phone, hard-capped so it does
-   not exceed the breathing room of a tall window.                          */
-
 .chrono-stage {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  /* The grid cell owns the size inside the hero (see .hero-grid). This is only
-     the fallback for any other placement — the old min(52vw,460px,34svh) capped
-     the dial at 460 before the canvas' own 520 clamp could even apply, and 34svh
-     meant the real constraint at FHD was the viewport height, not the design. */
   width: min(62vw, 540px);
   aspect-ratio: 1;
   flex: none;
 }
-/* in the 3-column hero the cell decides, and the dial fills it */
 .hero-grid > .chrono-stage { width: 100%; }
 @media (max-width: 900px) {
   .chrono-stage,
   .hero-grid > .chrono-stage { width: min(62vw, 300px, 34svh); }
 
-  /* Below the fold-width the two flanking items have nowhere to flank to, so
-     they collapse into a single reading column under the dial. This rule used to
-     target `.hero-cols`, a class that no longer exists — the element is
-     `.hero-grid` — so the page kept three columns and crushed them to ~122px
-     each between 768 and 900px. */
   .hero-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: clamp(20px, 3vh, 30px);
-    /* the dial no longer needs to ride up over the wordmark once stacked */
     padding-inline: 0;
   }
   .hero-grid > .chrono-stage {
     position: static;
     top: auto;
     margin-inline: auto;
-    order: -1;   /* dial first, then the reading columns beneath it */
+    order: -1;
   }
-  /* The cue is absolutely placed at 76.7vh for the desktop frame, which on a
-     stacked phone lands in the MIDDLE of the columns (97px above the right
-     column at 360x640). In flow, after the reading columns, is where a scroll
-     cue belongs once the layout has stacked. */
   .hero-cue {
     position: static;
-    transform: none;
     margin: clamp(14px, 2.4vh, 28px) auto 0;
   }
   .hero-col--left,
@@ -975,27 +675,16 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   }
   .hero-name { max-width: 22ch; }
   .hero-status { justify-content: flex-start; }
-  /* no font-size override: the per-glyph stretch formula already fills the
-     measure at every width, and overriding it here broke the 900px case. */
   .hero-wordmark { margin-bottom: 0; }
-  /* on a phone the dial is wider than the wordmark is tall, so the overlap has
-     to shrink or the dial rides up over the top edge of the name */
 
-  /* The reference is a 16:9 desktop artboard with no phone frame, so the fold
-     budget has to be earned here: the dial, the gaps and the cue all give way
-     together rather than the cue being pushed off the bottom of the screen. */
-  /* the fold padding yields first: on a phone, chrome above the name is the
-     least valuable pixel on the screen */
   .meridian-hero { padding-block: 8px 6px; }
   .chrono-stage { width: min(50vw, 176px, 19svh); }
   .hero-inner { gap: clamp(8px, 1.2vh, 16px); }
-  .hero-cols { gap: clamp(10px, 1.6vh, 18px); }
   .hero-thesis { font-size: 0.94rem; line-height: 1.6; }
   .hero-cue { margin-top: clamp(6px, 1vh, 12px); }
   .hero-cue-line { height: 14px; }
 }
 
-/* one hairline bezel, offset from the dial — the instrument has a case */
 .chrono-stage::before { display: none;}
 .chrono-stage::after { display: none; }
 
@@ -1006,8 +695,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   width: 100%;
   height: auto;
 }
-
-/* ── Buttons ───────────────────────────────────────────────── */
 
 .btn {
   display: inline-flex;
@@ -1033,13 +720,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .record:first-child { border-top: var(--rule) solid var(--border-soft); }
 .record + .record { border-top: var(--rule) solid var(--border-soft); }
 .record:hover, .record:focus-within { background: color-mix(in srgb, var(--surface) 55%, transparent); }
-.record:hover .record-num,
-.record:focus-within .record-num { color: var(--brass); }
-@media (max-width: 780px) {
-  .record-cat--stack { display: none; }
-}
 
-/* status is a stated fact, not a decoration */
 .status {
   display: inline-flex;
   align-items: center;
@@ -1065,9 +746,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .status--dev { color: var(--stellar); border-color: #2b3f52; }
 .status--experimental { color: var(--brass); border-color: var(--brass-dim); }
 .status--planned { color: var(--dim); border-color: var(--border-soft); }
-@media (max-width: 820px) {
-  .record-lead { grid-template-columns: 1fr; }
-}
 
 .record-thesis {
   margin: 0;
@@ -1076,9 +754,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   line-height: 1.62;
   color: var(--muted);
 }
-.record:last-child .record-foot { border-bottom: 0; }
-/* a record always ends with air, so nothing reads as a label over what follows */
-
 
 .hero-status {
   display: flex;
@@ -1092,10 +767,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font-size: var(--t-small);
   color: var(--dim);
 }
-@media (max-width: 560px) {
-  .record-toggle .toggle-label { display: none; }
-}
-@media (max-width: 820px) { .detail-grid { grid-template-columns: 1fr; } }
 
 .plate {
   margin: 0;
@@ -1121,9 +792,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   color: var(--dim);
 }
 
-/* ── Constellation ─────────────────────────────────────────── */
-
-@media (max-width: 900px) { /* constellation stacks naturally */ }
+@media (max-width: 900px) {  }
 
 .node {
   position: absolute;
@@ -1148,22 +817,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   border-color: var(--brass);
   transform: translate(-50%, -50%) scale(1.14);
 }
-.node[aria-pressed='true'] .node-label { color: var(--brass); }
-
-/* ── Journey ───────────────────────────────────────────────── */
 
 .timeline { display: grid; gap: 0; }
-.moment {
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr);
-  gap: clamp(14px, 2.6vw, 30px);
-  padding: 18px 0;
-  border-bottom: var(--rule) solid var(--border-soft);
-}
-@media (max-width: 560px) {
-  .moment { grid-template-columns: 62px minmax(0, 1fr); gap: 12px; }
-}
-.moment { border-bottom-color: var(--border); }
 .moment h3 {
   margin: 0 0 4px;
   font-family: var(--display);
@@ -1181,8 +836,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   opacity: 0.82;
 }
 
-/* ── Skills ────────────────────────────────────────────────── */
-
 .skills {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1197,8 +850,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   display: grid;
   gap: 4px;
   align-content: start;
-  /* The column's top rule is drawn rather than bordered, so it can grow with the
-     reveal without a border-width transition (which would reflow). */
   position: relative;
 }
 .skill-col::before {
@@ -1230,11 +881,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
     padding-left var(--dur-micro) var(--ease-out);
 }
 .skill-list li:first-child { border-top: 0; padding-top: 0; }
-/* Item feedback is a rule-and-indent response, not colour alone: the top border
-   brightens to brass and the row insets slightly, which reads as "this line" at a
-   glance and survives a greyscale or low-vision view. Deliberately NOT a progress
-   bar or a percentage — the authored `depth` label is the only quantitative
-   claim this page makes, and inventing a meter would contradict it. */
 .skill-list li:hover,
 .skill-list li:focus-within {
   border-top-color: var(--brass-dim);
@@ -1253,11 +899,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font-size: var(--t-small);
   white-space: nowrap;
 }
-/* the data-d colour mapping lives in the skill-block rules below — declared once
-   there so the two blocks cannot disagree */
-/* Column reveal: three columns arrive in sequence, and each draws its own top
-   rule before its rows appear. The index comes from inline `--ci` set in the
-   markup, so the order is authored rather than implied by DOM position. */
 @media (prefers-reduced-motion: no-preference) {
   html.js .skill-col::before {
     transition: transform 620ms var(--ease-out);
@@ -1273,7 +914,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
       transform 420ms var(--ease-out),
       border-color var(--dur-micro) var(--ease-out),
       padding-left var(--dur-micro) var(--ease-out);
-    /* the delay applies to the entrance only; hover must feel immediate */
   }
   html.js .skill-col.is-in .skill-list li {
     transition-delay: calc(var(--ci, 0) * 110ms + var(--li, 0) * 55ms + 240ms);
@@ -1290,8 +930,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   color: var(--dim);
 }
 
-/* ── About ─────────────────────────────────────────────────── */
-
 .about {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
@@ -1305,8 +943,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   display: grid;
   gap: 0;
 }
-
-/* ── Contact ───────────────────────────────────────────────── */
 
 .contact { display: grid; gap: 26px; }
 .contact-lede {
@@ -1335,10 +971,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
               transform var(--dur-micro) var(--ease-out),
               box-shadow var(--dur-micro) var(--ease-out);
 }
-/* Hover and focus are the same state. A contact row is a link target, so a
-   pointer affordance that a keyboard user cannot see is a defect: both get the
-   lift, the rule and the arrow response. `:focus-visible` is used rather than
-   `:focus` so a mouse click does not leave the row stuck in its hover pose. */
 .contact-row:hover,
 .contact-row:focus-visible {
   background: var(--surface);
@@ -1360,8 +992,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   color: var(--dim);
 }
 
-/* ── Foot ──────────────────────────────────────────────────── */
-
 .foot {
   border-top: var(--rule) solid var(--border);
   padding: 22px 0 40px;
@@ -1376,8 +1006,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .foot b { color: var(--muted); font-weight: 400; }
 
-/* ── Entrance motion ───────────────────────────────────────── */
-
 @media (prefers-reduced-motion: no-preference) {
   html.js .rise {
     opacity: 0;
@@ -1390,8 +1018,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   html.js .rise.is-in { opacity: 1; transform: none; }
 }
 
-/* ── Command palette ───────────────────────────────────────── */
-
 .palette {
   position: fixed;
   inset: 0;
@@ -1403,10 +1029,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .palette.is-open { display: block; }
 
-/* The scrim and the box settle in together. Animations live on these two
-   elements only — never on `.palette-item` — so rebuilding the result list
-   during filtering cannot restart the entrance. The global reduced-motion
-   kill-switch (0.001ms !important on every animation) disables both. */
 .palette.is-open {
   animation: palette-scrim var(--dur-ui) var(--ease-out) both;
 }
@@ -1437,25 +1059,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font-family: var(--body);
   font-size: var(--t-small);
 }
-/* The caret is the pointer affordance here; the keyboard affordance is the
-   house ring. Suppressing outline outright left keyboard users with no visible
-   focus inside the dialog, so `outline: 0` is scoped to the pointer case. */
 .palette-box input:focus { outline: 0; }
 .palette-box input:focus-visible {
   outline: 2px solid var(--brass);
   outline-offset: -2px;
 }
 .palette-box input::placeholder { color: var(--dim); }
-/* Empty in the static markup and filled by cronous.js at runtime, so this
-   container is invisible to DOM-based selector sweeps. Keep its rules: the list
-   element exists on every page load and needs list-style:none or the browser
-   renders bullets around the generated rows. */
 .palette-list { margin: 0; padding: 6px; list-style: none; max-height: 46vh; overflow-y: auto; }
 .palette-list li { padding: 0; }
-/* cronous.js builds each result as <li class="palette-item"> containing
-   .palette-label and .palette-kind. The old rules here targeted
-   .palette-list button, which the script never creates, so every result row
-   rendered as unstyled inline text. These match what the script emits. */
 .palette-item {
   display: flex;
   align-items: baseline;
@@ -1478,21 +1089,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   color: var(--dim);
   flex: 0 0 auto;
 }
-/* ── Conditionally rendered containers ─────────────────────────
-   These exist only in specific states: .con-fallback when the constellation SVG
-   fails, .cert-verify when a certificate carries a verify URL, .palette-empty
-   when a search matches nothing. All are absent from the default DOM, so any
-   selector sweep must be checked against the source before their rules are
-   treated as dead. */
-.cert-verify{
-  justify-self: start;
-  margin-top: 4px;
-  font-size: var(--t-small);
-  color: var(--brass);
-  border-bottom: 1px solid transparent;
-  transition: border-color var(--speed) linear;
-}
-.cert-verify:hover{ border-bottom-color: var(--brass); }
 .con-fallback{
   margin: 22px 0 0;
   padding-left: 1.1em;
@@ -1528,21 +1124,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 .palette-list button:hover,
 .palette-list button.is-sel { background: var(--surface-2); color: var(--ivory); }
-.palette-list .p-kind { font-size: var(--t-small); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
-/* ── Preloader ───────────────────────────────────────────────
-   Three concentric gear rings rotate at different rates and converge into
-   the mark. It exists only inside html.js, so with JavaScript off nothing
-   is ever painted over the page. When it finishes it is REMOVED from the
-   DOM, not hidden. The skip control is a real button and is focusable from
-   the first frame; any key, any click, or the button ends the sequence.   */
 
 .loader { display: none; }
 
-/* The overlay is NOT its own screen any more. It sits in the dial's own grid
-   cell, transparent, with the wordmark and every other preloaded element killed
-   underneath — so what the visitor sees during load IS the instrument being
-   assembled in the exact position it will occupy when the page settles. The
-   reveal at the end is therefore a handover, not a jump. */
 html.js .loader {
   grid-column: 2;
   grid-row: 1;
@@ -1555,25 +1139,15 @@ html.js .loader {
   padding: 0;
   pointer-events: none;
 }
-/* hide everything that is not the assembler while it runs */
 html.js body > .shell { visibility: hidden; }
 html.js .loader { visibility: visible; }
-/* Only the DIAL comes back through the hidden shell — not every descendant.
-   The bare `*` here also forced the preloader's own readout and Skip button back
-   to visible, so they stayed on screen over the finished page after the reveal. */
 html.js body > .shell .chrono-stage,
 html.js body > .shell #chronoCanvas { visibility: visible; }
 html.js body > .shell .loader-in { visibility: hidden; }
 html.js body.is-revealed > .shell .loader-in { visibility: hidden; }
 
-/* the ghost layer is transparent to input but the skip control must stay usable */
 html.js .loader .loader-skip { pointer-events: auto; }
 
-/* after the reveal the overlay is inert but still present, so the canvas never
-   has to be moved in the DOM — the compute work is reused exactly as it is */
-/* Once revealed the overlay stops being part of the layout stack entirely: it
-   keeps the canvas painted but drops beneath the page and refuses input. Left as
-   a grid child it kept sizing against the stage and could swallow clicks. */
 html.js .loader.is-done {
   position: absolute;
   inset: 0;
@@ -1581,20 +1155,10 @@ html.js .loader.is-done {
   z-index: -1;
   visibility: visible;
 }
-/* Hide the readout itself, not just its container. #loader-state carries its own
-   visibility rule, so hiding the parent left the counter painted on the settled
-   page. */
 html.js .loader.is-done .loader-in,
 html.js .loader.is-done .loader-in * { visibility: hidden; }
-/* The shell must NOT be faded in as a whole. The assembled clock lives inside
-   it, so an opacity animation here starts that clock at 0 and the finished
-   instrument vanishes and fades back — the exact "disappears then reappears"
-   defect. The shell is simply made visible; each sibling arrives on its own. */
 html.js body.is-revealed > .shell { visibility: visible; }
 
-/* One rule for this class. A second block further down used to override parts of
-   it; two authoring sites for one box is how the readout ended up pinned
-   bottom-LEFT at 420px wide instead of centred across the viewport. */
 .loader-in {
   position: fixed;
   left: 0;
@@ -1609,24 +1173,14 @@ html.js body.is-revealed > .shell { visibility: visible; }
   text-align: center;
 }
 
-/* the dial itself is the loader now; the inline SVG mark is redundant */
 .loader-mark { display: none; }
 
-/* The readout used to sit bottom-aligned inside the dial's own box, so it
-   collided with the bezel and read as debris. It is now anchored to the bottom
-   of the VIEWPORT — a fixed status line beneath a centred instrument, which is
-   where a loading readout belongs and where it cannot touch the artwork. */
-
-
-/* The counter has to be readable at normal viewing size, not only on zoom: it is
-   the only text on screen during the build, so it carries the whole progress
-   message. Tabular figures stop the number jittering as it counts. */
 .loader-state {
   font-family: var(--mono, var(--body));
   font-size: clamp(12px, 1.05vw, 15px);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #EFE6D2;              /* the ivory spec value; --dim was winning before */
+  color: #EFE6D2;
   opacity: 1;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 3px rgba(4,7,15,0.95);
@@ -1642,7 +1196,6 @@ html.js body.is-revealed > .shell { visibility: visible; }
   to   { opacity: 1; }
 }
 
-/* the two gear rings spin in opposite directions while the mark assembles */
 .loader-cog {
   transform-origin: 60px 60px;
   color: var(--brass-dim);
@@ -1652,7 +1205,6 @@ html.js body.is-revealed > .shell { visibility: visible; }
 .loader-cog--mid   { animation: cog-spin 3.4s linear infinite reverse; }
 @keyframes cog-spin { to { transform: rotate(360deg); } }
 
-/* the final mark fades up as the cogs settle */
 .loader-mark-final {
   color: var(--brass);
   opacity: 0;
@@ -1702,10 +1254,6 @@ html.js body.is-revealed > .shell { visibility: visible; }
   .loader-mark-final { animation: none; opacity: 1; }
 }
 
-/* ── Instrument readout (JD · LST · meridian · clock) ──────── */
-
-/* the readout is an instrument panel, not a kicker: it must never be mistaken
-   for a label above the headline, so it always sits after the lede in flow */
 .readout {
   scroll-margin-top: 24px;
   margin: 14px 0 0;
@@ -1716,15 +1264,9 @@ html.js body.is-revealed > .shell { visibility: visible; }
   width: 100%;
 }
 @media (max-width: 900px) {
-  /* No reordering. The readout is a direct child of .hero-col--left now, so it
-     already sits after the lede inside its own column — the old `order: -1`
-     only served the centred stack and here it lifts the panel above the
-     headline, which is exactly the mistake it was added to prevent. */
   .readout { margin: 14px 0 0; }
 }
 @media (max-height: 700px) {
-  /* the hero must fit one fold even on a 640px-tall phone; the readouts are the
-     only block that can lose rows without losing information already on screen */
   .readout > div:nth-child(1),
   .readout > div:nth-child(2) { display: none; }
   .hero-cue { --cue-bottom: 2vh; }
@@ -1733,15 +1275,11 @@ html.js body.is-revealed > .shell { visibility: visible; }
 @media (max-width: 520px) {
   .readout { grid-template-columns: 1fr; gap: 2px; }
   .readout dt { min-width: 3.6em; }
-  .readout-zone { display: none; }   /* the zone is already in the page's own copy */
-  /* Four stacked rows cost ~50px of the fold. The clock value is already
-     ticking in the dial, so only the facts that appear nowhere else stay. */
+  .readout-zone { display: none; }
   .readout > div:nth-child(2),
   .readout > div:nth-child(4) { display: none; }
 }
 .readout > div:nth-child(4) {
-  /* the clock value is the longest string in the block and never wraps; giving
-     it the whole measure keeps the timezone from being clipped */
   grid-column: 1 / -1;
 }
 
@@ -1757,20 +1295,12 @@ html.js body.is-revealed > .shell { visibility: visible; }
   flex: none;
   min-width: 4.4em;
 }
-/* Mono appears ONLY where a value must align digit-for-digit. Labels are text,
-   values are instrument: that is the mono rule applied precisely rather than
-   banning the one readout the design is built around. */
 .readout dd {
-  /* Mono appears ONLY where a value must align digit-for-digit. Labels are text,
-     values are instrument: that is the mono rule applied precisely rather than
-     banning the one readout the design is built around. */
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   margin: 0;
   min-width: 0;
   color: var(--stellar);
-  /* values stay on one line: a wrapped value fragment reads as a stray label
-     above the headline, and a clock that breaks mid-word is not an instrument */
   white-space: nowrap;
 }
 .readout-zone {
@@ -1778,12 +1308,6 @@ html.js body.is-revealed > .shell { visibility: visible; }
   color: var(--dim);
 }
 .readout dd b { color: var(--signal, var(--stellar)); font-weight: 400; }
-
-/* ══════════════════════════════════════════════════════════════
-   EPOCH II–VI — catalogue chart, relations, journey, arsenal, limits
-   ══════════════════════════════════════════════════════════════ */
-
-/* ── Catalogue: the star chart ─────────────────────────────── */
 
 .chart {
   margin: 0 0 clamp(28px, 4vw, 52px);
@@ -1820,16 +1344,7 @@ html.js body.is-revealed > .shell { visibility: visible; }
   }
 }
 
-/* ── EPOCH IV: the vellum chapter ──────────────────────────── */
-
 .chapter--vellum {
-  /* The one inversion on the page. Instead of a hard cut where the midnight
-     observatory meets the paper chapter, the vellum ground is carried a little
-     past each boundary with a gradient, so entering and leaving the chapter read
-     as turning a page rather than as a colour switch. Purely decorative: the
-     section's own background is unchanged, and the gradients are painted as
-     pseudo-elements outside its box so no content moves and nothing gains a
-     stacking context that would trap the timeline's own layers. */
   background: var(--vellum-ground);
   color: var(--vellum-ink);
   position: relative;
@@ -1844,7 +1359,6 @@ html.js body.is-revealed > .shell { visibility: visible; }
   pointer-events: none;
   z-index: 0;
 }
-/* meeting the midnight above: paper resolves out of the dark */
 .chapter--vellum::before {
   bottom: 100%;
   background: linear-gradient(to bottom,
@@ -1853,7 +1367,6 @@ html.js body.is-revealed > .shell { visibility: visible; }
     rgba(239, 230, 210, 0.42) 74%,
     rgba(239, 230, 210, 0.78) 100%);
 }
-/* returning to the dark below */
 .chapter--vellum::after {
   top: 100%;
   background: linear-gradient(to top,
@@ -1862,33 +1375,23 @@ html.js body.is-revealed > .shell { visibility: visible; }
     rgba(239, 230, 210, 0.42) 74%,
     rgba(239, 230, 210, 0.78) 100%);
 }
-/* the seam must not sit over the neighbouring sections' own content */
 @media (prefers-reduced-motion: reduce) {
   .chapter--vellum::before,
   .chapter--vellum::after { display: none; }
 }
-/* The chapter inverts the page, so every inherited colour has to be re-pointed.
-   Without this, --ivory text (#EFE6D2) lands on the vellum ground of the same
-   value: text and paper become identical and the section silently disappears. */
 .chapter--vellum :is(h1, h2, h3, h4, p, li, dt, dd, b, strong, span, a, figcaption) {
   color: inherit;
 }
-.chapter--vellum .journey-when,
-.chapter--vellum .branch-span { color: var(--vellum-brass); }
+.chapter--vellum :is(.meridian, .meridian *) { color: inherit; }
 .chapter--vellum .journey-meta,
 .chapter--vellum .journey-legend,
 .chapter--vellum .skill-note { color: var(--vellum-dim); }
 .chapter--vellum .sec-title { color: var(--vellum-ink); }
 .chapter--vellum .sec-note { color: var(--vellum-dim); }
-@media (max-width: 720px) {
-  .branch-list { grid-template-columns: 1fr; }
-}
 .branch {
   background: var(--vellum-ground);
   padding: 18px 20px;
 }
-
-/* ── EPOCH V: arsenal + certificates ───────────────────────── */
 
 .arsenal {
   display: grid;
@@ -1937,17 +1440,11 @@ html.js body.is-revealed > .shell { visibility: visible; }
   font-size: var(--t-small);
 }
 .skill-depth {
-  /* a one-word qualifier ("daily", "used"), read as a marking not a sentence,
-     so it sits in the micro-type band rather than the 13px running-text floor */
   font-size: 0.7rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   align-self: center;
 }
-/* depth is a word, colour-coded. No bars, no percentages, no stars.
-   This is the ONLY place the data-d colours are declared. They used to be
-   declared twice (daily: brass then stellar, used: stellar then muted) and the
-   second block always won by source order, so the first mapping was dead code. */
 .skill-depth[data-d='daily']    { color: var(--stellar); }
 .skill-depth[data-d='used']     { color: var(--muted); }
 .skill-depth[data-d='learning'] { color: var(--dim); }
@@ -1958,7 +1455,6 @@ html.js body.is-revealed > .shell { visibility: visible; }
   color: var(--dim);
 }
 
-/* certificates */
 .certs {
   background: var(--surface);
   padding: 22px 24px 24px;
@@ -1985,7 +1481,6 @@ html.js body.is-revealed > .shell { visibility: visible; }
   font-size: 0.72rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  /* brass-dim is 3:1 on the surface tone — too low for an 11px label. */
   color: var(--brass);
 }
 .certs-rule {
@@ -2069,57 +1564,13 @@ html.js body.is-revealed > .shell { visibility: visible; }
   .about-record > div { grid-template-columns: 1fr; gap: 2px; }
 }
 
-/* ── Anchor offsets ────────────────────────────────────────── */
-/* Sections are jumped to from the rail; the strip on narrow screens and the
-   rail's own gutter on wide ones must not cover the heading. */
 section[id] { scroll-margin-top: 28px; }
-@media (min-width: 1080px) {
-  /* the card needs room beside the chart, not on top of it */
-  .chart-stage.has-peek,
-  .chart-stage {
-    grid-template-columns: minmax(0, 1fr) 340px;
-    gap: 24px;
-    align-items: start;
-  }
-}
-@media (min-width: 1080px) {
-  .chart-stage .peek { display: block; }
-}
 
-/* Below 1080 the card would cover the chart, so the table below the fold takes
-   over entirely. The map keeps its hover lighting as a reading aid only. */
-@media (max-width: 1079px) {
-  .peek { display: none !important; }
-}
-
-@media (max-width: 900px) {
-  .spine-plot { min-width: 760px; height: 470px; }
-  .spine-entry { width: 146px; }
-}
-
-/* ── Foreground layer safety ────────────────────────────────
-   The foreground stars sit above the page by design (parallax 1.35/1.85 is the
-   effect Captain asked for), but a layer of dots over running text is a
-   legibility problem, not a flourish. Two rules:
-     1. it never sits over the reading columns — only over the ground between
-        them, enforced by keeping it faint and behind section panels;
-     2. any section with a real surface paints its own background, so text is
-        never composited against a moving star.
-   Sections that must stay transparent (the hero) get a lower opacity instead. */
-/* Panels and tables carry their own ground, so a star can never land on text. */
 .record, .about-record, .certs, .skill-col, .limits-list{
   position: relative;
   z-index: 1;
 }
 
-/* ══════════════════════════════════════════════════════════════
-   REVISION 2 — full-height sections, constellation, timeline, instrument
-   ══════════════════════════════════════════════════════════════ */
-
-/* ── Every section fills the viewport ───────────────────────
-   min-height 100svh including padding, and content is centred vertically so a
-   short section does not leave a dead strip at the bottom. `100svh` rather than
-   `100vh` so a mobile browser's address bar does not clip the last line. */
 .section {
   min-height: 100svh;
   display: flex;
@@ -2127,22 +1578,61 @@ section[id] { scroll-margin-top: 28px; }
   justify-content: center;
   box-sizing: border-box;
 }
-/* Flex items shrink by default. Without this, tall content (the constellation,
-   the chart) got squashed to half its natural height to fit the viewport,
-   which is not what "fill the viewport" should ever mean. */
 .section > * { flex: 0 0 auto; }
-/* The hero opts OUT of the vertical centring above: the frame places the wordmark
-   box at y=100 on a 1080 canvas, so the stack is top-aligned and the leftover
-   space goes below. The hero's own block now agrees with .section on display and
-   flex-direction, so this rule only has to correct the one property that really
-   differs — no longer a source-order patch holding the layout together. */
 .meridian-hero {
   justify-content: flex-start;
 }
 
-/* ── Catalogue: a constellation, no box ─────────────────────
-   Nothing here may have a background, a border or a card. The sky is the page's
-   own ground, and the stars sit directly on it. */
+#catalogue {
+  padding-top: clamp(20px, 4vh, 48px);
+  padding-bottom: clamp(14px, 2.5vh, 28px);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+#catalogue .wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+#catalogue .sec-head {
+  flex: 0 0 auto;
+  width: min(100% - (var(--pad) * 2), var(--measure));
+  margin-inline: auto;
+  margin-bottom: clamp(16px, 2.5vh, 34px);
+}
+#catalogue .constellation {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  min-height: 0;
+}
+#catalogue .constellation-stage {
+  flex: 1 1 0;
+  height: auto;
+  min-height: min(360px, 58svh);
+  width: min(100% - (var(--pad) * 2), var(--measure));
+  max-width: var(--measure);
+}
+
+@media (min-width: 1700px) {
+  :root { --field-max: var(--measure); }
+}
+#catalogue .con-note {
+  flex: 0 0 auto;
+  margin: clamp(10px, 1.6vh, 18px) auto 0;
+  width: min(100% - (var(--pad) * 2), var(--measure));
+}
+#catalogue .star-popup {  }
+
 .constellation {
   position: relative;
   width: 100%;
@@ -2152,81 +1642,212 @@ section[id] { scroll-margin-top: 28px; }
   border: 0;
 }
 
-.constellation-svg {
+.constellation-stage {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: var(--field-max, 1180px);
+  margin-inline: auto;
+  height: clamp(420px, 72vh, 720px);
+  height: clamp(420px, 72dvh, 720px);
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  background: none;
+  border: 0;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+}
+.constellation.is-dragging .constellation-stage { cursor: grabbing; }
+.constellation-stage:focus-visible { outline: none; }
+.constellation.is-live .constellation-stage { cursor: grab; }
+.constellation.is-dragging .constellation-stage { cursor: grabbing; }
+
+.con-sky {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
-  overflow: visible;          /* labels may sit near the edge */
-  background: none;
+  height: 100%;
+  pointer-events: none;
 }
 
-/* relation lines — thin, and never boxes */
+.con-cluster {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.con-star {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 68px;
+  height: 68px;
+  margin: -34px 0 0 -34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--dur-reveal) var(--ease-out);
+  will-change: transform;
+}
+.constellation.con-in .con-star { opacity: 1; }
+.con-star .con-core,
+.con-star .con-glow {
+  opacity: var(--falloff, 1);
+  transition: opacity var(--dur-micro) linear, width var(--dur-micro) var(--ease-out),
+              height var(--dur-micro) var(--ease-out), fill var(--dur-ui) var(--ease-out);
+}
+.con-star .con-name {
+  opacity: var(--falloff, 1);
+}
+.con-star:hover .con-core,
+.con-star:hover .con-glow,
+.con-star:focus-visible .con-core,
+.con-star:focus-visible .con-glow,
+.con-star[aria-expanded='true'] .con-core,
+.con-star[aria-expanded='true'] .con-glow { opacity: 1; }
+.con-star:hover .con-name,
+.con-star:focus-visible .con-name,
+.con-star[aria-expanded='true'] .con-name { opacity: 1; }
+.con-star:focus-visible { outline: none; }
+.con-star:focus-visible .con-core {
+  outline: 1px solid var(--ivory);
+  outline-offset: 6px;
+  border-radius: 50%;
+}
+.con-star:focus-visible .con-glow {
+  background:
+    linear-gradient(to right, var(--ivory) 0 1px, transparent 1px) 50% 0 / 1px 5px no-repeat,
+    linear-gradient(to right, var(--ivory) 0 1px, transparent 1px) 50% 100% / 1px 5px no-repeat,
+    linear-gradient(to bottom, var(--ivory) 0 1px, transparent 1px) 0 50% / 5px 1px no-repeat,
+    linear-gradient(to bottom, var(--ivory) 0 1px, transparent 1px) 100% 50% / 5px 1px no-repeat,
+    radial-gradient(circle, rgba(239, 230, 210, 0.22), transparent 70%);
+  opacity: 0.9;
+}
+
+.con-core,
+.con-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.con-core {
+  width: 8px;
+  height: 8px;
+  background: var(--brass);
+  transition: width var(--dur-micro) var(--ease-out), height var(--dur-micro) var(--ease-out);
+}
+.con-glow {
+  width: 15px;
+  height: 15px;
+  background: radial-gradient(circle, rgba(200, 164, 92, 0.34), transparent 70%);
+  transition: width var(--dur-ui) var(--ease-out), height var(--dur-ui) var(--ease-out);
+}
+.con-star.is-centre .con-core { width: 13px; height: 13px; }
+.con-star.is-centre .con-glow { width: 22px; height: 22px; }
+
+.con-star:hover .con-core,
+.con-star[aria-expanded='true'] .con-core { width: 12px; height: 12px; }
+.con-star.is-centre:hover .con-core,
+.con-star.is-centre[aria-expanded='true'] .con-core { width: 17px; height: 17px; }
+
+.con-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(calc(-50% + var(--lab-shift, 0px)));
+  white-space: nowrap;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--paper, #efe6d2);
+  opacity: 0.82;
+  pointer-events: none;
+  transition: opacity var(--dur-micro) linear;
+}
+.con-star.is-centre .con-name {
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  color: var(--brass);
+  opacity: 1;
+}
+.con-star:hover .con-name,
+.con-star:focus-visible .con-name,
+.con-star[aria-expanded='true'] .con-name { opacity: 1; }
+
+.con-home {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border: 1px solid var(--brass-dim, rgba(200, 164, 92, 0.4));
+  border-radius: 999px;
+  background: rgba(7, 10, 18, 0.82);
+  backdrop-filter: blur(6px);
+  color: var(--brass);
+  font: 500 12px/1 var(--sans, ui-sans-serif, system-ui, sans-serif);
+  letter-spacing: 0.07em;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity var(--dur-ui) var(--ease-out), transform var(--dur-ui) var(--ease-out),
+              border-color var(--dur-micro) linear;
+}
+.con-home:not([hidden]) { opacity: 1; transform: none; }
+.con-home:hover { border-color: var(--brass); }
+.con-home:focus-visible { outline: 1px solid var(--ivory); outline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .con-home { bottom: 64px; right: 14px; padding: 8px 13px; }
+
+  #catalogue {
+    padding-bottom: calc(49px + clamp(14px, 2.5vh, 28px));
+  }
+  #catalogue .con-note {
+    margin-bottom: 4px;
+    line-height: 1.45;
+  }
+}
+
+@media (min-width: 1000px) {
+  .constellation .star-popup { max-width: 360px; }
+}
+
 .con-line {
   stroke: var(--border);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
   fill: none;
+  opacity: calc(0.34 + 0.66 * ((var(--falloff-a, 1) + var(--falloff-b, 1)) / 2));
   transition: stroke var(--dur-micro) linear, opacity var(--dur-micro) linear;
 }
-.con-line--planned {
-  stroke-dasharray: 3 7;
-  stroke: var(--brass-dim);
-  opacity: 0.55;
-}
 
-/* ── First-reveal choreography ────────────────────────────────
-   `.con-in` is added once, when the catalogue first enters view. Both stages are
-   pure `opacity`/`stroke-dashoffset`, so no geometry moves and every hit target
-   stays exactly where it was before the animation.
-
-   Lines draw themselves in. A `<line>` cannot be `pathLength`-normalised, so
-   the dash pattern is a large fixed length that safely exceeds every edge in the
-   1000×640 viewBox. Planned edges are permanently dashed, so they cannot use
-   that trick — instead they fade with the same stagger, which keeps the two
-   edge kinds visually distinct (solid draws, dashed fades) rather than forcing
-   one convention onto both. */
 @media (prefers-reduced-motion: no-preference) {
   .constellation:not(.con-in) .con-line {
     stroke-dasharray: 1600;
     stroke-dashoffset: 1600;
     opacity: 0;
   }
-  .constellation:not(.con-in) .con-line--planned {
-    stroke-dasharray: 3 7;
-    stroke-dashoffset: 0;
-  }
-  .constellation.con-in .con-line--recorded {
-    stroke-dasharray: 1600;
-    animation: con-draw 900ms var(--ease-out) both;
-    animation-delay: calc(var(--i, 0) * 55ms);
-  }
-  .constellation.con-in .con-line--planned {
-    animation: con-fade 700ms var(--ease-out) both;
-    animation-delay: calc(var(--i, 0) * 55ms);
-  }
-  /* planned edges rest at 0.55, so their fade must land there, not at 1 */
-  .constellation.con-in .con-line--planned { --con-rest: 0.55; }
-  /* `--i` is the record's index, set inline by index.astro. Opacity and a
-     slight scale only: `transform-box: fill-box` keeps the origin at each
-     star's own centre, so no star drifts toward another. */
   .constellation:not(.con-in) .con-star {
     opacity: 0;
-    transform: scale(0.86);
-    transform-box: fill-box;
-    transform-origin: center;
   }
   .constellation.con-in .con-star {
-    animation: con-arrive 620ms var(--ease-out) forwards;
+    animation: con-arrive-fade 620ms var(--ease-out) forwards;
     animation-delay: calc(var(--i, 0) * 70ms);
   }
+  @keyframes con-arrive-fade { from { opacity: 0; } to { opacity: 1; } }
 }
 
-/* The `from` is explicit in both. Without it the animation would start from the
-   element's computed value *at the moment .con-in is added* — and adding the
-   class removes the `:not(.con-in)` rule that held the staged values, so the
-   start value is already the final one and the animation runs 1 -> 1 as a
-   silent no-op. Every settled-state assertion still passes in that case, which
-   is exactly why the mid-flight probe exists. */
 @keyframes con-draw {
   from { stroke-dashoffset: 1600; opacity: 0; }
   to   { stroke-dashoffset: 0;    opacity: 1; }
@@ -2240,10 +1861,7 @@ section[id] { scroll-margin-top: 28px; }
   to   { opacity: 1; transform: scale(1); }
 }
 
-
-/* stars */
 .con-star { cursor: pointer; outline: none; }
-.con-hit { fill: transparent; }
 .con-core {
   fill: var(--brass);
   transition: fill var(--speed) linear;
@@ -2255,9 +1873,8 @@ section[id] { scroll-margin-top: 28px; }
   vector-effect: non-scaling-stroke;
 }
 .con-star--experimental .con-core { fill: var(--stellar); }
-.con-star--dev .con-core { fill: var(--brass); opacity: 0.8; }
+.con-star--dev .con-core { fill: var(--brass); }
 
-/* the centre star is CRONOUS: brighter, with a slow halo */
 .con-star.is-centre .con-core {
   fill: var(--brass);
   filter: drop-shadow(0 0 10px rgba(200, 164, 92, 0.55));
@@ -2299,23 +1916,10 @@ section[id] { scroll-margin-top: 28px; }
 
 .con-star:hover .con-core,
 .con-star:focus-visible .con-core { fill: var(--ivory); }
-.con-star:focus-visible .con-glow { stroke: var(--ivory); opacity: 0.7; }
 .con-star.is-active .con-core { fill: var(--ivory); }
 .con-star.is-dim { opacity: 0.35; }
 .con-star { transition: opacity var(--dur-micro) var(--ease-out); }
 
-/* ── Selection feedback ───────────────────────────────────────
-   Selecting a record previously swapped fill and opacity in single frames, so
-   the graph read as a jump cut. The core now eases its fill and slightly grows
-   its glow, and dimming still runs last so the selected star is unambiguous.
-
-   Colour is never the only channel: the selected star also carries
-   `aria-expanded="true"`, its `con-name` label rises in weight, and the popup
-   opens with its heading. That survives greyscale, and it survives reduced
-   motion because all of it is a static end state.
-
-   `transform-box: fill-box` keeps the scale centred on each star rather than on
-   the SVG origin, so no star drifts toward another. */
 .con-core { transition: fill var(--dur-ui) var(--ease-out); }
 .con-glow { transition: opacity var(--dur-ui) var(--ease-out), stroke var(--dur-ui) var(--ease-out); }
 .con-name { transition: opacity var(--dur-micro) var(--ease-out); }
@@ -2331,15 +1935,16 @@ section[id] { scroll-margin-top: 28px; }
   .con-star { transition: opacity var(--dur-ui) var(--ease-out); }
 }
 
-/* The selected record's label is the non-colour cue: it goes full opacity while
-   the rest of the graph dims. Applies with and without motion. */
 .con-star.is-active .con-name { opacity: 1; }
+
+.con-star:hover .con-core, .con-star:hover .con-glow, .con-star:hover .con-name,
+.con-star:focus-visible .con-core, .con-star:focus-visible .con-glow, .con-star:focus-visible .con-name,
+.con-star.is-active .con-core, .con-star.is-active .con-glow, .con-star.is-active .con-name {
+  opacity: 1;
+}
 .constellation.has-sel .con-star:not(.is-active) .con-name { opacity: 0.55; }
 .con-name { opacity: 0.82; }
 
-/* ── The popup sits ON the map ──────────────────────────────
-   Absolute inside .constellation, anchored to the selected star by its own
-   --sx/--sy, so it opens over the stars rather than pushing them aside. */
 .star-popup {
   position: absolute;
   z-index: 5;
@@ -2355,11 +1960,32 @@ section[id] { scroll-margin-top: 28px; }
 }
 .star-popup[hidden] { display: none; }
 
-/* Entrance and exit. `hidden` cannot be transitioned, so the exit is a class
-   that fades the popup before the attribute is set; the entrance transitions
-   from that same resting state. `transform` composes with the existing
-   translate(-50%, -50%) anchoring, so the movement is 6px and does not fight
-   the placement maths. */
+.star-popup[data-side="sheet"] {
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  top: auto;
+  width: min(100% - 24px, 520px);
+  max-height: min(34vh, 190px);
+  transform: translateX(-50%);
+  border-radius: 10px;
+  box-shadow: 0 -6px 34px rgba(4, 6, 12, 0.72);
+  padding: 14px 15px 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .star-popup[data-side="sheet"] {
+    transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+  }
+  .star-popup[data-side="sheet"].is-leaving {
+    transform: translateX(-50%) translateY(6px);
+  }
+}
+@media (max-width: 700px) {
+  .constellation .star-popup { max-width: none; }
+  .star-card-name { font-size: 17px; }
+  .star-card-thesis { font-size: 13px; line-height: 1.5; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .star-popup {
     opacity: 1;
@@ -2458,36 +2084,15 @@ section[id] { scroll-margin-top: 28px; }
 }
 
 @media (max-width: 700px) {
-  .star-popup { width: min(320px, 92vw); max-height: 68%; }
+  .star-popup { width: min(320px, 78vw); max-height: 68%; }
   .con-name { font-size: 13px; }
 }
-/* Only force a minimum width once the viewport is too narrow to read the
-   labels. A 1100px minimum at 1440 put a third of the timeline outside the
-   scroll box, so those branches were painted but not on screen — and therefore
-   not clickable. */
-@media (max-width: 1000px) {
-  .tl-svg { min-width: 980px; }
-}
-
-/* Only the visible curve takes the pointer. The former 10-22px invisible band
-   meant curves converging near the right edge stacked their hit areas, so a
-   click on one branch opened whichever happened to paint last. The line itself
-   is 1.6px{ display: none; }
-
-/* labels{ pointer-events: none; }
-
-
-
-/* ══════════════════════════════════════════════════════════════
-   JOURNEY — Eddy's git-log track × TVA branching
-   ══════════════════════════════════════════════════════════════ */
 
 .pq {
   margin-top: clamp(12px, 2.4vh, 28px);
   position: relative;
 }
 
-/* the command header, borrowed straight from `git log --graph` */
 .pq-head {
   display: flex;
   align-items: center;
@@ -2512,7 +2117,6 @@ section[id] { scroll-margin-top: 28px; }
   white-space: nowrap;
 }
 
-/* ── the horizontal track ─────────────────────────────────── */
 .pq-track {
   position: relative;
   overflow: hidden;
@@ -2532,15 +2136,9 @@ section[id] { scroll-margin-top: 28px; }
   will-change: transform;
 }
 
-/* Eddy's falloff: everything sits back except the one you are on. This is what
-   makes the track read as a continuum rather than a row of separate cards.
-   Opacity is the only channel, so the three states must be clearly separated:
-   far, near, current. A quantised `steps(3)` easing made each transition land
-   as three visible clicks; the arrival curve makes it one movement. */
 .pq-panel {
   flex: 0 0 clamp(268px, 30vw, 372px);
   width: clamp(268px, 30vw, 372px);
-  /* left gutter holds the graph rail, so line work never crosses text */
   padding-left: 34px;
   margin-right: clamp(72px, 9vw, 128px);
   opacity: 0.28;
@@ -2626,9 +2224,6 @@ section[id] { scroll-margin-top: 28px; }
   height: 100%;
   pointer-events: none;
   z-index: 0;
-  /* The graph is the thing that makes this section a history rather than a row
-     of cards, so it must be readable. At 1px on cream it was effectively
-     invisible; 1.6px at 70% reads as a drawn line without competing with text. */
   opacity: 0.7;
 }
 .pq-graph .lanes line {
@@ -2639,38 +2234,16 @@ section[id] { scroll-margin-top: 28px; }
   stroke: var(--vellum-signal);
   stroke-width: 1.6;
 }
-.pq-graph .lane-dot {
-  fill: var(--vellum-brass);
-}
-.pq-graph .lane-dot.is-closed {
-  fill: var(--vellum-signal);
-}
 
-/* ── Journey motion ───────────────────────────────────────────
-   The rails and the merge curves draw themselves in when the graph settles,
-   and the commit diamonds arrive after them. Everything is stroke-dashoffset or
-   opacity, so no geometry moves and every panel keeps its exact position.
-
-   `dasharray`/`dashoffset` are attributes on the emitted rails rather than here;
-   the closed thread is permanently dashed (5 5) and uses the offset channel
-   instead, so the two kinds stay distinguishable while both animate.
-
-   Keyed on element type, not on a wrapper class, so a structural rebuild re-runs
-   the draw exactly like the first paint — which is what makes this survive the
-   coalesced painter. Reduced motion removes the sequencing entirely through the
-   media query: the graph is simply already drawn. */
 @media (prefers-reduced-motion: no-preference) {
-  /* the trunk and the lanes */
   .pq-shift > line {
     stroke-dasharray: 6000;
     animation: pq-draw 900ms var(--ease-out) both;
   }
-  /* merge curves */
   .pq-shift > path {
     stroke-dasharray: 6000;
     animation: pq-draw 700ms var(--ease-out) 180ms both;
   }
-  /* commit diamonds arrive after the rails, staggered along the history */
   .pq-shift .pq-node {
     opacity: 0;
     animation: pq-node-in 420ms var(--ease-out) both;
@@ -2683,8 +2256,6 @@ section[id] { scroll-margin-top: 28px; }
   .pq-shift .pq-node:nth-of-type(6)  { animation-delay: 460ms; }
   .pq-shift .pq-node:nth-of-type(n+7){ animation-delay: 500ms; }
 
-  /* the current diamond's halo breathes in rather than snapping. Driven by the
-     class alone, so selection never needs a rebuild. */
   .pq-shift .pq-node > circle {
     opacity: 0;
     transition: opacity var(--dur-ui) var(--ease-out), transform var(--dur-ui) var(--ease-out);
@@ -2698,8 +2269,6 @@ section[id] { scroll-margin-top: 28px; }
   }
 }
 
-/* Reduced motion: no sequencing at all. These are the same terminal values the
-   animations end on, asserted directly so the graph is never invisible. */
 @media (prefers-reduced-motion: reduce) {
   .pq-shift > line,
   .pq-shift > path,
@@ -2716,15 +2285,10 @@ section[id] { scroll-margin-top: 28px; }
   .pq-shift .pq-node.is-cur > circle { opacity: 0.5; transform: none; }
 }
 
-/* Layout and style containment keep the scroll transform from invalidating the
-   whole section: the rails and diamonds are independent subtrees, so moving the
-   wrapper cannot force a reflow of the panels that sit above them. Scoped to the
-   three element kinds the graph emits so nothing else is affected. */
 .pq-shift > line,
 .pq-shift > path,
 .pq-shift .pq-node { contain: layout style; }
 
-/* Diamonds are dim until they are current — state, not motion. */
 .pq-shift .pq-node > rect { opacity: 0.42; }
 .pq-shift .pq-node.is-cur > rect { opacity: 1; }
 
@@ -2741,7 +2305,6 @@ section[id] { scroll-margin-top: 28px; }
   to   { opacity: 0.5; transform: scale(1); }
 }
 
-/* ── scrubber ─────────────────────────────────────────────── */
 .pq-foot {
   display: flex;
   align-items: center;
@@ -2769,7 +2332,7 @@ section[id] { scroll-margin-top: 28px; }
   margin-left: -5px;
   transform: translateY(-50%) rotate(45deg);
   background: var(--vellum-brass);
-  transition: left 120ms linear;   /* linear on purpose: must track the finger */
+  transition: left 120ms linear;
 }
 .pq-legend {
   display: flex;
@@ -2787,24 +2350,7 @@ section[id] { scroll-margin-top: 28px; }
   .pq-panel { flex: 0 0 76vw; width: 76vw; margin-right: 15vw; }
 }
 
-/* ── Hero reveal ─────────────────────────────────────────────
-   The hero does not use the scroll-driven .rise observer: it is above the fold,
-   so its entrance is owned by the preloader handover. Each item is offset by its
-   own --i so the wordmark, copy, readout and nav arrive in sequence rather than
-   the whole block fading in as one slab. */
 @media (prefers-reduced-motion: no-preference) {
-  /* Two-level stagger. The three top-level rows (stage, grid, cue) set the coarse
-     rhythm; the grid's own children then stagger *inside* row 2 so the copy and
-     readout arrive as themselves rather than as one slab.
-
-     `.hero-grid` itself is exempt from the coarse layer, and must stay exempt:
-     it is the *ancestor* of the canvas the chronometer assembles into while the
-     preloader is still up. Fading the grid fades the assembling dial with it, so
-     the instrument builds inside an invisible box and the whole assembly plays to
-     nobody — the preloader appears to have lost its animation entirely. The
-     exemption therefore covers the grid, and the only thing it now excludes from
-     the *arrival* is the dial, which is the handover rather than an arrival.
-     Decorations are on `.hero-col`, which is where the stagger is wanted. */
   html.js .hero-inner > * {
     opacity: 0;
     transform: translate3d(0, 26px, 0);
@@ -2817,11 +2363,8 @@ section[id] { scroll-margin-top: 28px; }
     opacity: 1;
     transform: none;
   }
-  /* the grid carries the assembling instrument: never fade or slide it */
   html.js .hero-inner > .hero-grid { transition: none; transform: none; opacity: 1; }
 
-  /* inner stagger: left copy, then right readout. The dial between them is the
-     handover and never fades or slides — it is what the assembly produced. */
   html.js .hero-grid > .hero-col {
     opacity: 0;
     transform: translate3d(0, 18px, 0);
@@ -2838,18 +2381,8 @@ section[id] { scroll-margin-top: 28px; }
   html.js .hero-grid > .chrono-stage { transition: none; transform: none; opacity: 1; }
 }
 
-/* Scroll is locked while the instrument assembles, so the page cannot be
-   scrolled behind the overlay during the build. */
-html.js:not(.booted) body { overflow: hidden; }
+html.js:not(.booted) body:not(.dossier-body) { overflow: hidden; }
 
-/* ── Star field during load ──────────────────────────────────
-   The star canvases are direct children of <body>, NOT inside .shell, so hiding
-   the shell never touched them — the sky stayed fully lit behind an otherwise
-   empty page. They are held low during assembly and brightened to their authored
-   opacity, which is what makes the sky feel like it switches on with the dial. */
-/* The sky is the longest beat on the page: it brightens with the dial rather
-     than with the copy, so it outlasts the hero stagger deliberately. 2400ms is
-     a duration and not an easing choice, so it lives in its own token. */
 html.js .starry-night      { transition: opacity var(--dur-sky) var(--ease-out); }
 html.js .starry-foreground { transition: opacity var(--dur-sky) var(--ease-out); }
 html.js .comet-night       { transition: opacity var(--dur-sky) var(--ease-out); }
@@ -2859,5 +2392,1140 @@ html.js:not(.booted) .starry-foreground { opacity: 0.06; }
 html.js:not(.booted) .comet-night       { opacity: 0.10; }
 
 html.js.booted .starry-night      { opacity: 1; }
-html.js.booted .starry-foreground { opacity: 0.4; }   /* its authored value */
+html.js.booted .starry-foreground { opacity: 0.4; }
 html.js.booted .comet-night       { opacity: 1; }
+
+.meridian.radial {
+  width: 200px;
+  padding: 24px 8px 18px;
+  background: none;
+  border-right: 0;
+  overflow: visible;
+  align-items: center;
+  justify-content: center;
+}
+.meridian.radial .radial-dial {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 200px;
+  height: 400px;
+}
+
+.radial-engine {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 200px;
+  height: 400px;
+}
+.radial-engine { pointer-events: none; }
+
+.radial-grad { stroke: var(--border); stroke-width: 1; }
+.radial-grad--major { stroke: var(--dim); stroke-width: 1.25; }
+.radial-arc { fill: none; stroke: var(--border-soft); stroke-width: 1; }
+.radial-tooth { stroke: var(--border); stroke-width: 1.5; }
+.radial-hub-rim { fill: none; stroke: var(--border); stroke-width: 1; }
+.radial-hub-face { stroke: none; }
+.radial-spoke { stroke: var(--dim); stroke-width: 1; }
+.radial-pivot { fill: var(--brass-dim); stroke: var(--brass); stroke-width: 1; }
+.radial-pivot-core { fill: var(--stellar); }
+
+.radial-slot {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%) rotate(calc(var(--rot, 0) * 1deg));
+}
+.radial-node {
+  display: grid;
+  grid-template-columns: auto;
+  grid-template-areas: 'num';
+  align-items: center;
+  justify-items: center;
+  gap: 0;
+  height: 26px;
+  min-height: 26px;
+  line-height: 26px;
+  padding: 0 10px;
+  margin: 0;
+  border-radius: 3px;
+  white-space: nowrap;
+  transition: color var(--dur-micro) var(--ease-out),
+              background-color var(--dur-micro) var(--ease-out),
+              border-color var(--dur-micro) var(--ease-out);
+}
+.radial-node .epoch-numeral {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  padding: 0;
+}
+
+.radial-node .epoch-name {
+  position: absolute;
+  left: calc(100% + 9px);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  padding: 3px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ivory);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 60;
+  transition: opacity var(--dur-micro) var(--ease-out),
+              visibility 0s linear var(--dur-micro);
+}
+.radial-node[aria-current='true'] .epoch-name,
+.radial-node:hover .epoch-name,
+.radial-node:focus-visible .epoch-name {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--dur-micro) var(--ease-out), visibility 0s;
+}
+.radial-node[aria-current='true'] .epoch-name {
+  border-color: var(--brass-dim);
+}
+.radial-node[aria-current='true'] .epoch-numeral {
+  color: var(--brass);
+}
+.radial-slot[data-side='left'] .radial-node .epoch-name {
+  left: auto;
+  right: calc(100% + 9px);
+}
+.radial-tick {
+  grid-area: num;
+  justify-self: center;
+  width: 1px;
+  height: 9px;
+  background: var(--dim);
+  transition: height var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+.radial-node .epoch-numeral {
+  grid-area: num;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+  padding-left: 12px;
+}
+.radial-node:hover { background: rgba(200, 164, 92, 0.06); }
+.radial-node:hover .epoch-name,
+.radial-node:hover .epoch-numeral { color: var(--ivory); }
+.radial-node[aria-current='true'] .epoch-name { color: var(--ivory); }
+.radial-node[aria-current='true'] .epoch-numeral { color: var(--brass); }
+.radial-node[aria-current='true'] .radial-tick { height: 15px; background: var(--brass); }
+
+.radial-node[aria-current='true'] {
+  background:
+    linear-gradient(var(--deg, 0)deg,
+      rgba(200, 164, 92, 0.30) 0%,
+      rgba(200, 164, 92, 0.11) 48%,
+      rgba(200, 164, 92, 0) 100%);
+  box-shadow: inset 0 0 0 1px rgba(200, 164, 92, 0.46);
+}
+.radial-node:hover:not([aria-current='true']),
+.radial-node:focus-visible:not([aria-current='true']) {
+  background:
+    linear-gradient(var(--deg, 0)deg,
+      rgba(200, 164, 92, 0.22) 0%,
+      rgba(200, 164, 92, 0.08) 44%,
+      rgba(200, 164, 92, 0) 100%);
+  box-shadow: none;
+}
+
+.radial-node:focus-visible {
+  outline: 1px solid var(--ivory);
+  outline-offset: 1px;
+  background: rgba(239, 230, 210, 0.05);
+}
+
+.radial-node::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+.radial-node {
+  --lit: 0;
+  position: relative;
+  background:
+    linear-gradient(var(--deg, 0)deg,
+      rgba(200, 164, 92, calc(0.34 * var(--lit))) 0%,
+      rgba(200, 164, 92, calc(0.13 * var(--lit))) 46%,
+      rgba(200, 164, 92, 0) 100%);
+  box-shadow: inset 0 0 0 1px rgba(200, 164, 92, calc(0.42 * var(--lit)));
+  transition: background var(--dur-ui) var(--ease-out),
+              box-shadow var(--dur-ui) var(--ease-out),
+              color var(--dur-micro) var(--ease-out);
+}
+.radial-node:hover,
+.radial-node:focus-visible { --lit: 0.62; }
+.radial-node[aria-current='true'] { --lit: 1; }
+.radial-node[aria-current='true'] .epoch-numeral { color: var(--ivory); }
+
+.radial-needle {
+  stroke: var(--brass);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: 56px 200px;
+  transform: rotate(var(--needle-angle, -90deg));
+  transition: transform var(--dur-ui) var(--ease-out);
+  pointer-events: none;
+}
+.radial-needle-tip {
+  fill: var(--brass);
+  transform-box: view-box;
+  transform-origin: 56px 200px;
+  transform: rotate(var(--needle-angle, -90deg));
+  transition: transform var(--dur-ui) var(--ease-out);
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px rgba(200, 164, 92, 0.6));
+}
+
+.meridian.radial .meridian-brand { margin-bottom: 18px; }
+
+.meridian.radial .radial-node .epoch-numeral { color: var(--dim); }
+.meridian.radial .radial-node[aria-current='true'] .epoch-numeral { color: var(--ivory); }
+.meridian.radial .radial-node:hover .epoch-numeral,
+.meridian.radial .radial-node:focus-visible .epoch-numeral { color: var(--ivory); }
+.meridian.radial .radial-title { color: var(--ivory); }
+.meridian.radial .radial-strip-name { color: var(--ivory); }
+.meridian.radial .radial-arc { stroke: rgba(239, 230, 210, 0.20); }
+.meridian.radial .radial-grad { stroke: rgba(239, 230, 210, 0.26); }
+.meridian.radial .radial-tooth { stroke: rgba(239, 230, 210, 0.30); }
+.meridian.radial .radial-hub-rim { stroke: rgba(239, 230, 210, 0.30); }
+.meridian.radial .radial-spoke { stroke: rgba(239, 230, 210, 0.22); }
+.meridian.radial .meridian-foot { margin-top: auto; }
+
+@media (max-width: 1200px) and (min-width: 901px) {
+  :root { --rail: 96px; }
+}
+
+@media (max-width: 900px) {
+  .meridian.radial {
+    width: 100%;
+    inset: auto 0 0 0;
+    height: 74px;
+    background: rgba(7, 10, 18, 0.82);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    backdrop-filter: blur(14px) saturate(120%);
+    border-top: 1px solid rgba(200, 164, 92, 0.14);
+    align-items: flex-start;
+    padding: 0;
+    border-right: 0;
+    border-top: var(--rule) solid var(--border-soft);
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    overflow: visible;
+  }
+  .meridian.radial .meridian-brand,
+  .meridian.radial .meridian-foot,
+  .radial-engine { display: none; }
+
+  .meridian.radial .radial-dial {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    width: 100%;
+    height: 100%;
+  }
+  .meridian.radial .radial-slot {
+    position: static;
+    transform: none;
+  }
+  .meridian.radial .radial-node {
+    grid-template-areas: 'num' 'name';
+    grid-template-columns: auto;
+    gap: 1px;
+    padding: 4px 6px;
+    text-align: center;
+  }
+  .meridian.radial .radial-node .epoch-numeral { padding-left: 0; font-size: 10px; }
+  .meridian.radial .radial-node .epoch-name { font-size: 9px; letter-spacing: 0.04em; }
+  .meridian.radial .radial-tick { display: none; }
+  .meridian.radial .radial-node[aria-current='true'] {
+    box-shadow: inset 0 2px 0 0 var(--brass);
+  }
+}
+
+.dossier-body { --rail-gap: 0px; }
+
+.dossier {
+  margin-left: var(--rail);
+  min-height: 100svh;
+  padding-block: clamp(28px, 6vh, 72px);
+}
+.dossier-wrap { display: block; }
+
+@media (max-width: 900px) {
+  .dossier { margin-left: 0; padding-bottom: 78px; }
+}
+
+.dossier-back {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: var(--t-small);
+  color: var(--dim);
+  margin-bottom: clamp(24px, 4vh, 48px);
+}
+.dossier-back a { color: var(--dim); border-bottom: 1px solid transparent; }
+.dossier-back a:hover { color: var(--brass); border-bottom-color: var(--brass-dim); }
+.dossier-back-sep { color: var(--border); }
+
+.dossier-head { margin-bottom: clamp(32px, 6vh, 72px); }
+.dossier-head-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.dossier-numeral {
+  font-family: var(--display);
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  color: var(--brass);
+  line-height: 1;
+}
+.dossier-count {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--dim);
+}
+.dossier-name {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 6.4vw, 5rem);
+  line-height: 0.98;
+  letter-spacing: -0.015em;
+  margin: 0 0 20px;
+  color: var(--ivory);
+}
+.dossier-thesis {
+  max-width: 54ch;
+  font-size: clamp(1.15rem, 1.7vw, 1.4rem);
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0 0 clamp(28px, 4vh, 44px);
+}
+
+.dossier-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--border-soft);
+  border-block: var(--rule) solid var(--border-soft);
+}
+.dossier-facts > div {
+  min-width: 0;
+  padding: 16px 18px 18px;
+  background: var(--midnight);
+}
+.dossier-facts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dossier-facts dt {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 7px;
+}
+.dossier-facts dd { margin: 0; font-size: var(--t-small); color: var(--ivory); line-height: 1.5; }
+
+.dossier-section { margin-bottom: clamp(36px, 6vh, 68px); }
+
+.dossier-section h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: var(--t-h3);
+  letter-spacing: 0.01em;
+  color: var(--ivory);
+  margin: 0 0 22px;
+  padding-bottom: 14px;
+  border-bottom: var(--rule) solid var(--border-soft);
+}
+.dossier-sec-num {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--brass);
+  flex: 0 0 auto;
+}
+
+.dossier-section h3 {
+  font-family: var(--body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin: 26px 0 8px;
+}
+.dossier-section p {
+  max-width: 68ch;
+  margin: 0 0 16px;
+  color: var(--muted);
+  line-height: 1.72;
+}
+
+.dossier-role {
+  font-family: var(--display);
+  font-size: clamp(1.2rem, 1.8vw, 1.5rem) !important;
+  color: var(--brass) !important;
+  line-height: 1.35 !important;
+}
+.dossier-note {
+  font-size: var(--t-small) !important;
+  color: var(--dim) !important;
+  line-height: 1.6 !important;
+  border-left: var(--rule) solid var(--border);
+  padding-left: 14px;
+}
+.dossier-note--closed { border-left-color: var(--brass-dim); }
+
+.dossier-decisions {
+  list-style: none;
+  counter-reset: dec;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+  background: var(--border-soft);
+}
+.dossier-decisions li {
+  counter-increment: dec;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 4px;
+  background: var(--midnight);
+  padding: 18px 20px 18px 0;
+  max-width: 78ch;
+  color: var(--muted);
+  line-height: 1.68;
+}
+.dossier-decisions li::before {
+  content: counter(dec, decimal-leading-zero);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--brass);
+  padding-top: 5px;
+  padding-left: 4px;
+}
+
+.dossier-stack,
+.dossier-measured { margin: 0; }
+.dossier-stack { margin-bottom: 26px; }
+.dossier-stack > div,
+.dossier-measured > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 170px) minmax(0, 1fr);
+  gap: 18px;
+  padding: 11px 0;
+  border-bottom: var(--rule) solid var(--border-soft);
+}
+.dossier-stack > div:first-child { border-top: var(--rule) solid var(--border-soft); }
+.dossier-stack dt,
+.dossier-measured dt {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding-top: 2px;
+}
+.dossier-stack dd,
+.dossier-measured dd { margin: 0; color: var(--ivory); font-size: var(--t-small); }
+.dossier-measured dd { font-family: var(--mono); letter-spacing: 0.02em; }
+
+.dossier-figure-block { margin-bottom: clamp(40px, 7vh, 76px); }
+.dossier-figure {
+  margin: 0 0 18px;
+  width: min(100%, 940px);
+}
+.dossier-figure img {
+  width: 100%;
+  height: auto;
+  border: var(--rule) solid var(--border);
+  background: var(--surface);
+}
+.dossier-figure figcaption {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: var(--rule) solid var(--border-soft);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--dim);
+}
+.dossier-figure-num { color: var(--brass); letter-spacing: 0.1em; }
+.dossier-figure-kind {
+  margin-left: auto;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 10px;
+  color: var(--border);
+}
+
+.dossier-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--border-soft); }
+.dossier-links li { background: var(--midnight); }
+.dossier-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 4px 16px 0;
+  font-family: var(--mono);
+  font-size: var(--t-small);
+  color: var(--ivory);
+  transition: color var(--dur-micro) var(--ease-out), padding-left var(--dur-micro) var(--ease-out);
+}
+.dossier-links a:hover { color: var(--brass); padding-left: 10px; }
+.dossier-link-arrow { color: var(--brass); }
+
+.dossier-pager {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: stretch;
+  gap: 1px;
+  margin: clamp(40px, 7vh, 80px) 0 0;
+  background: var(--border-soft);
+  border-block: var(--rule) solid var(--border-soft);
+}
+.dossier-pager-link {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 22px 20px;
+  background: var(--midnight);
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.dossier-pager-link:hover { background: var(--surface); }
+.dossier-pager-link--next { text-align: right; }
+.dossier-pager-dir {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.dossier-pager-name {
+  font-family: var(--display);
+  font-size: clamp(1.15rem, 1.9vw, 1.5rem);
+  color: var(--ivory);
+}
+.dossier-pager-cat { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
+.dossier-pager-return {
+  display: grid;
+  place-items: center;
+  padding: 22px 26px;
+  background: var(--midnight);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brass);
+  text-align: center;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.dossier-pager-return:hover { background: var(--surface); }
+@media (max-width: 720px) {
+  .dossier-pager { grid-template-columns: 1fr; }
+  .dossier-pager-link--next { text-align: left; }
+}
+
+.dossier-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 16px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+.dossier-foot a { color: var(--dim); }
+.dossier-foot a:hover { color: var(--brass); }
+
+.star-card-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 8px 13px;
+  border: var(--rule) solid var(--brass-dim);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brass);
+  transition: border-color var(--dur-micro) var(--ease-out),
+              background-color var(--dur-micro) var(--ease-out),
+              color var(--dur-micro) var(--ease-out);
+}
+.star-card-open:hover,
+.star-card-open:focus-visible {
+  border-color: var(--brass);
+  background: rgba(200, 164, 92, 0.08);
+  color: var(--ivory);
+}
+.star-card-open span { transition: transform var(--dur-micro) var(--ease-out); }
+.star-card-open:hover span { transform: translateX(3px); }
+
+.dossier-exhibit {
+  width: min(100%, 760px);
+  border: var(--rule) solid var(--border);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 47px, var(--border-soft) 47px 48px),
+    var(--surface);
+  padding: clamp(22px, 4vw, 40px);
+  margin-bottom: 18px;
+}
+.dossier-exhibit-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.dossier-exhibit-num {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  color: var(--brass);
+  line-height: 1;
+}
+.dossier-exhibit-rule { flex: 1 1 auto; height: 1px; background: var(--border); }
+.dossier-exhibit-tag {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.dossier-exhibit-title {
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 3.4vw, 2.4rem) !important;
+  color: var(--ivory) !important;
+  margin: 0 0 22px !important;
+  line-height: 1.1 !important;
+}
+.dossier-exhibit-spec { margin: 0 0 20px; }
+.dossier-exhibit-spec > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 9px 0;
+  border-bottom: var(--rule) solid var(--border-soft);
+}
+.dossier-exhibit-spec dt {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.dossier-exhibit-spec dd { margin: 0; font-family: var(--mono); font-size: var(--t-small); color: var(--ivory); }
+.dossier-exhibit-note {
+  font-family: var(--mono);
+  font-size: 11px !important;
+  color: var(--dim) !important;
+  margin: 0 !important;
+  padding-top: 14px;
+  border-top: var(--rule) solid var(--border-soft);
+}
+
+@media (max-width: 900px) {
+  .meridian.radial .radial-node {
+    height: 44px;
+    min-height: 44px;
+    min-width: 44px;
+    grid-template-areas: 'num';
+    grid-template-rows: auto;
+    padding: 0 6px;
+    row-gap: 0;
+    align-content: center;
+    justify-content: center;
+    align-self: flex-start;
+    margin-top: 4px;
+  }
+  .meridian.radial .radial-dial {
+    position: static;
+    transform: none;
+    height: auto;
+    width: auto;
+  }
+  .meridian.radial .radial-title { display: none; }
+  .meridian.radial .radial-node .epoch-name { display: none; }
+  }
+
+.radial-title {
+  position: absolute;
+  left: var(--tx);
+  top: var(--ty);
+  transform: translateY(-50%) rotate(calc(var(--rot, 0) * 1deg));
+  transform-origin: left center;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ivory);
+  white-space: nowrap;
+  pointer-events: none;
+  padding-left: 12px;
+  opacity: 0;
+  transition: opacity var(--dur-micro) var(--ease-out);
+}
+
+.radial-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 8px;
+  height: 1px;
+  background: var(--brass);
+  opacity: 0.75;
+}
+
+.radial-title::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin-top: -1.5px;
+  background: var(--brass);
+  transform: rotate(45deg);
+}
+.meridian.radial[data-reveal] .radial-title { opacity: 0; }
+.meridian.radial[data-reveal='Catalogue'] .radial-title[data-title='Catalogue'],
+.meridian.radial[data-reveal='Journey']   .radial-title[data-title='Journey'],
+.meridian.radial[data-reveal='Arsenal']   .radial-title[data-title='Arsenal'],
+.meridian.radial[data-reveal='Limits']    .radial-title[data-title='Limits'],
+.meridian.radial[data-reveal='Contact']   .radial-title[data-title='Contact'] { opacity: 1; }
+
+@media (max-width: 900px) {
+  .meridian.radial .radial-strip-name {
+    position: absolute;
+    top: auto;
+    bottom: 6px;
+    left: 50%;
+    margin: 0;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 92vw;
+    height: 12px;
+    line-height: 12px;
+    font-size: 9px;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
+    color: var(--ivory);
+    display: block;
+  }
+}
+
+@media (max-width: 480px) {
+  .con-name { font-size: 11.5px; letter-spacing: 0.04em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radial-needle, .radial-needle-tip { transition: none; }
+  .radial-node { transition: none; }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .meridian.radial {
+      background: var(--midnight);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .meridian.radial .radial-dial::before { display: none; }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .meridian.radial { background: var(--midnight); }
+  }
+  .radial-needle-tip { filter: none; }
+}
+
+.dossier-prose {
+  margin: 0 0 18px;
+  max-width: 72ch;
+  color: var(--muted);
+  line-height: 1.72;
+}
+.dossier-prose + .dossier-prose { margin-top: -6px; }
+
+.dossier-subhead {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin: 26px 0 10px;
+}
+
+.dossier-state {
+  display: grid;
+  margin: 0;
+  max-width: 78ch;
+}
+.dossier-state > div {
+  display: grid;
+  grid-template-columns: minmax(96px, 132px) minmax(0, 1fr);
+  gap: 18px;
+  padding: 12px 0;
+  border-bottom: var(--rule) solid var(--border-soft);
+}
+.dossier-state > div:first-child { border-top: var(--rule) solid var(--border-soft); }
+.dossier-state dt {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding-top: 2px;
+}
+.dossier-state dd { margin: 0; color: var(--muted); font-size: var(--t-small); line-height: 1.62; }
+
+.dossier-decisions li { grid-template-rows: auto auto auto; }
+.dossier-decision-what { margin: 0; color: var(--ivory); }
+.dossier-decision-why,
+.dossier-decision-cost {
+  margin: 7px 0 0;
+  font-size: var(--t-small);
+  line-height: 1.62;
+  color: var(--muted);
+}
+.dossier-decision-cost { color: var(--dim); }
+.dossier-decision-label {
+  display: inline-block;
+  min-width: 60px;
+  margin-right: 10px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--brass-dim);
+}
+
+.dossier-tech-note {
+  display: inline-block;
+  margin-left: 7px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--dim);
+}
+
+.dossier-figure-frame {
+  border: var(--rule) solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+.dossier-figure-frame img { border: 0; display: block; }
+.dossier-figure figcaption { display: block; }
+.dossier-figure-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 9px;
+}
+.dossier-figure-caption {
+  margin: 0;
+  color: var(--ivory);
+  font-family: var(--body, inherit);
+  font-size: var(--t-small);
+  line-height: 1.6;
+}
+.dossier-figure-relevance {
+  margin: 7px 0 0;
+  color: var(--dim);
+  font-size: var(--t-small);
+  line-height: 1.6;
+  max-width: 72ch;
+}
+
+.dossier-figure--emblem { width: min(100%, 560px); }
+.dossier-figure--emblem .dossier-figure-frame { background: var(--midnight); }
+.dossier-figure img.is-emblem {
+  filter: saturate(0.82) contrast(1.03);
+  padding: clamp(10px, 2vw, 22px);
+}
+
+.dossier-open-none { color: var(--dim); }
+
+@media (max-width: 640px) {
+  .dossier-state > div { grid-template-columns: 1fr; gap: 4px; }
+  .dossier-decision-label { min-width: 0; display: block; margin: 0 0 2px; }
+}
+
+.dossier-figure-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  color: inherit;
+  font: inherit;
+}
+.dossier-figure-trigger img { display: block; width: 100%; height: auto; }
+
+.dossier-figure-trigger:focus-visible { outline: none; }
+.dossier-figure-trigger:focus-visible .dossier-figure-frame,
+.dossier-figure-frame:has(.dossier-figure-trigger:focus-visible) {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+}
+
+.lightbox {
+  width: min(96vw, 1500px);
+  max-width: none;
+  max-height: 94vh;
+  padding: 0;
+  border: var(--rule) solid var(--border);
+  background: var(--midnight);
+  color: var(--ivory);
+  overflow: hidden;
+}
+.lightbox::backdrop {
+  background: rgba(4, 6, 12, 0.92);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.lightbox-inner { display: flex; flex-direction: column; max-height: 94vh; }
+.lightbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-bottom: var(--rule) solid var(--border-soft);
+}
+.lightbox-kind {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+.lightbox-close {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: var(--rule) solid var(--border-soft);
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  cursor: pointer;
+}
+.lightbox-close:hover { color: var(--ivory); border-color: var(--brass-dim); }
+.lightbox-close:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.lightbox-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  overflow: auto;
+  background: #05070D;
+}
+.lightbox-stage img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.lightbox-caption {
+  margin: 0;
+  padding: 14px 18px 18px;
+  border-top: var(--rule) solid var(--border-soft);
+  color: var(--muted);
+  font-size: var(--t-small);
+  line-height: 1.62;
+  max-width: 90ch;
+}
+
+.dossier-decision > summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--ivory);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.dossier-decision > summary::-webkit-details-marker { display: none; }
+.dossier-decision > summary::after {
+  content: '+';
+  margin-left: auto;
+  flex: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--brass-dim);
+  transition: transform var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.dossier-decision[open] > summary::after { content: '−'; color: var(--brass); }
+.dossier-decision > summary:hover::after { color: var(--brass); }
+.dossier-decision > summary:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+.dossier-decision-body { padding-top: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dossier-decision > summary::after { transition: none; }
+}
+
+.radial-node:focus-visible {
+  outline: none;
+}
+.radial-node:focus-visible .epoch-numeral {
+  color: var(--brass);
+  text-shadow: none;
+}
+.radial-node:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: inset 0 0 0 1px #000;
+  pointer-events: none;
+}
+.radial-node:focus-visible[data-tone='light']::after {
+  border-color: #000;
+  box-shadow: inset 0 0 0 1px #fff;
+}
+.radial-node { position: relative; }
+
+@media (forced-colors: active) {
+  .radial-node:focus-visible { outline: 2px solid CanvasText; outline-offset: 3px; }
+}
+
+.meridian.radial .radial-dial::before { background: none; content: none; }
+
+.meridian.radial .radial-node { background: none; }
+.meridian.radial .radial-node[aria-current='true'] { background: none; }
+
+.meridian.radial .radial-node .epoch-numeral {
+  text-shadow: none;
+}
+
+.meridian.radial .radial-node:hover .epoch-numeral,
+.meridian.radial .radial-node:focus-visible .epoch-numeral {
+  color: color-mix(in srgb, var(--ivory) 96%, transparent);
+  text-shadow: none;
+}
+
+.meridian.radial .radial-node[aria-current='true'] .epoch-numeral {
+  color: var(--ivory);
+  text-shadow: none;
+}
+
+.meridian.radial .radial-node:focus-visible { outline: none; }
+
+.meridian.radial .epoch-name { color: var(--ivory); }
+.meridian.radial .radial-node[aria-current='true'] .epoch-name { color: var(--ivory); }
+
+.meridian.radial .meridian-brand,
+.meridian.radial .meridian-foot {
+  background: none;
+  border: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding-inline: 0;
+}
+
+.meridian.radial .meridian-foot {
+  border-top: var(--rule) solid color-mix(in srgb, var(--ivory) 12%, transparent);
+  padding-top: 10px;
+}
+
+body.is-vellum .meridian.radial .meridian-brand,
+body.is-vellum .meridian.radial .meridian-foot { color: var(--vellum-ink); }
+body.is-vellum .meridian.radial .brand-sub,
+body.is-vellum .meridian.radial .meridian-section,
+body.is-vellum .meridian.radial .meridian-foot span { color: var(--vellum-soft); }
+body.is-vellum .meridian.radial .meridian-foot {
+  border-top-color: var(--vellum-line);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .meridian.radial .radial-dial::before { background: none; }
+}
+
+@media (forced-colors: active) {
+  .meridian.radial .radial-dial::before { background: none; }
+  .meridian.radial .radial-node .epoch-numeral { color: CanvasText; }
+  .meridian.radial .radial-node[aria-current='true'] .epoch-numeral { color: Highlight; }
+}
+
+.meridian.radial .radial-dial::before { background: none; }
+
+.meridian.radial .radial-node[data-tone='mid'] .epoch-numeral,
+.meridian.radial .radial-node[data-tone='mid']:hover .epoch-numeral,
+.meridian.radial .radial-node[data-tone='mid']:focus-visible .epoch-numeral,
+.meridian.radial .radial-node[aria-current='true'][data-tone='mid'] .epoch-numeral {
+  color: var(--ivory);
+  text-shadow: none;
+}
+
+.meridian.radial .radial-node[data-tone='light'] .epoch-numeral {
+  color: #000;
+  text-shadow: none;
+}
+.meridian.radial .radial-node[data-tone='dark'] .epoch-numeral {
+  color: #fff;
+  text-shadow: none;
+}
+
+.meridian.radial .radial-node[data-tone='light']:hover .epoch-numeral,
+.meridian.radial .radial-node[data-tone='light']:focus-visible .epoch-numeral {
+  color: #000;
+  text-shadow: none;
+}
+.meridian.radial .radial-node[data-tone='dark']:hover .epoch-numeral,
+.meridian.radial .radial-node[data-tone='dark']:focus-visible .epoch-numeral {
+  color: #fff;
+  text-shadow: none;
+}
+
+.meridian.radial .radial-node[aria-current='true'][data-tone='light'] .epoch-numeral {
+  color: #000;
+  text-shadow: none;
+}
+.meridian.radial .radial-node[aria-current='true'][data-tone='dark'] .epoch-numeral {
+  color: #fff;
+  text-shadow: none;
+}
