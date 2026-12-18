@@ -1,4 +1,3 @@
-// Modern Celestial Sky Canvas: deep field parallax, multi-layer twinkling stars, nebula clouds, and smooth orbital meteors
 (function () {
   const canvas = document.getElementById('starryNight');
   const cometCanvas = document.getElementById('cometNight');
@@ -9,10 +8,9 @@
   const cometCtx = cometCanvas.getContext('2d');
   const foregroundCtx = foregroundCanvas.getContext('2d');
 
-  // Exactly two foreground populations share one canvas and two parallax speeds.
   const DEPTH_STARS = [[], []];
   const DEPTH_COUNTS = [15, 9];
-  const DEPTH_COLORS = ['#8FB8DE', '#C8A45C'];   // page signal / brass
+  const DEPTH_COLORS = ['#8FB8DE', '#C8A45C'];
   const DEPTH_PARALLAX = [1.35, 1.85];
   function initDepthStars() {
     DEPTH_STARS.forEach((layer, layerIndex) => {
@@ -32,22 +30,17 @@
   let height = 0;
   let dpr = 1;
 
-  // Star catalog
   const STARS = [];
   const STAR_COUNT = 320;
   const COMETS = [];
 
-  // Colours come from the page's own tokens so the sky belongs to the design
-  // rather than sitting on top of it.
   const PALETTE = [
-    '#F4EFE3', // ivory
-    '#C8A45C', // brass
-    '#8FB8DE', // signal
+    '#F4EFE3',
+    '#C8A45C',
+    '#8FB8DE',
     '#F4EFE3',
   ];
 
-  /* Runtime-mutable: the sky must stop moving the moment the preference
-     changes, without a reload. */
   const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let REDUCE = mqReduced.matches;
 
@@ -86,7 +79,7 @@
         x: Math.random() * width,
         y: Math.random() * height,
         baseRadius: layer === 0 ? 0.65 : layer === 1 ? 1.1 : 1.8,
-        layer: layer, // 0: distant (slow parallax), 1: mid, 2: close
+        layer: layer,
         color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
         twinkleSpeed: 0.0004 + Math.random() * 0.0008,
         twinklePhase: Math.random() * Math.PI * 2,
@@ -95,16 +88,15 @@
     }
   }
 
-  // Smooth meteor/comet engine
-  const COMET_CAP = 18;                 // defensive: never let trails accumulate
+  const COMET_CAP = 18;
 
   function spawnComet(forcedSpeed, originX, originY) {
-    if (REDUCE || document.hidden) return;      // never spawn into a paused scene
-    if (COMETS.length >= COMET_CAP) return;     // bounded population
+    if (REDUCE || document.hidden) return;
+    if (COMETS.length >= COMET_CAP) return;
     const startX = originX !== undefined ? originX : Math.random() * (width * 0.8);
     const startY = originY !== undefined ? originY : Math.random() * (height * 0.35);
-    const angle = 0.58 + (Math.random() - 0.5) * 0.25; // ~33 degrees
-    const speed = forcedSpeed || (440 + Math.random() * 240); // px per second
+    const angle = 0.58 + (Math.random() - 0.5) * 0.25;
+    const speed = forcedSpeed || (440 + Math.random() * 240);
     const length = 90 + Math.random() * 110;
 
     COMETS.push({
@@ -119,13 +111,9 @@
     });
   }
 
-  // Periodic meteor shower: exactly every 1 minute (60,000 ms)
   const SHOWER_INTERVAL = 60000;
   let nextShowerTime = performance.now() + SHOWER_INTERVAL;
 
-  /* Shower timeouts are OWNED. A staggered shower can otherwise keep firing
-     after the user hides the tab or enables reduced motion, so every handle is
-     tracked and cancelled together. */
   const SHOWER_TIMERS = [];
   function cancelShowers() {
     while (SHOWER_TIMERS.length) clearTimeout(SHOWER_TIMERS.pop());
@@ -137,7 +125,7 @@
     for (let i = 0; i < total; i++) {
       const handle = setTimeout(() => {
         const at = SHOWER_TIMERS.indexOf(handle);
-        if (at >= 0) SHOWER_TIMERS.splice(at, 1);      // fired: release the handle
+        if (at >= 0) SHOWER_TIMERS.splice(at, 1);
         if (!REDUCE && !document.hidden) spawnComet(560 + Math.random() * 220);
       }, i * 280 + Math.random() * 320);
       SHOWER_TIMERS.push(handle);
@@ -145,7 +133,6 @@
     return true;
   };
 
-  // Click interaction: spawns exactly 1 meteor/comet originating near click point with a 1.5s cooldown
   let lastClickTime = 0;
   const CLICK_COOLDOWN = 1500;
 
@@ -155,14 +142,12 @@
     const now = performance.now();
     if (now - lastClickTime < CLICK_COOLDOWN) return;
     lastClickTime = now;
-    
-    // Spawn 1 meteor near the click location with slight upward-left trajectory origin
+
     const originX = Math.max(0, event.clientX - (80 + Math.random() * 60));
     const originY = Math.max(0, event.clientY - (60 + Math.random() * 40));
     spawnComet(520 + Math.random() * 180, originX, originY);
   }, { passive: true });
 
-  // Render loop
   let lastTime = performance.now();
   let nextAmbientComet = performance.now() + 6000 + Math.random() * 7000;
 
@@ -170,25 +155,20 @@
     const dt = Math.min((time - lastTime) / 1000, 0.1);
     lastTime = time;
 
-    // Trigger scheduled meteor shower every 1 minute
     if (!REDUCE && time >= nextShowerTime) {
       window.createMeteorShower(8);
       nextShowerTime = time + SHOWER_INTERVAL;
     }
 
-    // Occasional subtle ambient comet between showers
     if (!REDUCE && time > nextAmbientComet) {
       spawnComet();
       nextAmbientComet = time + 14000 + Math.random() * 16000;
     }
 
-    // Dynamic scroll offset
     const scrollY = window.scrollY || 0;
 
-    // Clear sky
     ctx.clearRect(0, 0, width, height);
 
-    // Subtle celestial gradient haze
     const haze = ctx.createRadialGradient(width * 0.5, height * 0.18, 50, width * 0.5, height * 0.35, width * 0.7);
     haze.addColorStop(0, 'rgba(38, 56, 94, 0.28)');
     haze.addColorStop(0.5, 'rgba(18, 25, 49, 0.14)');
@@ -220,8 +200,6 @@
     }
     ctx.globalAlpha = 1;
 
-    // Foreground depth: stars drift FASTER than the scrolling DOM (parallax > 1),
-    // so the overlay visually overtakes text rather than sitting behind it.
     foregroundCtx.clearRect(0, 0, width, height);
     for (let layerIndex = 0; layerIndex < DEPTH_STARS.length; layerIndex++) {
       const stars = DEPTH_STARS[layerIndex];
@@ -244,7 +222,6 @@
     }
     foregroundCtx.globalAlpha = 1;
 
-    // Draw comets
     cometCtx.clearRect(0, 0, width, height);
     for (let i = COMETS.length - 1; i >= 0; i--) {
       const c = COMETS[i];
@@ -272,7 +249,6 @@
       cometCtx.lineTo(tailX, tailY);
       cometCtx.stroke();
 
-      // Core head
       cometCtx.fillStyle = `rgba(255, 255, 255, ${c.alpha})`;
       cometCtx.beginPath();
       cometCtx.arc(c.x, c.y, 1.5, 0, Math.PI * 2);
@@ -280,22 +256,9 @@
     }
   }
 
-  /* ── Lifecycle ────────────────────────────────────────────────────────────
-     This renderer previously re-armed its own RAF unconditionally and ignored
-     prefers-reduced-motion completely: measured 39,235 sky paints over 2s with
-     reduced motion ON, which is MORE than the 23,637 it does when allowed to
-     animate. It also repainted the full sky at full rate while scrolled out of
-     view (23,637 -> 24,634). Both are fixed here.
-
-     The sky is ambient: when motion is unwelcome, paint one honest static frame
-     and stop. No twinkle, no comets, no showers, no endless loop. */
   let rafId = 0;
   let running = false;
 
-  /* One static frame, drawn with a fixed time so twinkle resolves to a stable
-     pattern rather than an arbitrary instant. */
-  /* Fixed timestamp so the twinkle resolves to one stable pattern: the sky looks
-     intentionally still rather than frozen at an arbitrary instant. */
   const STATIC_TIME = 42000;
 
   function paintStatic() {
@@ -316,7 +279,7 @@
     if (document.hidden) return;
     if (REDUCE) { paintStatic(); return; }
     running = true;
-    lastTime = performance.now();        // fresh baseline: no huge delta on resume
+    lastTime = performance.now();
     rafId = requestAnimationFrame(loop);
   }
 
@@ -329,9 +292,6 @@
     if (document.hidden) { stop(); cancelShowers(); } else start();
   });
 
-  /* Resizing an initialised canvas resets its bitmap, and under reduced motion no
-     loop is running to repaint it: measured sky coverage 99.69% -> 0% after one
-     resize. Re-paint the static frame whenever the sky is idle. */
   window.addEventListener('resize', () => {
     resize();
     if (!running) paintStatic();
@@ -343,7 +303,7 @@
     stop();
     if (REDUCE) {
       cancelShowers();
-      COMETS.length = 0;                 // drop in-flight trails
+      COMETS.length = 0;
       paintStatic();
     } else {
       start();
