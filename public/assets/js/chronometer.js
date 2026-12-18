@@ -1031,8 +1031,8 @@
     ctx.clearRect(0, 0, W, H);
 
     const faceA = faceAlpha(assemble);
-    const revealAt = (typeof window.__cronousReveal === 'number') ? window.__cronousReveal : -1;
-    const sinceReveal = revealAt < 0 ? -1 : nowMs - revealAt;
+    const revealAt = (typeof window.__cronousReveal === 'number') ? window.__cronousReveal : null;
+    const sinceReveal = revealAt === null ? -1 : nowMs - revealAt;
     const lineA = reduceMotion ? 1 : (sinceReveal < 0 ? 0 : smoothstep(Math.min(1, sinceReveal / ORBIT_LINE_MS)));
     const orbA = reduceMotion ? 1 : (sinceReveal < 0 ? 0 : smoothstep(Math.max(0, Math.min(1, (sinceReveal - ORBIT_ORB_DELAY_MS) / ORBIT_ORB_MS))));
 
@@ -1091,7 +1091,12 @@
     if (idleId) { clearInterval(idleId); idleId = 0; }
   }
 
+  let primed = false;
   function start() {
+    if (!primed) {
+      primed = true;
+      assembleStart = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    }
     if (running) return;
     if (document.hidden || !inView) return;
     if (reduceMotion) { frame(0); startIdleClock(); return; }
@@ -1129,5 +1134,23 @@
   else if (mqReduced.addListener) mqReduced.addListener(onPrefChange);
 
   if (reduceMotion) assemble = 1;
-  start();
+
+  function finish() {
+    assemble = 1;
+    window.__cronousAssemble = 1;
+    if (typeof window.__cronousReveal !== 'number') {
+      window.__cronousReveal = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - 6000;
+    }
+    frame(typeof performance !== 'undefined' ? performance.now() : Date.now());
+  }
+
+  window.__chrono = { start: start, finish: finish };
+
+  function arm() {
+    window.setTimeout(function () {
+      if (!window.__chronoClaimed) start();
+    }, 120);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm);
+  else arm();
 })();

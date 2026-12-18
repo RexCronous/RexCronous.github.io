@@ -36,6 +36,8 @@
     var el = $('#loader');
     if (!el) return;
 
+    window.__chronoClaimed = true;
+
     var count = $('#loader-count');
     var tail = $('#loader-tail');
     var done = false;
@@ -56,48 +58,58 @@
     var RETURNING = readReturnIntent();
     var REPLAY = (navType === 'back_forward');
     var SOFT_RELOAD = (navType === 'reload') && (DEV || !FULL_FETCH);
-    var HASH = (window.location.hash || '').length > 1;
-    var pendingHash = HASH ? window.location.hash : '';
+    var pendingHash = window.__cronousHash || '';
+    if (pendingHash === '#top') pendingHash = '';
     var PLAY = !(RETURNING || REPLAY || SOFT_RELOAD);
 
-    function goToHash() {
-      if (!pendingHash) return;
+    var WARP_DELAY_MS = 1400;
+    var WARP_JUMP_MS = 280;
+    var WARP_MS = 1000;
+
+    var warpEl = $('#warp');
+
+    function jumpTo(hash) {
       var t = null;
-      try { t = document.querySelector(pendingHash); } catch (e) { t = null; }
-      if (!t) return;
-      try { history.replaceState(null, '', pendingHash); } catch (e) {}
-      t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      if (hash) { try { t = document.querySelector(hash); } catch (e) { t = null; } }
+      var prev = document.documentElement.style.scrollBehavior;
+      document.documentElement.style.scrollBehavior = 'auto';
+      if (t) t.scrollIntoView({ block: 'start' });
+      else window.scrollTo(0, 0);
+      document.documentElement.style.scrollBehavior = prev;
+      if (hash) { try { history.replaceState(null, '', hash); } catch (e) {} }
       nudgeScroll();
     }
 
+    function warpTo(hash) {
+      if (!hash) return;
+      if (!warpEl || reduce) { jumpTo(hash); return; }
+      warpEl.classList.remove('is-flying');
+      void warpEl.offsetWidth;
+      warpEl.classList.add('is-flying');
+      window.setTimeout(function () { jumpTo(hash); }, WARP_JUMP_MS);
+      window.setTimeout(function () { warpEl.classList.remove('is-flying'); }, WARP_MS);
+    }
+
+    window.cronousWarp = warpTo;
+
     if (!PLAY) {
       if (RETURNING) consumeReturnIntent();
+      document.documentElement.classList.add('skip-intro');
+      document.documentElement.classList.add('booted');
+      document.documentElement.classList.add('sky-open');
+
+      if (pendingHash) jumpTo(pendingHash);
 
       window.__cronousReveal = nowMs() - 6000;
+      if (window.__chrono) window.__chrono.finish();
+
       el.setAttribute('aria-hidden', 'true');
       document.body.classList.add('is-revealed');
-      document.documentElement.classList.add('booted');
       document.documentElement.style.overflow = '';
 
-      var jump = function () {
-        var h = window.location.hash;
-        var t = null;
-        if (h && h.length > 1) { try { t = document.querySelector(h); } catch (e) { t = null; } }
-        var prev = document.documentElement.style.scrollBehavior;
-        document.documentElement.style.scrollBehavior = 'auto';
-        if (t) t.scrollIntoView({ block: 'start' });
-        document.documentElement.style.scrollBehavior = prev;
-        nudgeScroll();
-      };
-
-      if (RETURNING) {
-        jump();
-        window.setTimeout(jump, 120);
-      } else if (HASH) {
-        jump();
-      } else {
-        nudgeScroll();
-      }
+      if (RETURNING && pendingHash) window.setTimeout(function () { jumpTo(pendingHash); }, 120);
+      nudgeScroll();
+      if (window.__chrono) window.__chrono.start();
 
       window.addEventListener('popstate', function () {
         var h = window.location.hash;
@@ -114,16 +126,14 @@
     var prevBehavior = document.documentElement.style.scrollBehavior;
     document.documentElement.style.scrollBehavior = 'auto';
 
-    if (pendingHash) {
-      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
-    }
-
     var pin = 0;
     (function pinTop() {
       window.scrollTo(0, 0);
       if (++pin < 8) requestAnimationFrame(pinTop);
       else document.documentElement.style.scrollBehavior = prevBehavior;
     })();
+
+    if (window.__chrono) window.__chrono.start();
 
     function reveal() {
       if (done) return;
@@ -135,14 +145,10 @@
       el.setAttribute('aria-hidden', 'true');
 
       document.removeEventListener('keydown', onKey);
-      if (HASH) window.setTimeout(goToHash, 850);
+      if (pendingHash) window.setTimeout(function () { warpTo(pendingHash); }, reduce ? 0 : WARP_DELAY_MS);
     }
 
     function onKey() { reveal(); }
-
-    window.addEventListener('load', function () {
-      if (!done && !PLAY && window.scrollY > 2) reveal();
-    });
 
     var heroItems = document.querySelectorAll('.hero-inner > *');
     Array.prototype.forEach.call(heroItems, function (node, i) {

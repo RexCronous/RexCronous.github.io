@@ -2258,6 +2258,76 @@ html.js.booted .starry-foreground { opacity: 0.4; }
 html.js.sky-open .comet-night,
 html.js.booted .comet-night       { opacity: 1; }
 
+html.js.skip-intro .starry-night,
+html.js.skip-intro .starry-foreground,
+html.js.skip-intro .comet-night { transition: none; }
+
+html.js.skip-intro .hero-inner > *,
+html.js.skip-intro .hero-grid > .hero-col {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.warp {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  contain: strict;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(circle at 50% 42%,
+      rgba(214, 236, 255, 0.75) 0%,
+      rgba(122, 172, 255, 0.22) 16%,
+      rgba(7, 10, 18, 0) 44%);
+  transition: opacity 320ms var(--ease-out);
+}
+.warp.is-flying { opacity: 1; transition-duration: 110ms; }
+
+.warp::before,
+.warp::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 150vmax;
+  height: 150vmax;
+  margin: -75vmax 0 0 -75vmax;
+  opacity: 0;
+  transform: scale(0.14);
+  background: repeating-conic-gradient(
+    rgba(228, 242, 255, 0.9) 0deg 0.32deg,
+    rgba(138, 180, 255, 0.28) 0.32deg 0.72deg,
+    rgba(7, 10, 18, 0) 0.72deg 2.8deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%,
+    rgba(0, 0, 0, 0) 3%, #000 15%, rgba(0, 0, 0, 0.9) 32%, rgba(0, 0, 0, 0) 58%);
+  mask-image: radial-gradient(circle at 50% 50%,
+    rgba(0, 0, 0, 0) 3%, #000 15%, rgba(0, 0, 0, 0.9) 32%, rgba(0, 0, 0, 0) 58%);
+  will-change: transform, opacity;
+}
+.warp.is-flying::before { animation: warp-tunnel 900ms cubic-bezier(0.16, 0.62, 0.24, 1) both; }
+.warp.is-flying::after  { animation: warp-tunnel-b 940ms cubic-bezier(0.16, 0.62, 0.24, 1) 40ms both; }
+
+@keyframes warp-tunnel {
+  0%   { opacity: 0; transform: scale(0.14) rotate(0deg); }
+  10%  { opacity: 1; }
+  55%  { opacity: 0.85; }
+  100% { opacity: 0; transform: scale(2.5) rotate(4deg); }
+}
+@keyframes warp-tunnel-b {
+  0%   { opacity: 0; transform: scale(0.32) rotate(19deg); }
+  12%  { opacity: 0.7; }
+  100% { opacity: 0; transform: scale(2.1) rotate(11deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .warp { display: none; }
+}
+
 .meridian.radial {
   width: 200px;
   padding: 24px 8px 18px;
