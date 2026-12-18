@@ -12,6 +12,11 @@
   const DEPTH_COUNTS = [15, 9];
   const DEPTH_COLORS = ['#8FB8DE', '#C8A45C'];
   const DEPTH_PARALLAX = [1.35, 1.85];
+  function circlePath(g, x, y, r) {
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+  }
+
   function initDepthStars() {
     DEPTH_STARS.forEach((layer, layerIndex) => {
       layer.length = 0;
@@ -223,15 +228,13 @@
       ctx.fillStyle = s.color;
       ctx.globalAlpha = alpha;
 
-      ctx.beginPath();
-      ctx.arc(s.x, drawY, s.baseRadius, 0, Math.PI * 2);
+      circlePath(ctx, s.x, drawY, s.baseRadius);
       ctx.fill();
 
       if (s.layer === 2 && alpha > STAR_HALO_ABOVE) {
         ctx.fillStyle = s.color;
         ctx.globalAlpha = (alpha - STAR_HALO_ABOVE) * STAR_HALO_GAIN;
-        ctx.beginPath();
-        ctx.arc(s.x, drawY, s.baseRadius * STAR_HALO_RADIUS, 0, Math.PI * 2);
+        circlePath(ctx, s.x, drawY, s.baseRadius * STAR_HALO_RADIUS);
         ctx.fill();
       }
     }
@@ -249,12 +252,10 @@
         const alpha = DEPTH_ALPHA_BASE + DEPTH_ALPHA_AMP
           * (DEPTH_PULSE_BASE + DEPTH_PULSE_AMP * Math.sin(time * DEPTH_PULSE_SPEED + s.phase));
         foregroundCtx.globalAlpha = alpha;
-        foregroundCtx.beginPath();
-        foregroundCtx.arc(s.x, drawY, s.r, 0, Math.PI * 2);
+        circlePath(foregroundCtx, s.x, drawY, s.r);
         foregroundCtx.fill();
         foregroundCtx.globalAlpha = alpha * DEPTH_HALO_ALPHA;
-        foregroundCtx.beginPath();
-        foregroundCtx.arc(s.x, drawY, s.r * DEPTH_HALO_RADIUS, 0, Math.PI * 2);
+        circlePath(foregroundCtx, s.x, drawY, s.r * DEPTH_HALO_RADIUS);
         foregroundCtx.fill();
       }
     }
@@ -290,8 +291,7 @@
       cometCtx.stroke();
 
       cometCtx.fillStyle = `rgba(255, 255, 255, ${c.alpha})`;
-      cometCtx.beginPath();
-      cometCtx.arc(c.x, c.y, COMET_HEAD_RADIUS, 0, Math.PI * 2);
+      circlePath(cometCtx, c.x, c.y, COMET_HEAD_RADIUS);
       cometCtx.fill();
     }
   }

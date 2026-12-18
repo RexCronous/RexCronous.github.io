@@ -31,8 +31,15 @@
   const RING_SEGMENTS = 160;
   const FRONT_ARC_OVERSCAN = 14;
 
+  const TAU = Math.PI * 2;
+
   function pathTo(g, x, y, first) {
     if (first) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+
+  function circlePath(g, x, y, r) {
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
   }
 
   function strokeSpiral(g, cx, cy, spec) {
@@ -131,7 +138,7 @@
     }
     guiCtx.clearRect(0, 0, W, H);
     guiCtx.save();
-    guiCtx.beginPath(); guiCtx.arc(cx, cy, R, 0, Math.PI * 2); guiCtx.clip();
+    circlePath(guiCtx, cx, cy, R); guiCtx.clip();
     paintGuilloche(guiCtx, cx, cy, R);
     guiCtx.restore();
     guiKeyW = W; guiKeyH = H;
@@ -335,8 +342,7 @@
     const P = (rad, ang) => [cx + Math.sin(ang) * rad, cy - Math.cos(ang) * rad];
 
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, rRoot * 0.995, 0, Math.PI * 2);
+    circlePath(ctx, cx, cy, rRoot * 0.995);
     ctx.arc(cx, cy, rRimIn, 0, Math.PI * 2, true);
     ctx.fillStyle = `rgba(14,20,34,${Math.min(0.42, alpha * 0.62)})`;
     ctx.fill('evenodd');
@@ -357,8 +363,7 @@
     ctx.closePath();
     ctx.stroke();
 
-    ctx.beginPath();
-    ctx.arc(cx, cy, rRimIn, 0, Math.PI * 2);
+    circlePath(ctx, cx, cy, rRimIn);
     ctx.stroke();
     ctx.beginPath();
     for (let k = 0; k < spokes; k++) {
@@ -367,8 +372,7 @@
       ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]);
     }
     ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx, cy, rHub, 0, Math.PI * 2);
+    circlePath(ctx, cx, cy, rHub);
     ctx.stroke();
     ctx.restore();
   }
@@ -414,7 +418,7 @@
     const R = dialR;
 
     ctx.save();
-    ctx.beginPath(); ctx.arc(cx, cy, dialR, 0, Math.PI * 2); ctx.clip();
+    circlePath(ctx, cx, cy, dialR); ctx.clip();
 
     const onionPlate = faceAlpha(assemble);
 
@@ -471,7 +475,7 @@
     const circle = (r, alpha, w) => {
       ctx.strokeStyle = `rgba(${INK_BRASS},${alpha})`;
       ctx.lineWidth = Math.max(0.8, R * w);
-      ctx.beginPath(); ctx.arc(cx, cy, r * R, 0, Math.PI * 2); ctx.stroke();
+      circlePath(ctx, cx, cy, r * R); ctx.stroke();
     };
     circle(R_CANCER, 0.90, 0.008);
     drawKnurl(cx, cy, R * R_CANCER, 132, 0.30);
@@ -480,7 +484,7 @@
 
     {
       ctx.save();
-      ctx.beginPath(); ctx.arc(cx, cy, R * 1.000, 0, Math.PI * 2); ctx.clip();
+      circlePath(ctx, cx, cy, R * 1.000); ctx.clip();
       if (onionPlate < 1) {
         paintGuilloche(ctx, cx, cy, R);
       } else {
@@ -500,11 +504,11 @@
     ctx.save();
     ctx.strokeStyle = `rgba(${INK_BRASS},0.85)`;
     ctx.lineWidth = Math.max(1.2, R * 0.011);
-    ctx.beginPath(); ctx.arc(zcx, zcy, zr, 0, Math.PI * 2); ctx.stroke();
+    circlePath(ctx, zcx, zcy, zr); ctx.stroke();
     ctx.strokeStyle = `rgba(${INK_BRASS},0.35)`;
     ctx.lineWidth = Math.max(0.6, R * 0.003);
-    ctx.beginPath(); ctx.arc(zcx, zcy, zr - R * 0.028, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(zcx, zcy, zr + R * 0.028, 0, Math.PI * 2); ctx.stroke();
+    circlePath(ctx, zcx, zcy, zr - R * 0.028); ctx.stroke();
+    circlePath(ctx, zcx, zcy, zr + R * 0.028); ctx.stroke();
     for (let i = 0; i < 12; i++) {
       const a = za + (i / 12) * Math.PI * 2;
       ctx.beginPath();
@@ -534,9 +538,9 @@
     sg.addColorStop(0.42, `rgba(${INK_BRASS},0.92)`);
     sg.addColorStop(1, `rgba(${INK_BRASS},0)`);
     ctx.fillStyle = sg;
-    ctx.beginPath(); ctx.arc(sx, sy, R * 0.055, 0, Math.PI * 2); ctx.fill();
+    circlePath(ctx, sx, sy, R * 0.055); ctx.fill();
     ctx.fillStyle = `rgba(${INK_BRASS},1)`;
-    ctx.beginPath(); ctx.arc(sx, sy, R * 0.018, 0, Math.PI * 2); ctx.fill();
+    circlePath(ctx, sx, sy, R * 0.018); ctx.fill();
     ctx.restore();
 
     const synodic = ((now.getTime() / MS_PER_DAY) % SYNODIC_MONTH_DAYS);
@@ -545,7 +549,7 @@
     const mx = cx + mx0, my = cy + my0;
     ctx.save();
     ctx.fillStyle = `rgba(${INK_STELLAR},0.92)`;
-    ctx.beginPath(); ctx.arc(mx, my, R * 0.019, 0, Math.PI * 2); ctx.fill();
+    circlePath(ctx, mx, my, R * 0.019); ctx.fill();
     ctx.fillStyle = 'rgba(4,7,16,0.80)';
     const ph = (synodic / SYNODIC_MONTH_DAYS) * Math.PI * 2;
     ctx.beginPath(); ctx.arc(mx, my, R * 0.019, -Math.PI / 2 + ph, -Math.PI / 2 + ph + Math.PI); ctx.fill();
@@ -590,7 +594,7 @@
       const br = M.barrel.r * R;
       drawGearRing(bx, by, br * 0.97, M.barrel.teeth,
                    M.barrel.rate * baseOmega * chainSecs, 0.60, 6);
-      ctx.beginPath(); ctx.arc(bx, by, br * 0.52, 0, Math.PI * 2);
+      circlePath(ctx, bx, by, br * 0.52);
       ctx.fillStyle = `rgba(12,18,31,0.55)`; ctx.fill();
       drawKnurl(bx, by, br * 0.34, 26, 0.55);
       drawGearRing(bx, by, br * 0.30, 22, chainSecs * 0.56, 0.5, 0);
@@ -638,7 +642,7 @@
       ctx.save();
       ctx.globalAlpha = pBal;
       const [bx, by] = at(M.balance), br = M.balance.r * R;
-      ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2);
+      circlePath(ctx, bx, by, br);
       ctx.strokeStyle = `rgba(${INK_BRASS},0.62)`;
       ctx.lineWidth = Math.max(1.4, br * 0.055); ctx.stroke();
       ctx.beginPath();
@@ -655,7 +659,7 @@
         const sa = (k / 8) * Math.PI * 2 + chainSecs * 2.2;
         const sx2 = bx + Math.sin(sa) * br * 0.88;
         const sy2 = by - Math.cos(sa) * br * 0.88;
-        ctx.beginPath(); ctx.arc(sx2, sy2, Math.max(1.1, br * 0.045), 0, Math.PI * 2);
+        circlePath(ctx, sx2, sy2, Math.max(1.1, br * 0.045));
         ctx.fillStyle = `rgba(${INK_BRASS},0.85)`; ctx.fill();
         ctx.strokeStyle = 'rgba(6,10,19,0.9)';
         ctx.lineWidth = Math.max(0.5, br * 0.016); ctx.stroke();
@@ -684,8 +688,7 @@
       ctx.moveTo(-L * 0.52, 0); ctx.lineTo(-L * 0.52, +L * 0.22);
       ctx.moveTo(L * 0.52, 0); ctx.lineTo(L * 0.52, 0);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, 0, Math.max(1.6, L * 0.11), 0, Math.PI * 2);
+      circlePath(ctx, 0, 0, Math.max(1.6, L * 0.11));
       ctx.fillStyle = `rgba(9,13,24,0.9)`; ctx.fill();
       ctx.strokeStyle = `rgba(${INK_BRASS},0.7)`; ctx.stroke();
       ctx.restore();
@@ -732,11 +735,11 @@
       g.addColorStop(0, 'rgba(226,120,120,0.95)');
       g.addColorStop(0.55, 'rgba(168,58,72,0.92)');
       g.addColorStop(1, 'rgba(74,22,34,0.95)');
-      ctx.beginPath(); ctx.arc(jx, jy, jr, 0, Math.PI * 2);
+      circlePath(ctx, jx, jy, jr);
       ctx.fillStyle = g; ctx.fill();
       ctx.strokeStyle = `rgba(${INK_BRASS},0.75)`;
       ctx.lineWidth = Math.max(0.8, jr * 0.30); ctx.stroke();
-      ctx.beginPath(); ctx.arc(jx - jr * 0.28, jy - jr * 0.28, jr * 0.26, 0, Math.PI * 2);
+      circlePath(ctx, jx - jr * 0.28, jy - jr * 0.28, jr * 0.26);
       ctx.fillStyle = 'rgba(255,214,214,0.75)'; ctx.fill();
       ctx.restore();
     });
@@ -751,15 +754,14 @@
     const pRing = ease(seg(0.80, 0.96)) * onionPlate;
     ctx.save();
     ctx.globalAlpha = pRing;
-    ctx.beginPath();
-    ctx.arc(cx, cy, ringR + ringW / 2, 0, Math.PI * 2);
+    circlePath(ctx, cx, cy, ringR + ringW / 2);
     ctx.arc(cx, cy, ringR - ringW / 2, 0, Math.PI * 2, true);
     ctx.fillStyle = 'rgba(6,10,19,0.96)';
     ctx.fill('evenodd');
     ctx.strokeStyle = `rgba(${INK_BRASS},0.55)`;
     ctx.lineWidth = Math.max(1, R * 0.004);
-    ctx.beginPath(); ctx.arc(cx, cy, ringR + ringW / 2, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, cy, ringR - ringW / 2, 0, Math.PI * 2); ctx.stroke();
+    circlePath(ctx, cx, cy, ringR + ringW / 2); ctx.stroke();
+    circlePath(ctx, cx, cy, ringR - ringW / 2); ctx.stroke();
 
     for (let i = 0; i < 96; i++) {
       const a = (i / 96) * Math.PI * 2;
@@ -801,8 +803,7 @@
           barrelR = R * 0.175 * (0.55 + 0.45 * pDrum);
     ctx.save();
     ctx.globalAlpha = pDrum;
-    ctx.beginPath();
-    ctx.arc(barrelX, barrelY, barrelR, 0, Math.PI * 2);
+    circlePath(ctx, barrelX, barrelY, barrelR);
     ctx.fillStyle = 'rgba(11,16,28,0.94)'; ctx.fill();
     ctx.strokeStyle = `rgba(${INK_BRASS},0.70)`;
     ctx.lineWidth = Math.max(1.2, R * 0.009);
@@ -812,7 +813,7 @@
     strokeSpiral(ctx, barrelX, barrelY, {
       steps: 220, turns: 3.2, r0: barrelR * 0.20, r1: barrelR * 0.82,
     });
-    ctx.beginPath(); ctx.arc(barrelX, barrelY, barrelR * 0.14, 0, Math.PI * 2);
+    circlePath(ctx, barrelX, barrelY, barrelR * 0.14);
     ctx.fillStyle = 'rgba(9,13,24,0.95)'; ctx.fill();
     ctx.strokeStyle = `rgba(${INK_BRASS},0.85)`;
     ctx.lineWidth = Math.max(0.9, R * 0.005); ctx.stroke();
@@ -823,7 +824,7 @@
       if (pDrum <= 0) return;
       ctx.save();
       ctx.globalAlpha = pDrum;
-      ctx.beginPath(); ctx.arc(x, y, Math.max(2, R * 0.016), 0, Math.PI * 2);
+      circlePath(ctx, x, y, Math.max(2, R * 0.016));
       ctx.fillStyle = 'rgba(12,17,30,0.95)'; ctx.fill();
       ctx.strokeStyle = `rgba(${INK_BRASS},0.55)`;
       ctx.lineWidth = Math.max(0.8, R * 0.004); ctx.stroke();
@@ -841,26 +842,26 @@
     const lensR = mpR * LENS_RATIO;
     ctx.save();
     ctx.globalAlpha = onionPlate;
-    ctx.beginPath(); ctx.arc(mpX, mpY, mpR, 0, Math.PI * 2);
+    circlePath(ctx, mpX, mpY, mpR);
     ctx.fillStyle = 'rgba(7,10,20,0.96)'; ctx.fill();
     ctx.strokeStyle = `rgba(${INK_BRASS},0.72)`;
     ctx.lineWidth = Math.max(1.2, R * 0.008); ctx.stroke();
-    ctx.beginPath(); ctx.arc(mpX, mpY, mpR * 0.92, 0, Math.PI * 2);
+    circlePath(ctx, mpX, mpY, mpR * 0.92);
     ctx.strokeStyle = `rgba(${INK_BRASS},0.26)`; ctx.stroke();
 
     const lunT = ((now.getTime() / MS_PER_DAY) % SYNODIC_MONTH_DAYS) / SYNODIC_MONTH_DAYS;
     const lcx = mpX, lcy = mpY;
     ctx.save();
-    ctx.beginPath(); ctx.arc(lcx, lcy, lensR, 0, Math.PI * 2); ctx.clip();
+    circlePath(ctx, lcx, lcy, lensR); ctx.clip();
     ctx.fillStyle = `rgba(6,9,18,1)`;
-    ctx.beginPath(); ctx.arc(lcx, lcy, lensR, 0, Math.PI * 2); ctx.fill();
+    circlePath(ctx, lcx, lcy, lensR); ctx.fill();
     ctx.fillStyle = `rgba(${INK_IVORY},0.80)`;
     ctx.beginPath(); ctx.arc(lcx, lcy, lensR, -Math.PI/2, Math.PI/2); ctx.fill();
     ctx.translate(lcx, lcy); ctx.rotate(lunT * Math.PI * 2); ctx.translate(-lcx, -lcy);
     ctx.fillStyle = `rgba(6,9,18,1)`;
     ctx.beginPath(); ctx.arc(lcx, lcy, lensR, -Math.PI/2, Math.PI/2); ctx.fill();
     ctx.restore();
-    ctx.beginPath(); ctx.arc(lcx, lcy, lensR, 0, Math.PI * 2);
+    circlePath(ctx, lcx, lcy, lensR);
     ctx.strokeStyle = `rgba(${INK_BRASS},0.55)`;
     ctx.lineWidth = Math.max(0.8, R * 0.004); ctx.stroke();
     ctx.restore();
@@ -889,7 +890,7 @@
     ctx.moveTo(eotX, eotY);
     ctx.lineTo(eotX + Math.sin(ea) * R * 0.088, eotY + Math.cos(ea) * R * 0.088);
     ctx.stroke();
-    ctx.beginPath(); ctx.arc(eotX, eotY, Math.max(1.6, R * 0.011), 0, Math.PI * 2);
+    circlePath(ctx, eotX, eotY, Math.max(1.6, R * 0.011));
     ctx.fillStyle = `rgba(${INK_BRASS},0.9)`; ctx.fill();
     ctx.restore();
     const pHands = ease(seg(0.86, 1.0)) * onionPlate;
@@ -910,9 +911,9 @@
     ctx.fillStyle = '#f1c66b';
     ctx.strokeStyle = '#04070f';
     ctx.lineWidth = Math.max(1.2, R * 0.006);
-    ctx.beginPath(); ctx.arc(cx, cy, Math.max(3, R * 0.026), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    circlePath(ctx, cx, cy, Math.max(3, R * 0.026)); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#04070f';
-    ctx.beginPath(); ctx.arc(cx, cy, Math.max(1, R * 0.009), 0, Math.PI * 2); ctx.fill();
+    circlePath(ctx, cx, cy, Math.max(1, R * 0.009)); ctx.fill();
     ctx.restore();
 
     if (faceIris) ctx.restore();
@@ -965,8 +966,7 @@
     }
 
     if (spec.blade !== 'needle') {
-      ctx.beginPath();
-      ctx.arc(tailX, tailY, w * 0.52, 0, Math.PI * 2);
+      circlePath(ctx, tailX, tailY, w * 0.52);
       ctx.fill();
     }
     ctx.restore();
@@ -989,7 +989,7 @@
     ctx.fillStyle = g;
     ctx.shadowColor = `rgba(${glow},0.9)`;
     ctx.shadowBlur = (behind ? 4 : 10) * dpr;
-    ctx.beginPath(); ctx.arc(px, py, r * 1.9, 0, Math.PI * 2); ctx.fill();
+    circlePath(ctx, px, py, r * 1.9); ctx.fill();
     ctx.restore();
   }
 
