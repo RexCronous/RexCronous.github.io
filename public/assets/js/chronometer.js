@@ -74,9 +74,9 @@
 
   let W = 0, H = 0, S = 0, dpr = 1;
 
-  let guiCanvas = null;
-  let guiCtx = null;
-  let guiKeyW = 0, guiKeyH = 0;
+  let guiLayers = null;
+  let guiSide = 0;
+  let guiKey = '';
 
   function makeGuillocheSurface(w, h) {
     if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
@@ -85,7 +85,7 @@
     return c;
   }
 
-  function invalidateGuilloche() { guiKeyW = 0; guiKeyH = 0; }
+  function invalidateGuilloche() { guiKey = ''; }
 
   const GUILLOCHE_INNER = 0.445;
   const GUILLOCHE_WAVES = 76;
@@ -95,6 +95,9 @@
   const GUILLOCHE_SWIRL = 6;
   const GUILLOCHE_WIDTH = 0.0026;
   const GUILLOCHE_PHASE = Math.PI / 2;
+  const GUILLOCHE_PAD = 6;
+  const GUILLOCHE_SPIN_BRASS = 0.055;
+  const GUILLOCHE_SPIN_STELLAR = -0.037;
 
   function strokeWaveBand(g, cx, cy, R, spec) {
     const r0 = R * GUILLOCHE_INNER;
@@ -114,34 +117,54 @@
     g.stroke();
   }
 
-  function paintGuilloche(g, cx, cy, R) {
-    strokeWaveBand(g, cx, cy, R, {
-      phase: 0, warp: Math.sin,
-      strokeStyle: `rgba(${INK_BRASS},0.17)`,
-    });
-    strokeWaveBand(g, cx, cy, R, {
-      phase: GUILLOCHE_PHASE, warp: Math.cos,
-      strokeStyle: `rgba(${INK_STELLAR},0.095)`,
-    });
+  function guillocheBands() {
+    return [
+      {
+        phase: 0, warp: Math.sin, spin: GUILLOCHE_SPIN_BRASS,
+        strokeStyle: `rgba(${INK_BRASS},0.17)`,
+      },
+      {
+        phase: GUILLOCHE_PHASE, warp: Math.cos, spin: GUILLOCHE_SPIN_STELLAR,
+        strokeStyle: `rgba(${INK_STELLAR},0.095)`,
+      },
+    ];
   }
 
-  function ensureGuilloche(cx, cy, R) {
-    if (guiKeyW === W && guiKeyH === H && guiCanvas) return;
-    if (!guiCanvas) {
-      guiCanvas = makeGuillocheSurface(W, H);
-      guiCtx = guiCanvas.getContext('2d');
+  // Each band is baked once per size; animating the plate is then two transformed
+  // blits per frame instead of ~13k trig calls plus ~13k path segments.
+  function ensureGuilloche(R) {
+    const side = Math.ceil(2 * R + 2 * GUILLOCHE_PAD);
+    const key = side + '@' + dpr;
+    if (key === guiKey && guiLayers) return;
+    const px = Math.ceil(side * dpr);
+    const c = side / 2;
+    guiLayers = guillocheBands().map((spec) => {
+      const surface = makeGuillocheSurface(px, px);
+      const g = surface.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, side, side);
+      g.save();
+      circlePath(g, c, c, R);
+      g.clip();
+      strokeWaveBand(g, c, c, R, spec);
+      g.restore();
+      return { surface, spin: spec.spin };
+    });
+    guiSide = side;
+    guiKey = key;
+  }
+
+  function paintGuilloche(ctx, cx, cy, R, seconds) {
+    ensureGuilloche(R);
+    for (const layer of guiLayers) {
+      const angle = seconds * layer.spin;
+      ctx.save();
+      ctx.imageSmoothingQuality = 'high';
+      ctx.translate(cx, cy);
+      if (angle) ctx.rotate(angle);
+      ctx.drawImage(layer.surface, -guiSide / 2, -guiSide / 2, guiSide, guiSide);
+      ctx.restore();
     }
-    if (guiCanvas.width !== W || guiCanvas.height !== H) {
-      guiCanvas.width = W;
-      guiCanvas.height = H;
-      guiCtx = guiCanvas.getContext('2d');
-    }
-    guiCtx.clearRect(0, 0, W, H);
-    guiCtx.save();
-    circlePath(guiCtx, cx, cy, R); guiCtx.clip();
-    paintGuilloche(guiCtx, cx, cy, R);
-    guiCtx.restore();
-    guiKeyW = W; guiKeyH = H;
   }
   let scrollProgress = 0;
 
@@ -413,7 +436,7 @@
     return smoothstep((a - ORB_FROM) / (ORB_TO - ORB_FROM));
   }
 
-  function drawDial(cx, cy, dialR, now) {
+  function drawDial(cx, cy, dialR, now, seconds) {
     const sun = sunPosition(now);
     const R = dialR;
 
@@ -482,15 +505,10 @@
     circle(R_EQUATOR, 0.30, 0.0035);
     circle(R_CANCER, 0.30, 0.0035);
 
-    {
+    if (onionPlate > 0) {
       ctx.save();
       circlePath(ctx, cx, cy, R * 1.000); ctx.clip();
-      if (onionPlate < 1) {
-        paintGuilloche(ctx, cx, cy, R);
-      } else {
-        ensureGuilloche(cx, cy, R);
-        ctx.drawImage(guiCanvas, 0, 0);
-      }
+      paintGuilloche(ctx, cx, cy, R, seconds);
       ctx.restore();
     }
 
@@ -1038,7 +1056,7 @@
       if (z < 0) drawOrb({ x: sx, y: sy, size: o.size * 0.85, depthK: s }, o.glow, true, orbA, orbA);
     }
 
-    drawDial(face.cx, face.cy, dialR, now);
+    drawDial(face.cx, face.cy, dialR, now, t / 1000);
 
     for (const ring of RINGS) {
       const pts = cache[ring.key];
