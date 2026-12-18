@@ -1,0 +1,308 @@
+---
+import { getCollection } from 'astro:content';
+import { epochLabel } from '../../lib/epoch';
+import Base from '../../layouts/Base.astro';
+
+export async function getStaticPaths() {
+  const records = (await getCollection('records', ({ data }) => data.order))
+    .sort((a, b) => a.data.order - b.data.order);
+  return records.map((entry, i) => ({
+    params: { slug: entry.id.replace(/^\d+-/, '') },
+    props: {
+      entry,
+      prev: records[(i - 1 + records.length) % records.length],
+      next: records[(i + 1) % records.length],
+      index: i,
+      total: records.length,
+    },
+  }));
+}
+
+const { entry, prev, next, index, total } = Astro.props;
+const r = entry.data;
+const slugOf = (e) => e.id.replace(/^\d+-/, '');
+const epochOf = (e) => epochLabel(e.data.epoch);
+
+const STATUS_LABEL = { live: 'live', dev: 'in development', experimental: 'experimental', planned: 'planned' };
+
+const CATEGORY_LABEL = {
+  languages: 'Languages',
+  frameworks: 'Frameworks',
+  frontend: 'Frontend',
+  backend: 'Backend',
+  mobile: 'Mobile',
+  database: 'Database',
+  runtime: 'Runtime',
+  infrastructure: 'Infrastructure',
+  engine: 'Engine',
+  supporting: 'Supporting tools',
+};
+const CATEGORY_ORDER = Object.keys(CATEGORY_LABEL);
+const techGroups = CATEGORY_ORDER
+  .filter((k) => Array.isArray(r.technology[k]) && r.technology[k].length > 0)
+  .map((k) => ({ key: k, label: CATEGORY_LABEL[k], items: r.technology[k] }));
+
+const ev = r.evidence;
+const EVIDENCE_LABEL = {
+  screenshot: 'Product screenshot',
+  diagram: 'Technical diagram',
+  emblem: 'Project emblem',
+  none: 'No imagery recorded',
+};
+const EVIDENCE_NOTE = {
+  screenshot: null,
+  diagram: 'A diagram of how the system is put together, not a screenshot of it running.',
+  emblem:
+    'The engraving is a public-domain astronomical plate, reused here as the project mark. It is not a capture of this project, and none is recorded.',
+  none: null,
+};
+
+let n = 1;
+const sec = () => String(n++).padStart(2, '0');
+---
+
+<Base
+  title={`${r.name} — CRONOUS`}
+  description={r.thesis}
+  active="catalogue"
+>
+  <main class="dossier" id="main">
+    <article class="wrap dossier-wrap">
+
+      <nav class="dossier-back" aria-label="Breadcrumb">
+        <a href="/#catalogue">← Constellation</a>
+        <span class="dossier-back-sep" aria-hidden="true">/</span>
+        <span aria-current="page">{r.name}</span>
+      </nav>
+
+      <header class="dossier-head">
+        <div class="dossier-head-meta">
+          <span class="dossier-numeral" aria-hidden="true">{r.numeral}</span>
+          <span class="dossier-count">{String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</span>
+        </div>
+        <h1 class="dossier-name">{r.name}</h1>
+        <p class="dossier-thesis">{r.thesis}</p>
+        <dl class="dossier-facts">
+          <div><dt>Status</dt><dd><span class={`status status--${r.status}`}>{STATUS_LABEL[r.status]}</span> · {r.statusNote}</dd></div>
+          <div><dt>Category</dt><dd>{r.category}</dd></div>
+          <div><dt>Period</dt><dd>{epochOf(entry)}</dd></div>
+          <div><dt>Role</dt><dd>{r.role}</dd></div>
+          <div>
+            <dt>Open</dt>
+            <dd>
+              {r.links.length > 0
+                ? r.links.map((l) => <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>)
+                : <span class="dossier-open-none">No public destination</span>}
+            </dd>
+          </div>
+        </dl>
+      </header>
+
+      <section class="dossier-section" aria-labelledby="s-overview">
+        <h2 id="s-overview"><span class="dossier-sec-num">{sec()}</span>Overview</h2>
+        <div class="dossier-prose">
+          {r.overview.map((p) => <p>{p}</p>)}
+        </div>
+        <h3 class="dossier-subhead">The problem it addresses</h3>
+        <p class="dossier-prose">{r.challenge}</p>
+      </section>
+
+      <section class="dossier-section" aria-labelledby="s-state">
+        <h2 id="s-state"><span class="dossier-sec-num">{sec()}</span>Availability &amp; current state</h2>
+        <dl class="dossier-state">
+          <div>
+            <dt>Build</dt>
+            <dd>{r.availability.build}</dd>
+          </div>
+          <div>
+            <dt>Access</dt>
+            <dd>{r.availability.access}</dd>
+          </div>
+          {r.availability.limitations && (
+            <div>
+              <dt>Limitations</dt>
+              <dd>{r.availability.limitations}</dd>
+            </div>
+          )}
+          <div>
+            <dt>Status</dt>
+            <dd><span class={`status status--${r.status}`}>{STATUS_LABEL[r.status]}</span> · {r.statusNote}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="dossier-section" aria-labelledby="s-role">
+        <h2 id="s-role"><span class="dossier-sec-num">{sec()}</span>Role</h2>
+        <p class="dossier-role">{r.role}</p>
+      </section>
+
+      <section class="dossier-section" aria-labelledby="s-eng">
+        <h2 id="s-eng"><span class="dossier-sec-num">{sec()}</span>Engineering and decisions</h2>
+        <ol class="dossier-decisions">
+          {r.decisions.map((d) => (
+            <li>
+              {d.why || d.cost ? (
+                <details class="dossier-decision">
+                  <summary>
+                    <span class="dossier-decision-what">{d.decision}</span>
+                  </summary>
+                  <div class="dossier-decision-body">
+                    {d.why && (
+                      <p class="dossier-decision-why">
+                        <span class="dossier-decision-label">Why</span>
+                        {d.why}
+                      </p>
+                    )}
+                    {d.cost && (
+                      <p class="dossier-decision-cost">
+                        <span class="dossier-decision-label">Trade-off</span>
+                        {d.cost}
+                      </p>
+                    )}
+                  </div>
+                </details>
+              ) : (
+                <p class="dossier-decision-what">{d.decision}</p>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="dossier-section" aria-labelledby="s-tech">
+        <h2 id="s-tech"><span class="dossier-sec-num">{sec()}</span>Technology</h2>
+        <dl class="dossier-stack">
+          {techGroups.map((g) => (
+            <div>
+              <dt>{g.label}</dt>
+              <dd>
+                {g.items.map((it, i) => (
+                  <>
+                    {i > 0 && ' · '}
+                    {it.name}
+                    {it.note && <span class="dossier-tech-note">{it.note}</span>}
+                  </>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <h3 class="dossier-subhead">Recorded specification</h3>
+        <dl class="dossier-measured">
+          {r.facts.map(([k, v]) => (
+            <div><dt>{k}</dt><dd>{v}</dd></div>
+          ))}
+        </dl>
+      </section>
+
+      <section class="dossier-section dossier-figure-block" aria-labelledby="s-evidence">
+        <h2 id="s-evidence"><span class="dossier-sec-num">{sec()}</span>Visual evidence</h2>
+
+        {ev.kind !== 'none' ? (
+          <figure class={`dossier-figure dossier-figure--${ev.kind}`}>
+            <div class="dossier-figure-frame">
+              <button
+                type="button"
+                class="dossier-figure-trigger"
+                data-lightbox-src={ev.src}
+                data-lightbox-caption={ev.caption}
+                data-lightbox-kind={EVIDENCE_LABEL[ev.kind]}
+                data-lightbox-alt={ev.alt}
+                aria-label={`Enlarge: ${ev.caption}`}
+              >
+                <img
+                  src={ev.src}
+                  alt={ev.alt}
+                  width={ev.width}
+                  height={ev.height}
+                  loading="lazy"
+                  decoding="async"
+                  class={`is-${ev.kind}`}
+                />
+              </button>
+            </div>
+            <figcaption>
+              <div class="dossier-figure-head">
+                <span class="dossier-figure-kind">{EVIDENCE_LABEL[ev.kind]}</span>
+                <span class="dossier-figure-num" aria-hidden="true">{r.numeral}</span>
+              </div>
+              <p class="dossier-figure-caption">{ev.caption}</p>
+              <p class="dossier-figure-relevance">{ev.relevance}</p>
+            </figcaption>
+          </figure>
+        ) : (
+          <div
+            class="dossier-exhibit"
+            role="img"
+            aria-label={`No captured imagery is recorded for ${r.name}. Exhibit shows the recorded specification.`}
+          >
+            <div class="dossier-exhibit-head">
+              <span class="dossier-exhibit-num">{r.numeral}</span>
+              <span class="dossier-exhibit-rule" aria-hidden="true"></span>
+              <span class="dossier-exhibit-tag">No imagery recorded</span>
+            </div>
+            <p class="dossier-exhibit-title">{r.name}</p>
+            <dl class="dossier-exhibit-spec">
+              {r.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+            </dl>
+            <p class="dossier-exhibit-note">{ev.caption}</p>
+          </div>
+        )}
+
+        {EVIDENCE_NOTE[ev.kind] && <p class="dossier-note">{EVIDENCE_NOTE[ev.kind]}</p>}
+      </section>
+
+      <section class="dossier-section" aria-labelledby="s-links">
+        <h2 id="s-links"><span class="dossier-sec-num">{sec()}</span>Verified destinations</h2>
+        {r.links.length > 0 ? (
+          <ul class="dossier-links">
+            {r.links.map((l) => (
+              <li>
+                <a href={l.href} target="_blank" rel="noopener noreferrer">
+                  <span class="dossier-link-label">{l.label}</span>
+                  <span class="dossier-link-arrow" aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="dossier-note dossier-note--closed">{r.linkNote}</p>
+        )}
+        {r.links.length > 0 && r.linkNote && <p class="dossier-note">{r.linkNote}</p>}
+      </section>
+
+      <nav class="dossier-pager" aria-label="Project navigation">
+        <a class="dossier-pager-link" href={`/projects/${slugOf(prev)}/`} rel="prev">
+          <span class="dossier-pager-dir">← Previous</span>
+          <span class="dossier-pager-name">{prev.data.name}</span>
+          <span class="dossier-pager-cat">{prev.data.category}</span>
+        </a>
+        <a class="dossier-pager-return" href="/#catalogue">Return to constellation</a>
+        <a class="dossier-pager-link dossier-pager-link--next" href={`/projects/${slugOf(next)}/`} rel="next">
+          <span class="dossier-pager-dir">Next →</span>
+          <span class="dossier-pager-name">{next.data.name}</span>
+          <span class="dossier-pager-cat">{next.data.category}</span>
+        </a>
+      </nav>
+
+      <footer class="dossier-foot">
+        <span>CRONOUS · case file {r.numeral}</span>
+        <a href="/#catalogue">Constellation</a>
+      </footer>
+    </article>
+
+    {}
+    <dialog class="lightbox" id="lightbox" aria-label="Enlarged exhibit">
+      <div class="lightbox-inner">
+        <div class="lightbox-head">
+          <span class="lightbox-kind" id="lightbox-kind"></span>
+          <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close enlarged exhibit">✕</button>
+        </div>
+        <div class="lightbox-stage">
+          <img id="lightbox-img" alt="" />
+        </div>
+        <p class="lightbox-caption" id="lightbox-caption"></p>
+      </div>
+    </dialog>
+  </main>
+</Base>
