@@ -5,34 +5,79 @@ category: Game server
 status: live
 statusNote: Online, reachable now.
 epoch: '2026'
-thesis: 'A Create and Aeronautics survival world on NeoForge 1.21.1: twenty slots, one shared save, no
-  wipes. Everything in the world was built by the people playing on it.'
+
+thesis: 'A Create and Aeronautics survival world on NeoForge 1.21.1: twenty slots, one shared save, no wipes.
+  Everything in the world was built by the people playing on it.'
+
+overview:
+  - 'It is a persistent survival world with twenty slots and a single shared save that is not wiped. The world
+    is not a generated backdrop with players on top of it: everything standing in it was built by the people
+    playing.'
+  - 'One hundred and one installed mods carry the Create and Aeronautics machinery, across seven dimensions.
+    The server holds twenty ticks a second while that runs, on hardware that also carries every other service
+    on the mesh.'
+  - 'The site in front of it is not a brochure. It reads tick rate, tick cost, crew, heap and dimension state
+    from the running process and publishes those numbers.'
+
 role: Server operator, telemetry, site
-stack:
-- NeoForge 1.21.1
-- Java
-- Docker
-- Caddy
+
+technology:
+  frameworks:
+    - name: NeoForge
+      note: 1.21.1
+  languages:
+    - name: Java
+      note: null
+  runtime:
+    - name: Docker
+      note: fixed heap
+  infrastructure:
+    - name: Caddy
+      note: TLS and reverse proxy
+
+availability:
+  build: Online and reachable now.
+  access: Public server at play.cronous.my.id. The status page is public; the game itself is open to the group
+    that plays on it.
+  limitations: Twenty slots. A single shared save, so the world's state is collective rather than per-player.
+
 challenge: A hundred mods is a hundred failure modes. The server has to hold twenty ticks a second while
   players build across seven dimensions, on hardware that also runs everything else on the mesh.
+
 decisions:
-- A telemetry endpoint reads tick rate, tick cost, crew, heap and dimensions straight from the running
-  process, so the site reports the truth rather than a hopeful dot.
-- The container holds a fixed heap, so a runaway mod cannot take the host down with it.
-- Backups are atomic and off-host; a corrupt region file is restorable rather than fatal.
+  - decision: 'A telemetry endpoint reads tick rate, tick cost, crew, heap and dimensions straight from the
+      running process.'
+    why: The site reports the truth rather than a hopeful dot.
+    cost: null
+  - decision: The container holds a fixed heap.
+    why: A runaway mod cannot take the host down with it.
+    cost: The server is capped below what the host could give it, so heavy load degrades the game before it
+      degrades everything else.
+  - decision: Backups are atomic and off-host.
+    why: A corrupt region file is restorable rather than fatal.
+    cost: null
+
 facts:
-- - Version
-  - 1.21.1
-- - Mods
-  - '101'
-- - Dimensions
-  - '7'
-- - Telemetry
-  - Live, read from the process
+  - - Version
+    - 1.21.1
+  - - Mods
+    - '101'
+  - - Dimensions
+    - '7'
+  - - Telemetry
+    - Live, read from the process
+
 links:
-- label: play.cronous.my.id
-  href: https://play.cronous.my.id/
+  - label: play.cronous.my.id
+    href: https://play.cronous.my.id/
 linkNote: null
-plate: /assets/shots/play.webp
-plateAlt: Cronous S2 server page with live map, status, tick rate and mod count
-plateKind: screenshot
+
+evidence:
+  kind: screenshot
+  src: /assets/shots/play.webp
+  width: 1440
+  height: 810
+  alt: Cronous S2 server page with live map, status, tick rate and mod count
+  caption: 'The Cronous S2 server page, with the live map, status, tick rate and mod count it publishes.'
+  relevance: It shows the telemetry surface described above, reporting the running server rather than a
+    static description of one.

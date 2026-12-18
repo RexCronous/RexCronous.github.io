@@ -5,34 +5,78 @@ category: Self-hosted infrastructure
 status: live
 statusNote: Running now.
 epoch: '2026-03-18'
+
 thesis: A single Arch Linux host carrying the services behind every other project on this page, with no
   managed platform underneath.
+
+overview:
+  - 'It is the floor everything else stands on: Docker containers scheduled on one Arch Linux host, Caddy
+    at the edge, a Cloudflare tunnel for the traffic that should be public, and WireGuard joining the
+    machines into one private network.'
+  - 'Twenty-three containers run on it, including the game server, the site you are reading and the service
+    pages for the other projects. There is no managed load balancer, no hosted log service and no external
+    credential store in the path.'
+  - 'It exists because the projects needed somewhere to run that was not a shared hosting account, and because
+    operating that surface is part of the work rather than an obstacle to it.'
+
 role: Systems, network, operations
-stack:
-- Arch Linux
-- Docker
-- Caddy
-- Cloudflare Tunnel
-- WireGuard
+
+technology:
+  infrastructure:
+    - name: Arch Linux
+      note: kernel 6.18 LTS
+    - name: Caddy
+      note: automatic TLS
+    - name: Cloudflare Tunnel
+      note: public ingress only
+    - name: WireGuard
+      note: private mesh
+  runtime:
+    - name: Docker
+      note: 23 containers
+
+availability:
+  build: Running now, carrying live services.
+  access: Public traffic reaches only the services that are meant to be public, through the tunnel. The
+    dashboard is internal by design.
+  limitations: No public dashboard. The host is the operator surface, not a product.
+
 challenge: Hosting everything yourself means no load balancer, no log service, no credential store, and
   nobody to call when a certificate expires at two in the morning.
+
 decisions:
-- Caddy terminates TLS and renews certificates automatically, so expiry is not a thing that happens.
-- Cloudflare Tunnel publishes only the services that should be public; nothing else is exposed.
-- WireGuard joins the hosts into one private network so services can talk without crossing the internet.
-- A probe service writes health into one dashboard, and the watchdogs are cron jobs with alerting rather
-  than hope.
+  - decision: Caddy terminates TLS and renews certificates automatically.
+    why: So expiry is not a thing that happens.
+    cost: null
+  - decision: Cloudflare Tunnel publishes only the services that should be public.
+    why: Nothing else is exposed to the internet.
+    cost: null
+  - decision: WireGuard joins the hosts into one private network.
+    why: Services can talk to each other without crossing the internet.
+    cost: null
+  - decision: A probe service writes health into one dashboard, and the watchdogs are cron jobs with alerting.
+    why: Waiting to find out something broke is not a monitoring strategy.
+    cost: null
+
 facts:
-- - Host
-  - Arch Linux, kernel 6.18 LTS
-- - Runtime
-  - Docker, 23 containers
-- - Edge
-  - Caddy, automatic TLS
-- - Mesh
-  - WireGuard
+  - - Host
+    - Arch Linux, kernel 6.18 LTS
+  - - Runtime
+    - Docker, 23 containers
+  - - Edge
+    - Caddy, automatic TLS
+  - - Mesh
+    - WireGuard
+
 links: []
 linkNote: Internal by design; the dashboard is not public.
-plate: /assets/shots/mesh.webp
-plateAlt: Command deck showing both mesh nodes, tunnel latency and the running service matrix
-plateKind: screenshot
+
+evidence:
+  kind: screenshot
+  src: /assets/shots/mesh.webp
+  width: 1440
+  height: 1000
+  alt: Command deck showing both mesh nodes, tunnel latency and the running service matrix
+  caption: The command deck, showing both mesh nodes, tunnel latency and the running service matrix.
+  relevance: 'It is the operations surface itself: the place where the host reports whether the services
+    behind every other project are up.'

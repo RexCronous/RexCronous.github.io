@@ -5,32 +5,77 @@ category: Team project
 status: dev
 statusNote: Four repositories, in development.
 epoch: '2026'
-thesis: A team-built system split into backend, frontend, mobile and infrastructure repositories — the
-  first project set where the whole stack is one contract.
+
+thesis: 'A team-built system split into backend, frontend, mobile and infrastructure repositories — the first
+  project set where the whole stack is one contract.'
+
+overview:
+  - 'It is a team-built system divided along its seams: one repository for the backend, one for documentation,
+    one for infrastructure, and one covering mobile and frontend. Four people, four repositories, one shared
+    contract between them.'
+  - 'The backend is C# on ASP.NET, chosen so the API contract is typed rather than described, and the
+    documentation lives in its own repository so it cannot drift into one of the applications.'
+  - 'The project exists as a course project rather than a shipped product, and that scope is stated rather than
+    implied.'
+
 role: Backend
-stack:
-- C# / ASP.NET
-- Frontend
-- Mobile
-- Infrastructure
+
+technology:
+  languages:
+    - name: C#
+      note: null
+  frameworks:
+    - name: ASP.NET
+      note: typed API contract
+  frontend:
+    - name: Frontend
+      note: shared with mobile repository
+  mobile:
+    - name: Mobile
+      note: shared with frontend repository
+  infrastructure:
+    - name: Infrastructure
+      note: held apart from application code
+
+availability:
+  build: In development. Four repositories exist and are being worked on.
+  access: Public repositories under github.com/RexCronous.
+  limitations: 'A course project. It is not a shipped product, and it has no captured imagery recorded.'
+
 challenge: Keeping four repositories and four people in agreement. The interface between them has to be
   written down before it is written twice.
+
 decisions:
-- Separate repositories per concern, with the documentation kept in its own so it cannot drift into one
-  app.
-- Backend built on ASP.NET so the API contract is typed rather than described.
-- Infrastructure held apart from application code, so deployment changes never touch business logic.
+  - decision: Separate repositories per concern, with the documentation kept in its own so it cannot drift into
+      one app.
+    why: The seam between the parts is written down once, in a place none of the applications own.
+    cost: null
+  - decision: Backend built on ASP.NET.
+    why: The API contract is typed rather than described.
+    cost: null
+  - decision: Infrastructure held apart from application code.
+    why: Deployment changes never touch business logic.
+    cost: null
+
 facts:
-- - Repositories
-  - 4 — backend, docs, infra, mobile/frontend
-- - Backend
-  - C# / ASP.NET
-- - Documented
-  - Separate docs repository
+  - - Repositories
+    - 4 — backend, docs, infra, mobile/frontend
+  - - Backend
+    - C# / ASP.NET
+  - - Documented
+    - Separate docs repository
+
 links:
-- label: github.com/RexCronous
-  href: https://github.com/RexCronous
-linkNote: Public repositories; scope is a course project, not a shipped product.
-plate: /assets/plates/telescope-ring.webp
-plateAlt: 'La Silla Observatory telescope ring: an instrument built by several teams to one specification'
-plateKind: plate
+  - label: github.com/RexCronous
+    href: https://github.com/RexCronous
+linkNote: 'Public repositories; scope is a course project, not a shipped product.'
+
+evidence:
+  kind: none
+  src: null
+  width: null
+  height: null
+  alt: No captured imagery is recorded for this project.
+  caption: 'No screenshot of this project is recorded, so none is shown.'
+  relevance: 'The page presents the recorded specification typographically instead of borrowing another
+    project''s screenshot or displaying a placeholder.'

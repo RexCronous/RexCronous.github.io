@@ -5,36 +5,77 @@ category: Creative exploration
 status: experimental
 statusNote: This site is the experiment.
 epoch: '2026'
-thesis: 'A digital identity built around a clock and a sky: an attempt to make a personal site behave
-  like an instrument rather than a document.'
+
+thesis: 'A digital identity built around a clock and a sky: an attempt to make a personal site behave like
+  an instrument rather than a document.'
+
+overview:
+  - 'It is a static site authored as data. Projects, skills, statuses and this case file all come from YAML
+    records, so no page has to be edited to change a fact.'
+  - 'The interface is built from three instruments rather than from sections: an astronomical chronometer cut
+    for a specific latitude, a constellation that holds the project records as objects, and a radial dial that
+    navigates the page and points at the section actually in view.'
+  - 'The work here is the interaction architecture and the rendering. The chronometer is Canvas 2D with real
+    depth ordering, and the whole site ships with no UI framework and no WebGL.'
+
 role: Everything
-stack:
-- Astro
-- Canvas 2D
-- CSS
-- TypeScript
+
+technology:
+  frameworks:
+    - name: Astro
+      note: '7'
+  languages:
+    - name: TypeScript
+      note: null
+  frontend:
+    - name: CSS
+      note: null
+    - name: Canvas 2D
+      note: depth-sorted
+
+availability:
+  build: Deployed and reachable; this page is the build.
+  access: Public. There is nothing to install — the site is the artifact.
+  limitations: Experimental by intent. It is a personal interface rather than a product with users.
+
 challenge: An interface that is memorable without being an obstacle. The reference sites are memorable
   because the interaction is the argument; copying their look would only produce a costume.
+
 decisions:
-- The chronometer is drawn in Canvas 2D with per-segment depth sorting, so the rings occlude correctly
-  instead of being faked with two clipped halves.
-- No WebGL. The scene is simple enough that 2D with real depth ordering is smaller, faster and does not
-  need a fallback path.
-- All motion is transform and opacity, and every animation has a reduced-motion branch that renders a
-  still frame.
-- Content is data. Projects, skills and statuses live in one module so the interface never has to be edited
-  to change a fact.
+  - decision: The chronometer is drawn in Canvas 2D with per-segment depth sorting.
+    why: The rings occlude correctly instead of being faked with two clipped halves.
+    cost: null
+  - decision: No WebGL in the rendering path.
+    why: 'The scene is simple enough that 2D with real depth ordering is smaller, faster and does not need a
+      fallback path.'
+    cost: null
+  - decision: All motion is transform and opacity, and every animation has a reduced-motion branch that renders
+      a still frame.
+    why: Motion is an enhancement, so the interface has to survive having it switched off.
+    cost: The still frame is a second rendering path that has to be maintained alongside the animated one.
+  - decision: Content is data; projects, skills and statuses live in one module.
+    why: The interface never has to be edited to change a fact.
+    cost: null
+
 facts:
-- - Stack
-  - Astro 7, zero UI dependencies
-- - Clock
-  - Canvas 2D, depth sorted
-- - Motion
-  - Transform and opacity only
-- - Fallback
-  - Full content without JavaScript
+  - - Stack
+    - Astro 7, zero UI dependencies
+  - - Clock
+    - Canvas 2D, depth sorted
+  - - Motion
+    - Transform and opacity only
+  - - Fallback
+    - Full content without JavaScript
+
 links: []
 linkNote: You are looking at it.
-plate: /assets/plates/planisphaerium.webp
-plateAlt: 'Planisphaerium Ptolemaicum: an engraved map of the celestial spheres'
-plateKind: plate
+
+evidence:
+  kind: emblem
+  src: /assets/plates/planisphaerium.webp
+  width: 1024
+  height: 854
+  alt: 'Planisphaerium Ptolemaicum: an engraved map of the celestial spheres'
+  caption: 'Planisphaerium Ptolemaicum, a public-domain engraved map of the celestial spheres.'
+  relevance: 'No captured imagery of this site is recorded here. The plate is the project emblem, and the
+    interface described above is on the page itself rather than in a photograph.'

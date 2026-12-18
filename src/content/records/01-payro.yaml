@@ -5,37 +5,81 @@ category: HRIS & payroll
 status: dev
 statusNote: Built and running; still receiving features.
 epoch: '2025'
+
 thesis: 'Indonesian payroll for HR teams: PPh 21 under the TER scheme, BPJS, payslips, attendance, overtime
   and salary components in one system.'
+
+overview:
+  - 'The system covers the parts of Indonesian payroll that otherwise live in separate spreadsheets
+    and separate heads: PPh 21 under the TER scheme, BPJS contributions, payslips, attendance, overtime
+    and salary components.'
+  - 'Every figure is produced from company, job title, schedule and salary-component records held in
+    the system itself, so a payslip traces back to the inputs that generated it rather than to whoever
+    last edited a sheet.'
+  - 'It runs as a .NET 10 API over PostgreSQL, with a React web interface and a Flutter client that both
+    read and write through that same API.'
+
 role: Backend and frontend, schema to interface
-stack:
-- .NET 10
-- PostgreSQL
-- React
-- Flutter
-- Docker
+
+technology:
+  frameworks:
+    - name: .NET 10
+      note: net10.0
+    - name: React
+      note: null
+  database:
+    - name: PostgreSQL
+      note: null
+  mobile:
+    - name: Flutter
+      note: 2.0.0
+  runtime:
+    - name: Docker
+      note: null
+
+availability:
+  build: Running and in use; still receiving features.
+  access: 'No public build or demo. Source is private while the payroll rules are still moving.'
+  limitations: The payroll rules are still changing, which is why the source is not published.
+
 challenge: A paid month must never quietly change. The tax table is the easy part; making every recalculation
   reproducible and auditable months later, across tenants, without rewriting history, is not.
+
 decisions:
-- Clean architecture split into Domain, Application, Infrastructure and API, so the payroll rules do not
-  depend on the database or the transport.
-- Runs are projected into a deterministic state and sealed whole. A later correction is a new projection,
-  never an edit of the old one.
-- Company, job title, schedule and salary component drive the calculation, so every figure can be traced
-  back to what produced it.
-- A Flutter client talks to the same API as the web interface, which keeps one source of truth for the
-  mobile app.
+  - decision: Clean architecture split into Domain, Application, Infrastructure and API.
+    why: So the payroll rules do not depend on the database or the transport.
+    cost: null
+  - decision: 'Runs are projected into a deterministic state and sealed whole; a later correction is a
+      new projection, never an edit of the old one.'
+    why: A paid month must never quietly change.
+    cost: 'A correction adds a projection instead of editing one, so history grows rather than being
+      rewritten.'
+  - decision: Company, job title, schedule and salary component drive the calculation.
+    why: Every figure can be traced back to what produced it.
+    cost: null
+  - decision: A Flutter client talks to the same API as the web interface.
+    why: One source of truth for the mobile app.
+    cost: null
+
 facts:
-- - Target framework
-  - net10.0
-- - Layers
-  - Domain · Application · Infrastructure · API
-- - Mobile
-  - Flutter 2.0.0
-- - Database
-  - PostgreSQL
+  - - Target framework
+    - net10.0
+  - - Layers
+    - Domain · Application · Infrastructure · API
+  - - Mobile
+    - Flutter 2.0.0
+  - - Database
+    - PostgreSQL
+
 links: []
 linkNote: Source is private while the payroll rules are still moving.
-plate: /assets/shots/payro.webp
-plateAlt: 'PayRo landing page: payroll, PPh 21 TER and BPJS calculated automatically'
-plateKind: screenshot
+
+evidence:
+  kind: screenshot
+  src: /assets/shots/payro.webp
+  width: 1440
+  height: 900
+  alt: 'PayRo landing page: payroll, PPh 21 TER and BPJS calculated automatically'
+  caption: 'The PayRo landing page as served, showing the payroll and tax framing the product leads with.'
+  relevance: 'It is the only recorded image of the product, and it shows how the system presents itself
+    to the HR teams it is built for.'

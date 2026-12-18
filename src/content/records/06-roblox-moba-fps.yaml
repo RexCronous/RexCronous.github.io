@@ -5,28 +5,62 @@ category: Game development
 status: planned
 statusNote: Design only. No builds yet.
 epoch: unrecorded
+
 thesis: A third-person multiplayer game for PC and mobile, mixing MOBA character roles with first-person
   combat, built in Roblox Studio.
+
+overview:
+  - 'It is a design for a third-person multiplayer game that puts MOBA character roles into first-person
+    combat: defined roles, cooldowns and resource systems on one side, speed and cover on the other.'
+  - 'The work so far is on paper. Character statistics and resource systems were specified before any map work,
+    on the reasoning that the numbers decide the level design rather than the reverse.'
+  - 'It targets PC and mobile from the start, which constrains controls and camera before either is built
+    rather than retrofitting a second scheme afterwards.'
+
 role: Design and development
-stack:
-- Roblox Studio
-- Luau
-challenge: 'The interaction between two genres that want different things: MOBA roles need readable spacing
-  and cooldowns, while first-person combat wants speed and cover.'
+
+technology:
+  engine:
+    - name: Roblox Studio
+      note: null
+  languages:
+    - name: Luau
+      note: null
+
+availability:
+  build: 'No playable build. Design only, as recorded.'
+  access: Nothing is published and there is no destination to open.
+  limitations: No build exists yet, so the design claims are intent rather than demonstrated behaviour.
+
+challenge: 'The interaction between two genres that want different things: MOBA roles need readable spacing and
+  cooldowns, while first-person combat wants speed and cover.'
+
 decisions:
-- Character statistics and resource systems defined before any map work, because the numbers decide the
-  level design.
-- Target both PC and mobile from the start, which constrains controls and camera before they are built.
+  - decision: Character statistics and resource systems defined before any map work.
+    why: The numbers decide the level design.
+    cost: The level design cannot start until the numbers are settled.
+  - decision: Target both PC and mobile from the start.
+    why: It constrains controls and camera before they are built.
+    cost: 'Every control and camera decision carries a phone constraint from the beginning, which rules out
+      schemes that only work with a mouse and keyboard.'
+
 facts:
-- - Engine
-  - Roblox Studio
-- - Targets
-  - PC and mobile
-- - State
-  - No playable build yet
+  - - Engine
+    - Roblox Studio
+  - - Targets
+    - PC and mobile
+  - - State
+    - No playable build yet
+
 links: []
 linkNote: Nothing to show yet; listed so the plan is visible.
-plate: /assets/plates/star-chart-leo.webp
-plateAlt: An engraved star chart of Leo and Leo Minor, drawn before the constellation boundaries were
-  fixed
-plateKind: plate
+
+evidence:
+  kind: emblem
+  src: /assets/plates/star-chart-leo.webp
+  width: 1400
+  height: 1127
+  alt: An engraved star chart of Leo and Leo Minor, drawn before the constellation boundaries were fixed
+  caption: 'An engraved star chart of Leo and Leo Minor, drawn before the constellation boundaries were fixed.'
+  relevance: 'No captured imagery exists for a project with no build. This plate is the project emblem and is
+    presented as such, not as a screen of the game.'
