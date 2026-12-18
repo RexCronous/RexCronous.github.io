@@ -75,7 +75,7 @@
   --dur-ui:     280ms;
   --dur-reveal: 520ms;
   --dur-cine:  1100ms;
-  --dur-sky:   2400ms;
+  --dur-sky:   2600ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --rail: 96px;
   --rail-gap: clamp(16px, 1.2vw, 22px);
@@ -2243,16 +2243,19 @@ section[id] { scroll-margin-top: 28px; }
 
 html.js:not(.booted) body:not(.dossier-body) { overflow: hidden; }
 
-html.js .starry-night      { transition: opacity var(--dur-sky) var(--ease-out); }
-html.js .starry-foreground { transition: opacity var(--dur-sky) var(--ease-out); }
-html.js .comet-night       { transition: opacity var(--dur-sky) var(--ease-out); }
+html.js .starry-night      { transition: opacity var(--dur-sky) var(--ease); }
+html.js .starry-foreground { transition: opacity var(--dur-sky) var(--ease); }
+html.js .comet-night       { transition: opacity var(--dur-sky) var(--ease); }
 
-html.js:not(.booted) .starry-night      { opacity: 0.16; }
-html.js:not(.booted) .starry-foreground { opacity: 0.06; }
-html.js:not(.booted) .comet-night       { opacity: 0.10; }
+html.js:not(.booted):not(.sky-open) .starry-night      { opacity: 0; }
+html.js:not(.booted):not(.sky-open) .starry-foreground { opacity: 0; }
+html.js:not(.booted):not(.sky-open) .comet-night       { opacity: 0; }
 
+html.js.sky-open .starry-night,
 html.js.booted .starry-night      { opacity: 1; }
+html.js.sky-open .starry-foreground,
 html.js.booted .starry-foreground { opacity: 0.4; }
+html.js.sky-open .comet-night,
 html.js.booted .comet-night       { opacity: 1; }
 
 .meridian.radial {

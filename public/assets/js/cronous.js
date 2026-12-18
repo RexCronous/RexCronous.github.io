@@ -41,19 +41,39 @@
     var done = false;
 
     var navType = 'navigate';
+    var navEntry = null;
     try {
-      var navEntry = performance.getEntriesByType('navigation')[0];
+      navEntry = performance.getEntriesByType('navigation')[0] || null;
       if (navEntry && navEntry.type) navType = navEntry.type;
     } catch (e) {}
 
+    function nowMs() {
+      return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    }
+
+    var DEV = !!document.querySelector('script[src="/@vite/client"]');
+    var FULL_FETCH = !!(navEntry && navEntry.encodedBodySize > 0 && navEntry.transferSize >= navEntry.encodedBodySize);
     var RETURNING = readReturnIntent();
     var REPLAY = (navType === 'back_forward');
+    var SOFT_RELOAD = (navType === 'reload') && (DEV || !FULL_FETCH);
     var HASH = (window.location.hash || '').length > 1;
-    var AT_HERO = window.scrollY <= 2;
+    var pendingHash = HASH ? window.location.hash : '';
+    var PLAY = !(RETURNING || REPLAY || SOFT_RELOAD);
 
-    if (RETURNING || REPLAY || HASH || !AT_HERO) {
+    function goToHash() {
+      if (!pendingHash) return;
+      var t = null;
+      try { t = document.querySelector(pendingHash); } catch (e) { t = null; }
+      if (!t) return;
+      try { history.replaceState(null, '', pendingHash); } catch (e) {}
+      t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      nudgeScroll();
+    }
+
+    if (!PLAY) {
       if (RETURNING) consumeReturnIntent();
 
+      window.__cronousReveal = nowMs() - 6000;
       el.setAttribute('aria-hidden', 'true');
       document.body.classList.add('is-revealed');
       document.documentElement.classList.add('booted');
@@ -91,21 +111,37 @@
 
     document.documentElement.style.overflow = 'hidden';
 
+    var prevBehavior = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = 'auto';
+
+    if (pendingHash) {
+      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+    }
+
+    var pin = 0;
+    (function pinTop() {
+      window.scrollTo(0, 0);
+      if (++pin < 8) requestAnimationFrame(pinTop);
+      else document.documentElement.style.scrollBehavior = prevBehavior;
+    })();
+
     function reveal() {
       if (done) return;
       done = true;
+      window.__cronousReveal = nowMs();
       document.body.classList.add('is-revealed');
       document.documentElement.classList.add('booted');
       document.documentElement.style.overflow = '';
       el.setAttribute('aria-hidden', 'true');
 
       document.removeEventListener('keydown', onKey);
+      if (HASH) window.setTimeout(goToHash, 850);
     }
 
     function onKey() { reveal(); }
 
     window.addEventListener('load', function () {
-      if (!done && window.scrollY > 2) reveal();
+      if (!done && !PLAY && window.scrollY > 2) reveal();
     });
 
     var heroItems = document.querySelectorAll('.hero-inner > *');
@@ -125,10 +161,15 @@
     var total = 360;
     var announced = false;
     var shown = -1;
+    var skyOpen = false;
 
     function step() {
       if (done) return;
       var p = (typeof window.__cronousAssemble === 'number') ? window.__cronousAssemble : 0;
+      if (!skyOpen && p >= 0.5) {
+        skyOpen = true;
+        document.documentElement.classList.add('sky-open');
+      }
       var n = Math.round(p * total);
       if (n !== shown) {
         shown = n;

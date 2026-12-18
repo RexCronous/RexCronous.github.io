@@ -429,12 +429,9 @@
     return smoothstep((a - FACE_FROM) / (FACE_TO - FACE_FROM));
   }
 
-  const ORB_FROM = 0.90, ORB_TO = 1.0;
-  function orbAlpha(a) {
-    if (a <= ORB_FROM) return 0;
-    if (a >= ORB_TO) return 1;
-    return smoothstep((a - ORB_FROM) / (ORB_TO - ORB_FROM));
-  }
+  const ORBIT_LINE_MS = 1100;
+  const ORBIT_ORB_DELAY_MS = 320;
+  const ORBIT_ORB_MS = 900;
 
   function drawDial(cx, cy, dialR, now, seconds) {
     const sun = sunPosition(now);
@@ -1012,8 +1009,8 @@
   }
 
   function frame(time) {
+    const nowMs = (typeof performance !== 'undefined' ? performance.now() : Date.now());
     if (assemble < 1) {
-      const nowMs = (typeof performance !== 'undefined' ? performance.now() : Date.now());
       assemble = Math.min(1, (nowMs - assembleStart) / ASSEMBLE_MS);
     }
     window.__cronousAssemble = assemble;
@@ -1034,13 +1031,16 @@
     ctx.clearRect(0, 0, W, H);
 
     const faceA = faceAlpha(assemble);
-    const orbA = orbAlpha(assemble);
+    const revealAt = (typeof window.__cronousReveal === 'number') ? window.__cronousReveal : -1;
+    const sinceReveal = revealAt < 0 ? -1 : nowMs - revealAt;
+    const lineA = reduceMotion ? 1 : (sinceReveal < 0 ? 0 : smoothstep(Math.min(1, sinceReveal / ORBIT_LINE_MS)));
+    const orbA = reduceMotion ? 1 : (sinceReveal < 0 ? 0 : smoothstep(Math.max(0, Math.min(1, (sinceReveal - ORBIT_ORB_DELAY_MS) / ORBIT_ORB_MS))));
 
     const cache = {};
     for (const ring of RINGS) {
       const pts = ringPoints(ring, spins[ring.key], face);
       cache[ring.key] = pts;
-      strokeFullRing(pts, ring, face, faceA);
+      strokeFullRing(pts, ring, face, faceA * lineA);
     }
 
     ctx.restore();
@@ -1060,7 +1060,7 @@
 
     for (const ring of RINGS) {
       const pts = cache[ring.key];
-      strokeFrontArc(pts, ring, face, faceA);
+      strokeFrontArc(pts, ring, face, faceA * lineA);
     }
 
     for (const d of orbDraws) {
