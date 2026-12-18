@@ -186,71 +186,6 @@
   }
 
 
-
-
-  function createHeroTilt() {
-  function initHeroTilt() {
-    var stage = document.querySelector('.hero-grid > .chrono-stage');
-    if (!stage) return;
-
-    var fine = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
-    var TILT_MAX = 2.4;
-    var PULL = 6;
-
-    var raf = 0, tx = 0, ty = 0, queued = false;
-
-    var active = !!(fine && fine.matches) && !reduce;
-
-    function sync() {
-      active = !!(fine && fine.matches) && !reduce;
-      if (!active) reset();
-    }
-
-    if (fine) {
-      if (fine.addEventListener) fine.addEventListener('change', sync);
-      else if (fine.addListener) fine.addListener(sync);
-    }
-    onReduce(sync);
-
-    function reset() {
-      raf = cancelRaf(raf);
-      queued = false;
-      tx = ty = 0;
-      stage.style.transform = '';
-    }
-
-    function write() {
-      raf = 0;
-      if (!queued) return;
-      queued = false;
-      stage.style.transform =
-        'perspective(900px) rotateX(' + ty.toFixed(3) + 'deg) rotateY(' +
-        tx.toFixed(3) + 'deg) translate3d(' +
-        (tx * (PULL / TILT_MAX)).toFixed(2) + 'px,' +
-        (ty * (PULL / TILT_MAX)).toFixed(2) + 'px, 0)';
-    }
-
-    stage.addEventListener('pointermove', function (ev) {
-      if (!active || ev.pointerType !== 'mouse') return;
-      var r = stage.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      var nx = (ev.clientX - r.left) / r.width  - 0.5;
-      var ny = (ev.clientY - r.top)  / r.height - 0.5;
-      tx = -nx * 2 * TILT_MAX;
-      ty =  ny * 2 * TILT_MAX;
-      queued = true;
-      if (!raf) raf = window.requestAnimationFrame(write);
-    }, { passive: true });
-
-    stage.addEventListener('pointerleave', reset);
-    window.addEventListener('scroll', reset, { passive: true });
-    window.addEventListener('resize', reset, { passive: true });
-  }
-
-    return { init: initHeroTilt };
-  }
-
-
   function createNavReveal() {
   function initNavReveal() {
     var rail = document.querySelector('.meridian');
@@ -2063,7 +1998,6 @@ function createCelestialField() {
     createNavReveal().init();
     createClock().init();
     createDisclosure().init();
-    createHeroTilt().init();
     createReveals().init();
     createNavState().init();
     createCelestialField().init();

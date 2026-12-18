@@ -77,7 +77,6 @@
   --dur-cine:  1100ms;
   --dur-sky:   2400ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-io:  cubic-bezier(0.45, 0.05, 0.55, 0.95);
   --rail: 96px;
   --rail-gap: clamp(16px, 1.2vw, 22px);
 }
@@ -519,17 +518,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .hero-grid > .chrono-stage {
   position: relative;
   top: -18.33vh;
-}
-
-.hero-grid > .chrono-stage {
-  transition: transform 220ms var(--ease-io);
-  will-change: auto;
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-grid > .chrono-stage { transition: none; transform: none !important; }
-}
-@media (hover: none), (pointer: coarse) {
-  .hero-grid > .chrono-stage { transition: none; }
 }
 
 .hero-grid .chrono-stage {
@@ -2374,7 +2362,6 @@ section[id] { scroll-margin-top: 28px; }
     opacity: 1;
     transform: none;
   }
-  html.js .hero-grid > .chrono-stage { transition: none; transform: none; opacity: 1; }
 }
 
 html.js:not(.booted) body:not(.dossier-body) { overflow: hidden; }
