@@ -37,7 +37,7 @@
     if (!el) return;
 
     var count = $('#loader-count');
-    var state = $('#loader-state');
+    var tail = $('#loader-tail');
     var done = false;
 
     var navType = 'navigate';
@@ -48,11 +48,12 @@
 
     var RETURNING = readReturnIntent();
     var REPLAY = (navType === 'back_forward');
+    var HASH = (window.location.hash || '').length > 1;
+    var AT_HERO = window.scrollY <= 2;
 
-    if (RETURNING || REPLAY) {
+    if (RETURNING || REPLAY || HASH || !AT_HERO) {
       if (RETURNING) consumeReturnIntent();
 
-      el.classList.add('is-done');
       el.setAttribute('aria-hidden', 'true');
       document.body.classList.add('is-revealed');
       document.documentElement.classList.add('booted');
@@ -72,7 +73,7 @@
       if (RETURNING) {
         jump();
         window.setTimeout(jump, 120);
-      } else if (window.location.hash && window.location.hash.length > 1) {
+      } else if (HASH) {
         jump();
       } else {
         nudgeScroll();
@@ -93,41 +94,19 @@
     function reveal() {
       if (done) return;
       done = true;
-      el.classList.add('is-done');
       document.body.classList.add('is-revealed');
       document.documentElement.classList.add('booted');
       document.documentElement.style.overflow = '';
-      document.documentElement.classList.remove('boot-locked');
+      el.setAttribute('aria-hidden', 'true');
 
       document.removeEventListener('keydown', onKey);
-      el.removeAttribute('role');
-      el.removeAttribute('aria-valuenow');
-      if (state) state.textContent = '376 · assembled';
-
-      var hash = window.location.hash;
-      if (hash && hash.length > 1) {
-        var target = null;
-        try { target = document.querySelector(hash); } catch (e) { target = null; }
-        if (target) {
-          var prevBehavior = document.documentElement.style.scrollBehavior;
-          document.documentElement.style.scrollBehavior = 'auto';
-          target.scrollIntoView({ block: 'start' });
-          document.documentElement.style.scrollBehavior = prevBehavior;
-          nudgeScroll();
-        }
-      } else {
-        window.scrollTo(0, 0);
-      }
     }
 
     function onKey() { reveal(); }
 
-    el.addEventListener('click', reveal);
-    var skip = $('#loader-skip');
-    if (skip) {
-      skip.addEventListener('click', function (e) { e.stopPropagation(); reveal(); });
-      skip.focus({ preventScroll: true });
-    }
+    window.addEventListener('load', function () {
+      if (!done && window.scrollY > 2) reveal();
+    });
 
     var heroItems = document.querySelectorAll('.hero-inner > *');
     Array.prototype.forEach.call(heroItems, function (node, i) {
@@ -136,6 +115,7 @@
 
     if (reduce) {
       if (count) count.textContent = '360';
+      if (tail) tail.textContent = ' · assembled';
       window.setTimeout(reveal, 200);
       return;
     }
@@ -144,15 +124,22 @@
 
     var total = 360;
     var announced = false;
+    var shown = -1;
 
     function step() {
       if (done) return;
       var p = (typeof window.__cronousAssemble === 'number') ? window.__cronousAssemble : 0;
       var n = Math.round(p * total);
-      if (count) count.textContent = String(n);
+      if (n !== shown) {
+        shown = n;
+        if (count) count.textContent = String(n);
+        el.setAttribute('aria-valuenow', String(n));
+      }
       if (!announced && p >= 0.999) {
         announced = true;
-        if (state) state.textContent = '376 · assembled';
+        if (count) count.textContent = '360';
+        el.setAttribute('aria-valuenow', '360');
+        if (tail) tail.textContent = ' · assembled';
         window.setTimeout(reveal, 260);
       }
       if (!announced) window.requestAnimationFrame(step);
