@@ -7,7 +7,44 @@
   let reduceMotion = mqReduced.matches;
 
   const D2R = Math.PI / 180;
+  const DEG_FULL = 360;
+  const DEG_HALF = 180;
   const FOCAL = 6.0;
+
+  const MS_PER_SECOND = 1000;
+  const MS_PER_DAY = 86400000;
+  const UNIX_EPOCH_JD = 2440587.5;
+  const J2000_JD = 2451545.0;
+  const JULIAN_CENTURY_DAYS = 36525;
+  const OBLIQUITY_MEAN_DEG = 23.44;
+  const SYNODIC_MONTH_DAYS = 29.530588;
+  const SIDEREAL_DEG_PER_DAY = 360.985647;
+  const MINUTES_PER_DAY = 1440;
+  const MOON_MAX_DECL_DEG = 5.14;
+  const MOON_HA_DRIFT = 0.95;
+  const MOON_HA_OFFSET_DEG = 12;
+  const LENS_RATIO = 0.60;
+
+  const MAX_DPR = 2;
+  const SIZE_MIN = 240;
+  const SIZE_FALLBACK = 440;
+  const RING_SEGMENTS = 160;
+  const FRONT_ARC_OVERSCAN = 14;
+
+  function pathTo(g, x, y, first) {
+    if (first) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+
+  function strokeSpiral(g, cx, cy, spec) {
+    g.beginPath();
+    for (let i = 0; i <= spec.steps; i++) {
+      const u = i / spec.steps;
+      const a = (spec.phase || 0) + u * spec.turns * Math.PI * 2;
+      const rr = spec.r0 + (spec.r1 - spec.r0) * u;
+      pathTo(g, cx + Math.sin(a) * rr, cy - Math.cos(a) * rr, i === 0);
+    }
+    g.stroke();
+  }
 
   const INK_BRASS  = '241,198,107';
   const INK_AMBER  = '214,154,58';
@@ -43,6 +80,44 @@
 
   function invalidateGuilloche() { guiKeyW = 0; guiKeyH = 0; }
 
+  const GUILLOCHE_INNER = 0.445;
+  const GUILLOCHE_WAVES = 76;
+  const GUILLOCHE_AMP = 0.011;
+  const GUILLOCHE_STEPS = 84;
+  const GUILLOCHE_WARP = 34;
+  const GUILLOCHE_SWIRL = 6;
+  const GUILLOCHE_WIDTH = 0.0026;
+  const GUILLOCHE_PHASE = Math.PI / 2;
+
+  function strokeWaveBand(g, cx, cy, R, spec) {
+    const r0 = R * GUILLOCHE_INNER;
+    g.strokeStyle = spec.strokeStyle;
+    g.lineWidth = Math.max(0.6, R * GUILLOCHE_WIDTH);
+    g.beginPath();
+    for (let k = 0; k < GUILLOCHE_WAVES; k++) {
+      const ph = (k / GUILLOCHE_WAVES) * Math.PI * 2 + spec.phase;
+      for (let s = 0; s <= GUILLOCHE_STEPS; s++) {
+        const u = s / GUILLOCHE_STEPS;
+        const rr = r0 + (R - r0) * u;
+        const warp = spec.warp((rr / R) * GUILLOCHE_WARP + ph * 3) * ((R * GUILLOCHE_AMP) / rr) * GUILLOCHE_SWIRL;
+        const a = ph + warp;
+        pathTo(g, cx + Math.sin(a) * rr, cy - Math.cos(a) * rr, s === 0);
+      }
+    }
+    g.stroke();
+  }
+
+  function paintGuilloche(g, cx, cy, R) {
+    strokeWaveBand(g, cx, cy, R, {
+      phase: 0, warp: Math.sin,
+      strokeStyle: `rgba(${INK_BRASS},0.17)`,
+    });
+    strokeWaveBand(g, cx, cy, R, {
+      phase: GUILLOCHE_PHASE, warp: Math.cos,
+      strokeStyle: `rgba(${INK_STELLAR},0.095)`,
+    });
+  }
+
   function ensureGuilloche(cx, cy, R) {
     if (guiKeyW === W && guiKeyH === H && guiCanvas) return;
     if (!guiCanvas) {
@@ -56,34 +131,8 @@
     }
     guiCtx.clearRect(0, 0, W, H);
     guiCtx.save();
-    guiCtx.beginPath(); guiCtx.arc(cx, cy, R * 1.000, 0, Math.PI * 2); guiCtx.clip();
-    const guiR0 = R * 0.445, guiR1 = R * 1.000;
-    const waves = 76, amp = R * 0.011;
-    guiCtx.strokeStyle = `rgba(${INK_BRASS},0.17)`;
-    guiCtx.lineWidth = Math.max(0.6, R * 0.0026);
-    guiCtx.beginPath();
-    for (let k = 0; k < waves; k++) {
-      const ph = (k / waves) * Math.PI * 2;
-      for (let s2 = 0; s2 <= 84; s2++) {
-        const rr = guiR0 + (guiR1 - guiR0) * (s2 / 84);
-        const a2 = ph + Math.sin((rr / R) * 34 + ph * 3) * (amp / rr) * 6;
-        const px = cx + Math.sin(a2) * rr, py = cy - Math.cos(a2) * rr;
-        if (s2 === 0) guiCtx.moveTo(px, py); else guiCtx.lineTo(px, py);
-      }
-    }
-    guiCtx.stroke();
-    guiCtx.strokeStyle = `rgba(${INK_STELLAR},0.095)`;
-    guiCtx.beginPath();
-    for (let k = 0; k < waves; k++) {
-      const ph = (k / waves) * Math.PI * 2 + Math.PI / 2;
-      for (let s2 = 0; s2 <= 84; s2++) {
-        const rr = guiR0 + (guiR1 - guiR0) * (s2 / 84);
-        const a2 = ph + Math.cos((rr / R) * 34 + ph * 3) * (amp / rr) * 6;
-        const px = cx + Math.sin(a2) * rr, py = cy - Math.cos(a2) * rr;
-        if (s2 === 0) guiCtx.moveTo(px, py); else guiCtx.lineTo(px, py);
-      }
-    }
-    guiCtx.stroke();
+    guiCtx.beginPath(); guiCtx.arc(cx, cy, R, 0, Math.PI * 2); guiCtx.clip();
+    paintGuilloche(guiCtx, cx, cy, R);
     guiCtx.restore();
     guiKeyW = W; guiKeyH = H;
   }
@@ -91,8 +140,8 @@
 
   function resize() {
     const rect = container.getBoundingClientRect();
-    const css = Math.max(240, rect.width || 440);
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const css = Math.max(SIZE_MIN, rect.width || SIZE_FALLBACK);
+    dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
     S = css;
     W = H = Math.round(css * dpr);
     canvas.width = W;
@@ -133,7 +182,7 @@
   }
 
   function ringPoints(ring, spin, face) {
-    const N = 160;
+    const N = RING_SEGMENTS;
     const pts = [];
     for (let i = 0; i <= N; i++) {
       const t = (i / N) * Math.PI * 2;
@@ -154,8 +203,7 @@
     ctx.beginPath();
     for (let i = 0; i < pts.length; i++) {
       const [sx, sy] = project(pts[i].x, pts[i].y, pts[i].z, face);
-      if (i === 0) ctx.moveTo(sx, sy);
-      else ctx.lineTo(sx, sy);
+      pathTo(ctx, sx, sy, i === 0);
     }
     ctx.closePath();
     ctx.stroke();
@@ -164,7 +212,7 @@
 
   function strokeFrontArc(pts, ring, face, alpha) {
     const n = pts.length - 1;
-    const OVER = 14;
+    const OVER = FRONT_ARC_OVERSCAN;
     const mem = new Array(n);
     for (let i = 0; i < n; i++) mem[i] = pts[i].z >= 0;
 
@@ -205,9 +253,9 @@
   const LON = 112.7521;
 
   function sunPosition(date) {
-    const jd = date.getTime() / 86400000 + 2440587.5;
-    const T = (jd - 2451545.0) / 36525;
-    const L0 = (280.46646 + T * (36000.76983 + T * 0.0003032)) % 360;
+    const jd = date.getTime() / MS_PER_DAY + UNIX_EPOCH_JD;
+    const T = (jd - J2000_JD) / JULIAN_CENTURY_DAYS;
+    const L0 = (280.46646 + T * (36000.76983 + T * 0.0003032)) % DEG_FULL;
     const M = 357.52911 + T * (35999.05029 - T * 0.0001537);
     const e = 0.016708634 - T * (0.000042037 + T * 0.0000001267);
     const Mr = M * D2R;
@@ -230,7 +278,7 @@
       - 1.25 * e * e * Math.sin(2 * Mr)) / 60;
 
     const utcMin = date.getUTCHours() * 60 + date.getUTCMinutes() + date.getUTCSeconds() / 60;
-    const solarMin = (utcMin + eot + 4 * LON) % 1440;
+    const solarMin = (utcMin + eot + 4 * LON) % MINUTES_PER_DAY;
     const ha = (solarMin / 4 - 180);
 
     const haR = ha * D2R, latR = LAT * D2R, dR = decl * D2R;
@@ -243,13 +291,13 @@
   }
 
   function equationOfTime(date) {
-    const dayOfYear = Math.floor((date - new Date(date.getFullYear(), 0, 0)) / 86400000);
+    const dayOfYear = Math.floor((date - new Date(date.getFullYear(), 0, 0)) / MS_PER_DAY);
     const b = (2 * Math.PI * (dayOfYear - 81)) / 364;
     return 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
   }
 
   const PLATE = {
-    rOfDec(d) { return Math.tan(((90 + d) / 2) * D2R) / Math.tan(((90 + 23.44) / 2) * D2R); },
+    rOfDec(d) { return Math.tan(((90 + d) / 2) * D2R) / Math.tan(((90 + OBLIQUITY_MEAN_DEG) / 2) * D2R); },
   };
   const ZODIAC = ['\u2648','\u2649','\u264A','\u264B','\u264C','\u264D','\u264E','\u264F','\u2650','\u2651','\u2652','\u2653'];
   const R_CANCER = 1.0;
@@ -303,7 +351,7 @@
       const a = spin + (i / teeth) * Math.PI * 2;
       const p0 = P(rRoot, a - halfRoot), p1 = P(r, a - halfTip);
       const p2 = P(r, a + halfTip), p3 = P(rRoot, a + halfRoot);
-      if (i === 0) ctx.moveTo(p0[0], p0[1]); else ctx.lineTo(p0[0], p0[1]);
+      pathTo(ctx, p0[0], p0[1], i === 0);
       ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]);
     }
     ctx.closePath();
@@ -377,12 +425,12 @@
       let started = false;
       ctx.beginPath();
       for (let i = 0; i <= steps; i++) {
-        const H = -180 + (i / steps) * 360;
+        const H = -DEG_HALF + (i / steps) * DEG_FULL;
         const s1 = altRadiusAt(altDeg, H);
         if (!s1 || s1.r > 1.02) { started = false; continue; }
         const [x, y] = spinXY(0, -s1.r * R, H);
-        const px = cx + x, py = cy + y;
-        if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+        pathTo(ctx, cx + x, cy + y, !started);
+        started = true;
       }
     };
 
@@ -434,33 +482,7 @@
       ctx.save();
       ctx.beginPath(); ctx.arc(cx, cy, R * 1.000, 0, Math.PI * 2); ctx.clip();
       if (onionPlate < 1) {
-        const guiR0 = R * 0.445, guiR1 = R * 1.000;
-        const waves = 76, amp = R * 0.011;
-        ctx.strokeStyle = `rgba(${INK_BRASS},0.17)`;
-        ctx.lineWidth = Math.max(0.6, R * 0.0026);
-        ctx.beginPath();
-        for (let k = 0; k < waves; k++) {
-          const ph = (k / waves) * Math.PI * 2;
-          for (let s2 = 0; s2 <= 84; s2++) {
-            const rr = guiR0 + (guiR1 - guiR0) * (s2 / 84);
-            const a2 = ph + Math.sin((rr / R) * 34 + ph * 3) * (amp / rr) * 6;
-            const px = cx + Math.sin(a2) * rr, py = cy - Math.cos(a2) * rr;
-            if (s2 === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-          }
-        }
-        ctx.stroke();
-        ctx.strokeStyle = `rgba(${INK_STELLAR},0.095)`;
-        ctx.beginPath();
-        for (let k = 0; k < waves; k++) {
-          const ph = (k / waves) * Math.PI * 2 + Math.PI / 2;
-          for (let s2 = 0; s2 <= 84; s2++) {
-            const rr = guiR0 + (guiR1 - guiR0) * (s2 / 84);
-            const a2 = ph + Math.cos((rr / R) * 34 + ph * 3) * (amp / rr) * 6;
-            const px = cx + Math.sin(a2) * rr, py = cy - Math.cos(a2) * rr;
-            if (s2 === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-          }
-        }
-        ctx.stroke();
+        paintGuilloche(ctx, cx, cy, R);
       } else {
         ensureGuilloche(cx, cy, R);
         ctx.drawImage(guiCanvas, 0, 0);
@@ -470,7 +492,7 @@
 
     const zc = (R_CANCER + R_CAPRICORN) / 2 * R;
     const zOff = (R_CANCER - R_CAPRICORN) / 2 * R;
-    const ringHourAngle = (((now.getTime() / 86400000) * 360) % 360);
+    const ringHourAngle = (((now.getTime() / MS_PER_DAY) * 360) % DEG_FULL);
     const za = ringHourAngle * D2R;
     const zcx = cx + Math.sin(za) * zOff, zcy = cy - Math.cos(za) * zOff;
     const zr = zc;
@@ -517,19 +539,19 @@
     ctx.beginPath(); ctx.arc(sx, sy, R * 0.018, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
-    const synodic = ((now.getTime() / 86400000) % 29.530588);
-    const moonDecl = 5.14 * Math.sin((synodic / 29.530588) * Math.PI * 2);
-    const [mx0, my0] = plateXY(moonDecl, sun.ha * 0.95 + 12, R);
+    const synodic = ((now.getTime() / MS_PER_DAY) % SYNODIC_MONTH_DAYS);
+    const moonDecl = MOON_MAX_DECL_DEG * Math.sin((synodic / SYNODIC_MONTH_DAYS) * Math.PI * 2);
+    const [mx0, my0] = plateXY(moonDecl, sun.ha * MOON_HA_DRIFT + MOON_HA_OFFSET_DEG, R);
     const mx = cx + mx0, my = cy + my0;
     ctx.save();
     ctx.fillStyle = `rgba(${INK_STELLAR},0.92)`;
     ctx.beginPath(); ctx.arc(mx, my, R * 0.019, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(4,7,16,0.80)';
-    const ph = (synodic / 29.530588) * Math.PI * 2;
+    const ph = (synodic / SYNODIC_MONTH_DAYS) * Math.PI * 2;
     ctx.beginPath(); ctx.arc(mx, my, R * 0.019, -Math.PI / 2 + ph, -Math.PI / 2 + ph + Math.PI); ctx.fill();
     ctx.restore();
 
-    const gst = (((now.getTime() / 86400000) * 360.985647) % 360);
+    const gst = (((now.getTime() / MS_PER_DAY) * SIDEREAL_DEG_PER_DAY) % DEG_FULL);
     const [tx, ty] = spinXY(0, -R_CANCER * R * 0.955, gst);
     ctx.save();
     ctx.fillStyle = `rgba(${INK_STELLAR},0.95)`;
@@ -548,7 +570,7 @@
 
     const seg = (e0, e1) => Math.max(0, Math.min(1, (assemble - e0) / (e1 - e0)));
     const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-    const chainSecs = now.getTime() / 1000;
+    const chainSecs = now.getTime() / MS_PER_SECOND;
     const baseOmega = (2 * Math.PI) / 40;
 
     const M = {
@@ -572,15 +594,9 @@
       ctx.fillStyle = `rgba(12,18,31,0.55)`; ctx.fill();
       drawKnurl(bx, by, br * 0.34, 26, 0.55);
       drawGearRing(bx, by, br * 0.30, 22, chainSecs * 0.56, 0.5, 0);
-      ctx.beginPath();
-      for (let k = 0; k <= 150; k++) {
-        const th = (k / 150) * Math.PI * 2 * 5.2;
-        const rad = br * (0.30 + 0.62 * (k / 150));
-        const px = bx + Math.cos(th) * rad, py = by + Math.sin(th) * rad;
-        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
       ctx.strokeStyle = `rgba(${INK_BRASS},0.30)`;
-      ctx.lineWidth = Math.max(0.8, br * 0.018); ctx.stroke();
+      ctx.lineWidth = Math.max(0.8, br * 0.018);
+      strokeSpiral(ctx, bx, by, { steps: 150, turns: 5.2, r0: br * 0.30, r1: br * 0.92, phase: Math.PI / 2 });
       }
     }
 
@@ -632,15 +648,9 @@
         ctx.lineTo(bx + Math.sin(a) * br * 0.97, by - Math.cos(a) * br * 0.97);
       }
       ctx.lineWidth = Math.max(1.1, br * 0.035); ctx.stroke();
-      ctx.beginPath();
-      for (let k = 0; k <= 120; k++) {
-        const th = (k / 120) * Math.PI * 2 * 3.6;
-        const rad = br * (0.16 + 0.52 * (k / 120));
-        const px = bx + Math.cos(th) * rad, py = by + Math.sin(th) * rad;
-        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
       ctx.strokeStyle = `rgba(${INK_STELLAR},0.34)`;
-      ctx.lineWidth = Math.max(0.7, br * 0.014); ctx.stroke();
+      ctx.lineWidth = Math.max(0.7, br * 0.014);
+      strokeSpiral(ctx, bx, by, { steps: 120, turns: 3.6, r0: br * 0.16, r1: br * 0.68, phase: Math.PI / 2 });
       for (let k = 0; k < 8; k++) {
         const sa = (k / 8) * Math.PI * 2 + chainSecs * 2.2;
         const sx2 = bx + Math.sin(sa) * br * 0.88;
@@ -731,8 +741,6 @@
       ctx.restore();
     });
 
-    [[0.052, 0.052], [-0.052, 0.052], [0.052, -0.052], [-0.052, -0.052]].forEach(() => {});
-
     ctx.restore();
 
     const numerals = ['XXIV','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI',
@@ -799,18 +807,11 @@
     ctx.strokeStyle = `rgba(${INK_BRASS},0.70)`;
     ctx.lineWidth = Math.max(1.2, R * 0.009);
     ctx.stroke();
-    const turns = 3.2, maxR = barrelR * 0.82;
-    ctx.beginPath();
-    for (let i = 0; i <= 220; i++) {
-      const u = i / 220;
-      const a = u * turns * Math.PI * 2;
-      const rr = barrelR * 0.20 + (maxR - barrelR * 0.20) * u;
-      const px = barrelX + Math.sin(a) * rr, py = barrelY - Math.cos(a) * rr;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
     ctx.strokeStyle = `rgba(${INK_AMBER},0.52)`;
     ctx.lineWidth = Math.max(0.8, R * 0.005);
-    ctx.stroke();
+    strokeSpiral(ctx, barrelX, barrelY, {
+      steps: 220, turns: 3.2, r0: barrelR * 0.20, r1: barrelR * 0.82,
+    });
     ctx.beginPath(); ctx.arc(barrelX, barrelY, barrelR * 0.14, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(9,13,24,0.95)'; ctx.fill();
     ctx.strokeStyle = `rgba(${INK_BRASS},0.85)`;
@@ -837,6 +838,7 @@
     screw(cx - R * 0.115, cy - R * 0.490);
 
     const mpX = cx + R * 0.417, mpY = cy - R * 0.350, mpR = R * 0.175;
+    const lensR = mpR * LENS_RATIO;
     ctx.save();
     ctx.globalAlpha = onionPlate;
     ctx.beginPath(); ctx.arc(mpX, mpY, mpR, 0, Math.PI * 2);
@@ -846,19 +848,19 @@
     ctx.beginPath(); ctx.arc(mpX, mpY, mpR * 0.92, 0, Math.PI * 2);
     ctx.strokeStyle = `rgba(${INK_BRASS},0.26)`; ctx.stroke();
 
-    const lunT = ((now.getTime() / 86400000) % 29.530588) / 29.530588;
+    const lunT = ((now.getTime() / MS_PER_DAY) % SYNODIC_MONTH_DAYS) / SYNODIC_MONTH_DAYS;
     const lcx = mpX, lcy = mpY;
     ctx.save();
-    ctx.beginPath(); ctx.arc(lcx, lcy, mpR * 0.60, 0, Math.PI * 2); ctx.clip();
+    ctx.beginPath(); ctx.arc(lcx, lcy, lensR, 0, Math.PI * 2); ctx.clip();
     ctx.fillStyle = `rgba(6,9,18,1)`;
-    ctx.beginPath(); ctx.arc(lcx, lcy, mpR * 0.60, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(lcx, lcy, lensR, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = `rgba(${INK_IVORY},0.80)`;
-    ctx.beginPath(); ctx.arc(lcx, lcy, mpR * 0.60, -Math.PI/2, Math.PI/2); ctx.fill();
+    ctx.beginPath(); ctx.arc(lcx, lcy, lensR, -Math.PI/2, Math.PI/2); ctx.fill();
     ctx.translate(lcx, lcy); ctx.rotate(lunT * Math.PI * 2); ctx.translate(-lcx, -lcy);
     ctx.fillStyle = `rgba(6,9,18,1)`;
-    ctx.beginPath(); ctx.arc(lcx, lcy, mpR * 0.60, -Math.PI/2, Math.PI/2); ctx.fill();
+    ctx.beginPath(); ctx.arc(lcx, lcy, lensR, -Math.PI/2, Math.PI/2); ctx.fill();
     ctx.restore();
-    ctx.beginPath(); ctx.arc(lcx, lcy, mpR * 0.60, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(lcx, lcy, lensR, 0, Math.PI * 2);
     ctx.strokeStyle = `rgba(${INK_BRASS},0.55)`;
     ctx.lineWidth = Math.max(0.8, R * 0.004); ctx.stroke();
     ctx.restore();
@@ -1007,7 +1009,7 @@
     for (const ring of RINGS) {
       const idle = ring.key === 'c'
         ? Math.sin(t * 0.0008) * 8
-        : (t * ring.idle) % 360;
+        : (t * ring.idle) % DEG_FULL;
       spins[ring.key] = ring.base + idle + scrollProgress * ring.scroll;
     }
 
@@ -1015,7 +1017,6 @@
 
     const faceA = faceAlpha(assemble);
     const orbA = orbAlpha(assemble);
-    const orbB = orbAlpha(assemble);
 
     const cache = {};
     for (const ring of RINGS) {
@@ -1034,7 +1035,7 @@
       const [x, y, z] = orient(R * Math.cos(ang), R * Math.sin(ang), 0, ring.tiltX, ring.tiltY, spins[ring.key]);
       const [sx, sy, s] = project(x, y, z, face);
       orbDraws.push({ o, sx, sy, s, z, behind: z < 0 });
-      if (z < 0) drawOrb({ x: sx, y: sy, size: o.size * 0.85, depthK: s }, o.glow, true, orbA, orbB);
+      if (z < 0) drawOrb({ x: sx, y: sy, size: o.size * 0.85, depthK: s }, o.glow, true, orbA, orbA);
     }
 
     drawDial(face.cx, face.cy, dialR, now);
@@ -1045,7 +1046,7 @@
     }
 
     for (const d of orbDraws) {
-      if (!d.behind) drawOrb({ x: d.sx, y: d.sy, size: d.o.size, depthK: d.s }, d.o.glow, false, orbA, orbB);
+      if (!d.behind) drawOrb({ x: d.sx, y: d.sy, size: d.o.size, depthK: d.s }, d.o.glow, false, orbA, orbA);
     }
 
   }

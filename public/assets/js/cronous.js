@@ -18,6 +18,17 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
+  var RAD2DEG = 180 / Math.PI;
+
+  function nudgeScroll() {
+    window.requestAnimationFrame(function () { window.dispatchEvent(new Event('scroll')); });
+  }
+
+  function cancelRaf(id) {
+    if (id) window.cancelAnimationFrame(id);
+    return 0;
+  }
+
 
 
   function createPreloader() {
@@ -55,7 +66,7 @@
         document.documentElement.style.scrollBehavior = 'auto';
         if (t) t.scrollIntoView({ block: 'start' });
         document.documentElement.style.scrollBehavior = prev;
-        window.requestAnimationFrame(function () { window.dispatchEvent(new Event('scroll')); });
+        nudgeScroll();
       };
 
       if (RETURNING) {
@@ -64,7 +75,7 @@
       } else if (window.location.hash && window.location.hash.length > 1) {
         jump();
       } else {
-        window.requestAnimationFrame(function () { window.dispatchEvent(new Event('scroll')); });
+        nudgeScroll();
       }
 
       window.addEventListener('popstate', function () {
@@ -72,7 +83,7 @@
         if (!h || h.length < 2) return;
         var section = null;
         try { section = document.querySelector(h); } catch (e) { section = null; }
-        if (section) window.requestAnimationFrame(function () { window.dispatchEvent(new Event('scroll')); });
+        if (section) nudgeScroll();
       });
       return;
     }
@@ -102,9 +113,7 @@
           document.documentElement.style.scrollBehavior = 'auto';
           target.scrollIntoView({ block: 'start' });
           document.documentElement.style.scrollBehavior = prevBehavior;
-          window.requestAnimationFrame(function () {
-            window.dispatchEvent(new Event('scroll'));
-          });
+          nudgeScroll();
         }
       } else {
         window.scrollTo(0, 0);
@@ -204,7 +213,7 @@
     onReduce(sync);
 
     function reset() {
-      if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+      raf = cancelRaf(raf);
       queued = false;
       tx = ty = 0;
       stage.style.transform = '';
@@ -283,13 +292,23 @@
     var pad = function (n) { return n < 10 ? '0' + n : String(n); };
     var LAT_LON = 112.7521;
 
-    var jdOf = function (d) { return d.getTime() / 86400000 + 2440587.5; };
+    var MS_PER_DAY = 86400000;
+    var UNIX_EPOCH_JD = 2440587.5;
+    var J2000_JD = 2451545.0;
+    var JULIAN_CENTURY_DAYS = 36525;
+    var SIDEREAL_DEG_PER_DAY = 360.98564736629;
+    var GST_QUAD = 0.000387933;
+    var GST_CUBIC_DIV = 38710000;
+    var DEG_PER_HOUR = 15;
+    var DEG_FULL = 360;
+
+    var jdOf = function (d) { return d.getTime() / MS_PER_DAY + UNIX_EPOCH_JD; };
     var gmstOf = function (d) {
       var j = jdOf(d);
-      var t = (j - 2451545.0) / 36525;
-      var g = 280.46061837 + 360.98564736629 * (j - 2451545.0)
-        + 0.000387933 * t * t - (t * t * t) / 38710000;
-      return ((g % 360) + 360) % 360;
+      var t = (j - J2000_JD) / JULIAN_CENTURY_DAYS;
+      var g = 280.46061837 + SIDEREAL_DEG_PER_DAY * (j - J2000_JD)
+        + GST_QUAD * t * t - (t * t * t) / GST_CUBIC_DIV;
+      return ((g % DEG_FULL) + 360) % DEG_FULL;
     };
 
     var paint = function () {
@@ -299,7 +318,7 @@
       if (jdEl) jdEl.textContent = jdOf(d).toFixed(5);
 
       if (lstEl) {
-        var lst = (((gmstOf(d) + LAT_LON) % 360) + 360) % 360 / 15;
+        var lst = (((gmstOf(d) + LAT_LON) % DEG_FULL) + 360) % DEG_FULL / DEG_PER_HOUR;
         lstEl.textContent =
           pad(Math.floor(lst)) + 'h ' + pad(Math.floor((lst % 1) * 60)) + 'm';
       }
@@ -517,7 +536,7 @@
       if (!isFinite(sx) || !isFinite(sy)) return null;
       var dx = sx - hub.x, dy = sy - hub.y;
       if (!dx && !dy) return null;
-      return Math.atan2(dy, dx) * 180 / Math.PI;
+      return Math.atan2(dy, dx) * RAD2DEG;
     }
 
     var previewId = '';
@@ -945,7 +964,7 @@ function createCelestialField() {
     }
 
     function stop() {
-      if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+      raf = cancelRaf(raf);
       vel.x = 0; vel.y = 0;
       target = null;
     }
@@ -1575,7 +1594,7 @@ function createCelestialField() {
     }
 
     function cancelFrame() {
-      if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+      raf = cancelRaf(raf);
     }
 
     function scheduleGraph() {
@@ -1728,8 +1747,19 @@ function createCelestialField() {
     graph.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     graph.setAttribute('preserveAspectRatio', 'none');
 
+    var NODE_INSET = 26;
+    var NODE_HALF = NODE_INSET / 2;
+    var NODE_QUARTER = NODE_INSET / 4;
+    var NODE_RING_R = 9;
+    var PRUNE_MARK = 5;
+    var BRANCH_MIN_SPAN = 6;
+    var BRANCH_FALLBACK = 90;
+    var RIGHT_EDGE_PAD = 12;
+    var LANE_GAP_MAX = 30;
+    var LANE_GAP_RATIO = 0.62;
+
     var n = Math.max(1, laneCount(panels));
-    var gap = Math.min(30, (h * 0.62) / n);
+    var gap = Math.min(LANE_GAP_MAX, (h * LANE_GAP_RATIO) / n);
     var top = h / 2 - ((n - 1) * gap) / 2;
 
     var yOf = function (lane) { return top + lane * gap; };
@@ -1747,7 +1777,7 @@ function createCelestialField() {
            '" style="stroke:var(--vellum-brass)" stroke-width="3" opacity="0.75"/>';
 
 
-    var rightEdge = contentW - 12;
+    var rightEdge = contentW - RIGHT_EDGE_PAD;
     var byBranch = {};
     panels.forEach(function (p) {
       var b = p.dataset.branch || 'main';
@@ -1762,13 +1792,13 @@ function createCelestialField() {
       var y = yOf(lane);
       var trunk = yOf(0);
 
-      var opened = group[0].offsetLeft - o0 - 26;
+      var opened = group[0].offsetLeft - o0 - NODE_INSET;
       var isPruned = group[0].classList.contains('pq-panel--pruned');
       var last = group[group.length - 1];
-      var closed = last.offsetLeft - o0 - 26;
+      var closed = last.offsetLeft - o0 - NODE_INSET;
 
       var end = isPruned ? closed : rightEdge;
-      if (end - opened < 6) end = opened + 90;
+      if (end - opened < BRANCH_MIN_SPAN) end = opened + BRANCH_FALLBACK;
 
       out += '<line x1="' + opened + '" y1="' + y + '" x2="' + end + '" y2="' + y +
              '" stroke="' + (isPruned ? 'var(--vellum-signal)' : 'var(--vellum-line)') +
@@ -1776,32 +1806,33 @@ function createCelestialField() {
              (isPruned ? ' stroke-dasharray="5 5"' : '') + '/>';
 
       if (lane !== 0) {
-        out += '<path d="M ' + (opened - 26) + ' ' + trunk +
-               ' C ' + (opened - 13) + ' ' + trunk + ', ' + (opened - 13) + ' ' + y +
+        out += '<path d="M ' + (opened - NODE_INSET) + ' ' + trunk +
+               ' C ' + (opened - NODE_HALF) + ' ' + trunk + ', ' + (opened - NODE_HALF) + ' ' + y +
                ', ' + opened + ' ' + y + '" fill="none" style="stroke:var(--vellum-line)" stroke-width="2"/>';
       }
 
       if (isPruned) {
-        out += '<line x1="' + (end - 5) + '" y1="' + (y - 5) + '" x2="' + (end + 5) + '" y2="' + (y + 5) + '" style="stroke:var(--vellum-signal)" stroke-width="2.6"/>';
-        out += '<line x1="' + (end - 5) + '" y1="' + (y + 5) + '" x2="' + (end + 5) + '" y2="' + (y - 5) + '" style="stroke:var(--vellum-signal)" stroke-width="2.6"/>';
+        out += '<line x1="' + (end - PRUNE_MARK) + '" y1="' + (y - PRUNE_MARK) + '" x2="' + (end + PRUNE_MARK) + '" y2="' + (y + PRUNE_MARK) + '" style="stroke:var(--vellum-signal)" stroke-width="2.6"/>';
+        out += '<line x1="' + (end - PRUNE_MARK) + '" y1="' + (y + PRUNE_MARK) + '" x2="' + (end + PRUNE_MARK) + '" y2="' + (y - PRUNE_MARK) + '" style="stroke:var(--vellum-signal)" stroke-width="2.6"/>';
       } else if (lane !== 0) {
-        out += '<path d="M ' + end + ' ' + y + ' C ' + (end + 13) + ' ' + y +
-               ', ' + (end + 13) + ' ' + trunk + ', ' + (end + 26) + ' ' + trunk +
+        out += '<path d="M ' + end + ' ' + y + ' C ' + (end + NODE_HALF) + ' ' + y +
+               ', ' + (end + NODE_HALF) + ' ' + trunk + ', ' + (end + NODE_INSET) + ' ' + trunk +
                '" fill="none" style="stroke:var(--vellum-line)" stroke-width="2"/>';
       }
     });
 
     panels.forEach(function (p, i) {
-      var x = p.offsetLeft - o0 - 26;
+      var x = p.offsetLeft - o0 - NODE_INSET;
       var y = yOf(panelLane(p));
       var isCur = i === current;
       var closed = p.classList.contains('pq-panel--pruned');
 
       out += '<g class="pq-node' + (isCur ? ' is-cur' : '') + '" data-node="' + i + '">';
-      out += '<rect x="' + (x - 6.5) + '" y="' + (y - 6.5) + '" width="13" height="13" ' +
+      out += '<rect x="' + (x - NODE_QUARTER) + '" y="' + (y - NODE_QUARTER) +
+             '" width="' + NODE_HALF + '" height="' + NODE_HALF + '" ' +
              'transform="rotate(45 ' + x + ' ' + y + ')" ' +
              'style="fill:' + (closed ? 'var(--vellum-signal)' : 'var(--vellum-brass)') + '"/>';
-      out += '<circle cx="' + x + '" cy="' + y + '" r="9" fill="none" ' +
+      out += '<circle cx="' + x + '" cy="' + y + '" r="' + NODE_RING_R + '" fill="none" ' +
              'style="stroke:var(--vellum-brass)" stroke-width="1"/>';
       out += '</g>';
     });

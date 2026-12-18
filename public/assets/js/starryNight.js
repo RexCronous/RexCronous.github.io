@@ -30,6 +30,47 @@
   let height = 0;
   let dpr = 1;
 
+  const MAX_DPR = 2;
+  const MAX_FRAME_DT = 0.1;
+
+  const LAYER_SPLIT_A = 0.65;
+  const LAYER_SPLIT_B = 0.88;
+  const LAYER_RADII = [0.65, 1.1, 1.8];
+  const LAYER_PARALLAX = [0.03, 0.08, 0.16];
+
+  const STAR_ALPHA_MIN = 0.45;
+  const STAR_ALPHA_MAX = 0.9;
+  const STAR_ALPHA_BASE = 0.68;
+  const STAR_HALO_ABOVE = 0.7;
+  const STAR_HALO_RADIUS = 2.8;
+  const STAR_HALO_GAIN = 0.35;
+
+  const DEPTH_ALPHA_BASE = 0.28;
+  const DEPTH_ALPHA_AMP = 0.52;
+  const DEPTH_PULSE_BASE = 0.7;
+  const DEPTH_PULSE_AMP = 0.3;
+  const DEPTH_PULSE_SPEED = 0.0018;
+  const DEPTH_HALO_RADIUS = 1.9;
+  const DEPTH_HALO_ALPHA = 0.18;
+
+  const COMET_OFFSCREEN_MARGIN = 120;
+  const COMET_TAIL_WIDTH = 1.6;
+  const COMET_HEAD_RADIUS = 1.5;
+  const COMET_TAIL_STOP = 0.2;
+  const COMET_TAIL_TINT = 0.85;
+
+  const SPEED_AMBIENT = 440;
+  const SPEED_AMBIENT_JITTER = 240;
+  const SPEED_CLICK = 520;
+  const SPEED_CLICK_JITTER = 180;
+  const SPEED_SHOWER = 560;
+  const SPEED_SHOWER_JITTER = 220;
+
+  const AMBIENT_DELAY_MS = 6000;
+  const AMBIENT_DELAY_JITTER_MS = 7000;
+  const AMBIENT_GAP_MS = 14000;
+  const AMBIENT_GAP_JITTER_MS = 16000;
+
   const STARS = [];
   const STAR_COUNT = 320;
   const COMETS = [];
@@ -44,28 +85,22 @@
   const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let REDUCE = mqReduced.matches;
 
+  function fitCanvas(element, surface) {
+    element.width = Math.floor(width * dpr);
+    element.height = Math.floor(height * dpr);
+    element.style.width = `${width}px`;
+    element.style.height = `${height}px`;
+    surface.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     width = window.innerWidth;
     height = window.innerHeight;
 
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    cometCanvas.width = Math.floor(width * dpr);
-    cometCanvas.height = Math.floor(height * dpr);
-    cometCanvas.style.width = `${width}px`;
-    cometCanvas.style.height = `${height}px`;
-    cometCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    foregroundCanvas.width = Math.floor(width * dpr);
-    foregroundCanvas.height = Math.floor(height * dpr);
-    foregroundCanvas.style.width = `${width}px`;
-    foregroundCanvas.style.height = `${height}px`;
-    foregroundCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fitCanvas(canvas, ctx);
+    fitCanvas(cometCanvas, cometCtx);
+    fitCanvas(foregroundCanvas, foregroundCtx);
 
     if (STARS.length === 0) initStars();
     initDepthStars();
@@ -74,11 +109,12 @@
   function initStars() {
     STARS.length = 0;
     for (let i = 0; i < STAR_COUNT; i++) {
-      const layer = Math.random() < 0.65 ? 0 : Math.random() < 0.88 ? 1 : 2;
+      const layer = Math.random() < LAYER_SPLIT_A ? 0
+        : Math.random() < LAYER_SPLIT_B ? 1 : 2;
       STARS.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        baseRadius: layer === 0 ? 0.65 : layer === 1 ? 1.1 : 1.8,
+        baseRadius: LAYER_RADII[layer],
         layer: layer,
         color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
         twinkleSpeed: 0.0004 + Math.random() * 0.0008,
@@ -96,7 +132,7 @@
     const startX = originX !== undefined ? originX : Math.random() * (width * 0.8);
     const startY = originY !== undefined ? originY : Math.random() * (height * 0.35);
     const angle = 0.58 + (Math.random() - 0.5) * 0.25;
-    const speed = forcedSpeed || (440 + Math.random() * 240);
+    const speed = forcedSpeed || (SPEED_AMBIENT + Math.random() * SPEED_AMBIENT_JITTER);
     const length = 90 + Math.random() * 110;
 
     COMETS.push({
@@ -126,7 +162,7 @@
       const handle = setTimeout(() => {
         const at = SHOWER_TIMERS.indexOf(handle);
         if (at >= 0) SHOWER_TIMERS.splice(at, 1);
-        if (!REDUCE && !document.hidden) spawnComet(560 + Math.random() * 220);
+        if (!REDUCE && !document.hidden) spawnComet(SPEED_SHOWER + Math.random() * SPEED_SHOWER_JITTER);
       }, i * 280 + Math.random() * 320);
       SHOWER_TIMERS.push(handle);
     }
@@ -145,14 +181,14 @@
 
     const originX = Math.max(0, event.clientX - (80 + Math.random() * 60));
     const originY = Math.max(0, event.clientY - (60 + Math.random() * 40));
-    spawnComet(520 + Math.random() * 180, originX, originY);
+    spawnComet(SPEED_CLICK + Math.random() * SPEED_CLICK_JITTER, originX, originY);
   }, { passive: true });
 
   let lastTime = performance.now();
-  let nextAmbientComet = performance.now() + 6000 + Math.random() * 7000;
+  let nextAmbientComet = performance.now() + AMBIENT_DELAY_MS + Math.random() * AMBIENT_DELAY_JITTER_MS;
 
   function render(time) {
-    const dt = Math.min((time - lastTime) / 1000, 0.1);
+    const dt = Math.min((time - lastTime) / 1000, MAX_FRAME_DT);
     lastTime = time;
 
     if (!REDUCE && time >= nextShowerTime) {
@@ -162,7 +198,7 @@
 
     if (!REDUCE && time > nextAmbientComet) {
       spawnComet();
-      nextAmbientComet = time + 14000 + Math.random() * 16000;
+      nextAmbientComet = time + AMBIENT_GAP_MS + Math.random() * AMBIENT_GAP_JITTER_MS;
     }
 
     const scrollY = window.scrollY || 0;
@@ -178,11 +214,12 @@
 
     for (let i = 0; i < STARS.length; i++) {
       const s = STARS[i];
-      const factor = s.layer === 0 ? 0.03 : s.layer === 1 ? 0.08 : 0.16;
+      const factor = LAYER_PARALLAX[s.layer];
       const currentY = (s.y - scrollY * factor) % height;
       const drawY = currentY < 0 ? currentY + height : currentY;
 
-      const alpha = Math.max(0.45, Math.min(0.9, 0.68 + Math.sin(time * s.twinkleSpeed + s.twinklePhase) * s.twinkleAmp));
+      const alpha = Math.max(STAR_ALPHA_MIN, Math.min(STAR_ALPHA_MAX,
+        STAR_ALPHA_BASE + Math.sin(time * s.twinkleSpeed + s.twinklePhase) * s.twinkleAmp));
       ctx.fillStyle = s.color;
       ctx.globalAlpha = alpha;
 
@@ -190,11 +227,11 @@
       ctx.arc(s.x, drawY, s.baseRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      if (s.layer === 2 && alpha > 0.7) {
+      if (s.layer === 2 && alpha > STAR_HALO_ABOVE) {
         ctx.fillStyle = s.color;
-        ctx.globalAlpha = (alpha - 0.7) * 0.35;
+        ctx.globalAlpha = (alpha - STAR_HALO_ABOVE) * STAR_HALO_GAIN;
         ctx.beginPath();
-        ctx.arc(s.x, drawY, s.baseRadius * 2.8, 0, Math.PI * 2);
+        ctx.arc(s.x, drawY, s.baseRadius * STAR_HALO_RADIUS, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -209,14 +246,15 @@
         const s = stars[i];
         const currentY = (s.y - scrollY * factor) % height;
         const drawY = currentY < 0 ? currentY + height : currentY;
-        const alpha = 0.28 + 0.52 * (0.7 + 0.3 * Math.sin(time * 0.0018 + s.phase));
+        const alpha = DEPTH_ALPHA_BASE + DEPTH_ALPHA_AMP
+          * (DEPTH_PULSE_BASE + DEPTH_PULSE_AMP * Math.sin(time * DEPTH_PULSE_SPEED + s.phase));
         foregroundCtx.globalAlpha = alpha;
         foregroundCtx.beginPath();
         foregroundCtx.arc(s.x, drawY, s.r, 0, Math.PI * 2);
         foregroundCtx.fill();
-        foregroundCtx.globalAlpha = alpha * 0.18;
+        foregroundCtx.globalAlpha = alpha * DEPTH_HALO_ALPHA;
         foregroundCtx.beginPath();
-        foregroundCtx.arc(s.x, drawY, s.r * 1.9, 0, Math.PI * 2);
+        foregroundCtx.arc(s.x, drawY, s.r * DEPTH_HALO_RADIUS, 0, Math.PI * 2);
         foregroundCtx.fill();
       }
     }
@@ -229,7 +267,7 @@
       c.y += c.vy * dt;
       c.alpha -= c.decay * dt;
 
-      if (c.alpha <= 0 || c.x > width + 120 || c.y > height + 120) {
+      if (c.alpha <= 0 || c.x > width + COMET_OFFSCREEN_MARGIN || c.y > height + COMET_OFFSCREEN_MARGIN) {
         COMETS.splice(i, 1);
         continue;
       }
@@ -239,10 +277,12 @@
 
       const grad = cometCtx.createLinearGradient(c.x, c.y, tailX, tailY);
       grad.addColorStop(0, `rgba(255, 255, 255, ${c.alpha})`);
-      grad.addColorStop(0.2, c.color === '#C8A45C' ? `rgba(200, 164, 92, ${c.alpha * 0.85})` : `rgba(143, 184, 222, ${c.alpha * 0.85})`);
+      grad.addColorStop(COMET_TAIL_STOP, c.color === '#C8A45C'
+        ? `rgba(200, 164, 92, ${c.alpha * COMET_TAIL_TINT})`
+        : `rgba(143, 184, 222, ${c.alpha * COMET_TAIL_TINT})`);
         grad.addColorStop(1, 'rgba(7, 10, 18, 0)');
 
-      cometCtx.lineWidth = 1.6;
+      cometCtx.lineWidth = COMET_TAIL_WIDTH;
       cometCtx.strokeStyle = grad;
       cometCtx.beginPath();
       cometCtx.moveTo(c.x, c.y);
@@ -251,7 +291,7 @@
 
       cometCtx.fillStyle = `rgba(255, 255, 255, ${c.alpha})`;
       cometCtx.beginPath();
-      cometCtx.arc(c.x, c.y, 1.5, 0, Math.PI * 2);
+      cometCtx.arc(c.x, c.y, COMET_HEAD_RADIUS, 0, Math.PI * 2);
       cometCtx.fill();
     }
   }

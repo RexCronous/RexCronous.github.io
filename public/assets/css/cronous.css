@@ -1658,7 +1658,6 @@ section[id] { scroll-margin-top: 28px; }
   -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
   mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
 }
-.constellation.is-dragging .constellation-stage { cursor: grabbing; }
 .constellation-stage:focus-visible { outline: none; }
 .constellation.is-live .constellation-stage { cursor: grab; }
 .constellation.is-dragging .constellation-stage { cursor: grabbing; }
@@ -1713,9 +1712,6 @@ section[id] { scroll-margin-top: 28px; }
 .con-star:focus-visible .con-glow,
 .con-star[aria-expanded='true'] .con-core,
 .con-star[aria-expanded='true'] .con-glow { opacity: 1; }
-.con-star:hover .con-name,
-.con-star:focus-visible .con-name,
-.con-star[aria-expanded='true'] .con-name { opacity: 1; }
 .con-star:focus-visible { outline: none; }
 .con-star:focus-visible .con-core {
   outline: 1px solid var(--ivory);
