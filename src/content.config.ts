@@ -1,28 +1,8 @@
 import { defineCollection, z } from 'astro:content';
 import { glob, file } from 'astro/loaders';
 
-/**
- * CRONOUS content schemas.
- *
- * Rule: a fact that cannot be verified is declared as `unrecorded`, never
- * omitted and never guessed. Omitting a field is a build error; declaring it
- * unknown is a design decision the interface can render honestly.
- *
- *   live         running in production, reachable now
- *   dev          actively being built
- *   experimental a concept or prototype, not a product
- *   planned      designed, not started
- */
 const status = z.enum(['live', 'dev', 'experimental', 'planned']);
 
-/**
- * An epoch is a precision-bearing date string. The precision is carried by the
- * string itself, so a year-only claim can never be mistaken for a day-exact one.
- *   '2026'          year only
- *   '2026-03'       month
- *   '2026-03-18'    day
- *   'unrecorded'    not established — rendered as such, never hidden
- */
 const epoch = z.union([
   z.string().regex(/^\d{4}$/, 'epoch must be YYYY'),
   z.string().regex(/^\d{4}-\d{2}$/, 'epoch must be YYYY-MM'),
@@ -30,33 +10,109 @@ const epoch = z.union([
   z.literal('unrecorded'),
 ]);
 
-/** How much trust a date deserves. Rendered with a trailing ≈ when inferred. */
 const precision = z.enum(['recorded', 'inferred', 'predicted']);
+
+const TECHNOLOGY_CATEGORIES = [
+  'languages',
+  'frameworks',
+  'frontend',
+  'backend',
+  'mobile',
+  'database',
+  'runtime',
+  'infrastructure',
+  'engine',
+  'supporting',
+] as const;
+
+const technologyEntry = z.object({
+  name: z.string().min(1),
+  note: z.string().min(1).nullable().default(null),
+});
+
+const technology = z
+  .record(z.enum(TECHNOLOGY_CATEGORIES), z.array(technologyEntry).min(1).optional())
+  .refine((t) => Object.values(t).some((v) => Array.isArray(v) && v.length > 0), {
+    message: 'a record must declare at least one technology category',
+  })
+  .refine(
+    (t) => {
+      const names = Object.values(t)
+        .flatMap((v) => (Array.isArray(v) ? v.map((e) => e.name.trim().toLowerCase()) : []));
+      return new Set(names).size === names.length;
+    },
+    { message: 'the same technology is assigned to more than one category' }
+  );
 
 const records = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/records' }),
-  schema: z.object({
-    order: z.number().int().positive(),
-    numeral: z.string().regex(/^[IVX]+$/, 'numeral must be Roman'),
-    name: z.string().min(1),
-    category: z.string().min(1),
-    status,
-    statusNote: z.string().min(1),
-    epoch,
-    thesis: z.string().min(20),
-    role: z.string().min(1),
-    stack: z.array(z.string()).min(1),
-    challenge: z.string().min(20),
-    decisions: z.array(z.string()).min(1),
-    facts: z.array(z.tuple([z.string(), z.string()])).min(1),
-    links: z
-      .array(z.object({ label: z.string(), href: z.string().url() }))
-      .default([]),
-    linkNote: z.string().nullable().default(null),
-    plate: z.string().startsWith('/assets/'),
-    plateAlt: z.string().min(10),
-    plateKind: z.enum(['screenshot', 'plate']),
-  }),
+  schema: z
+    .object({
+      order: z.number().int().positive(),
+      numeral: z.string().regex(/^[IVX]+$/, 'numeral must be Roman'),
+      name: z.string().min(1),
+      category: z.string().min(1),
+      status,
+      statusNote: z.string().min(1),
+      epoch,
+
+      thesis: z.string().min(20),
+      overview: z.array(z.string().min(60)).min(1),
+
+      role: z.string().min(1),
+      technology,
+
+      availability: z.object({
+        build: z.string().min(5),
+        access: z.string().min(5),
+        limitations: z.string().nullable().default(null),
+      }),
+
+      challenge: z.string().min(20),
+
+      decisions: z
+        .array(
+          z.object({
+            decision: z.string().min(20),
+            why: z.string().min(15).nullable().default(null),
+            cost: z.string().min(15).nullable().default(null),
+          })
+        )
+        .min(1),
+
+      facts: z.array(z.tuple([z.string(), z.string()])).min(1),
+      links: z
+        .array(z.object({ label: z.string(), href: z.string().url() }))
+        .default([]),
+      linkNote: z.string().nullable().default(null),
+
+      evidence: z
+        .object({
+          kind: z.enum(['screenshot', 'diagram', 'emblem', 'none']),
+          src: z.string().startsWith('/assets/').nullable().default(null),
+          width: z.number().int().positive().nullable().default(null),
+          height: z.number().int().positive().nullable().default(null),
+          alt: z.string().min(10),
+          caption: z.string().min(20),
+          relevance: z.string().min(20),
+        })
+        .refine(
+          (e) =>
+            e.kind === 'none'
+              ? e.src === null && e.width === null && e.height === null
+              : typeof e.src === 'string' && typeof e.width === 'number' && typeof e.height === 'number',
+          {
+            message:
+              'evidence kind "none" requires src/width/height to be null; every other kind requires a real path and its true pixel size',
+            path: ['src'],
+          }
+        ),
+    })
+    .refine((r) => !r.overview.includes(r.thesis), {
+      message:
+        'overview must not repeat the thesis — it is the case file opening, not a second copy of the catalogue line',
+      path: ['overview'],
+    }),
 });
 
 const journey = defineCollection({
@@ -68,10 +124,8 @@ const journey = defineCollection({
     startDate: epoch,
     endDate: z.union([epoch, z.literal('ongoing')]),
     precision,
-    /** Precision of the END date alone; an inferred start may have a predicted end. */
     endPrecision: precision.nullable().default(null),
     body: z.string().min(20),
-    /** Shown when a date is inferred or measured differently from an old claim. */
     note: z.string().nullable().default(null),
   }),
 });
@@ -86,7 +140,6 @@ const skills = defineCollection({
       .array(
         z.object({
           name: z.string().min(1),
-          /** daily = paid work · used = shipped once · learning = coursework only */
           depth: z.enum(['daily', 'used', 'learning']),
           evidence: z.string().min(1),
         })
@@ -107,7 +160,6 @@ const profile = defineCollection({
       tagline: z.string(),
       location: z.string(),
       timezone: z.string(),
-      /** Latitude/longitude are not decoration: the hero instrument is cut for them. */
       latitude: z.number().min(-90).max(90),
       longitude: z.number().min(-180).max(180),
       utcOffset: z.string().regex(/^[+-]\d{2}:\d{2}$/),
@@ -136,10 +188,6 @@ const limits = defineCollection({
   }),
 });
 
-/**
- * Relations: the dependency table. Every row must be checkable against the
- * running host — this collection has no room for a decorative edge.
- */
 const relations = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/relations' }),
   schema: z.object({
@@ -158,10 +206,6 @@ const relations = defineCollection({
   }),
 });
 
-/**
- * Branches: threads that ran alongside the spine. A pruned branch MUST carry a
- * closureNote — a line that simply stops is a claim the page cannot support.
- */
 const branches = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/branches' }),
   schema: z
@@ -183,12 +227,6 @@ const branches = defineCollection({
     }),
 });
 
-/**
- * Certificates. The rule is stated on the page and enforced here: a certificate
- * is listed only if the issuer's verification URL opens for a stranger. So a
- * non-template row without a verifyUrl fails the build. Template rows render as
- * unfilled placeholders rather than invented credentials.
- */
 const certificates = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/certificates' }),
   schema: z

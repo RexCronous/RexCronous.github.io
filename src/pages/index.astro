@@ -2,11 +2,6 @@
 import { getCollection } from 'astro:content';
 import { epochLabel, decimalYear } from '../lib/epoch';
 
-/* Reconstructed 2026-12-13 from the preserved v3 build
-   (~/.hermes/cache/incident-20261213_165435/v3-preview-served/index.html,
-   sha256 5b35b3f2…c09ea). Markup, content and inline scripts are reproduced
-   from that render; the structured data below is the same object the build
-   emitted, kept in frontmatter so the page and its metadata share one source. */
 
 const epochs = [
   { numeral: 'I',   name: 'Catalogue', href: '#catalogue' },
@@ -16,85 +11,30 @@ const epochs = [
   { numeral: 'V',   name: 'Contact',   href: '#contact'   },
 ];
 
-/* Palette dataset. Emitted verbatim: the palette script reads this element. */
 const paletteData = [{"kind":"section","label":"Catalogue","href":"#catalogue"},{"kind":"section","label":"Journey","href":"#journey"},{"kind":"section","label":"Arsenal","href":"#arsenal"},{"kind":"section","label":"Limits","href":"#limits"},{"kind":"section","label":"Contact","href":"#contact"},{"kind":"record","label":"PayRo","href":"#record-01-payro"},{"kind":"record","label":"RexServer","href":"#record-02-rexserver"},{"kind":"record","label":"CRONOUS","href":"#record-03-cronous"},{"kind":"record","label":"Cronous S2","href":"#record-04-cronous-s2"},{"kind":"record","label":"RequiRoom","href":"#record-05-requiroom"},{"kind":"record","label":"Roblox MOBA FPS","href":"#record-06-roblox-moba-fps"}];
 
-/* ── Profile ────────────────────────────────────────────────────────────────
-   One record, `id: identity`. Drives the head metadata, the nav wordmark, the
-   hero, the about table, the contact block, the footer and the JSON-LD, so no
-   fact can exist in one of those and not the others. */
 const profileEntry = (await getCollection('profile')).find((p) => p.data.id === 'identity');
 if (!profileEntry) throw new Error('profile collection is missing the `identity` record');
 const meta = profileEntry.data;
 const who = meta.identity;
 const edu = meta.education;
 
-/* Latitude and longitude are not decoration: the hero instrument is cut for
-   them, and the CSS reads them from these custom properties. */
 const LAT = who.latitude;
 const LON = who.longitude;
 
-/* ── Skills ─────────────────────────────────────────────────────────────────
-   Five ordered groups. The arsenal section renders them, and their item names
-   are also the `knowsAbout` list in the JSON-LD (verified element-for-element
-   against the reference build). */
 const skillGroups = (await getCollection('skills', ({ data }) => data.order))
   .sort((a, b) => a.data.order - b.data.order);
 
-/* ── Limits & certificates ──────────────────────────────────────────────────
-   Limits is a single record of ordered admissions. Certificates render a
-   template row as unfilled placeholders rather than inventing a credential —
-   the schema guarantees a non-template row carries a real verifyUrl. */
 const limitsEntry = (await getCollection('limits')).find((l) => l.data.id === 'limits');
 if (!limitsEntry) throw new Error('limits collection is missing the `limits` record');
 const certList = (await getCollection('certificates', ({ data }) => data.order))
   .sort((a, b) => a.data.order - b.data.order);
 
-/* ── Timeline: journey + branches, interleaved ──────────────────────────────
-   The Journey section is one spine, not two lists. Journey entries are the
-   main line (including education and systems); branches are threads that ran
-   alongside it. Order is chronological by startDate, with `order` as the
-   tiebreak — Coursework track and Embedded & IoT both start 2023-08-01, and
-   `order` is what put Coursework first in the reference build. */
 const journeyList = (await getCollection('journey')).map((e) => ({ ...e, kindOf: 'journey' }));
 const branchList = (await getCollection('branches')).map((e) => ({ ...e, kindOf: 'branch' }));
 
 const timeline = [...journeyList, ...branchList];
 
-/* ── Panel metadata: RECOVERED FROM RENDERED OUTPUT, NOT DERIVED ────────────
-   This block is presentation state that the surviving schema cannot express.
-   Every value below was transcribed from the preserved reference build; none
-   is inferred, and none was invented to make the data look self-describing.
-
-   Deliberately NOT added to the content schema. Putting them in YAML would
-   imply they are authoring inputs, when in fact they are recovered constants
-   of the lost template. Centralised here so their provenance is impossible to
-   mistake.
-
-     seq      position on the spine. `order` is per-collection (journey 1-7,
-              branches 1-4) so it cannot interleave the two, and the reference
-              contradicts every startDate tiebreak: 2023-08-01 puts branches
-              before journey, 2024-01-01 puts journey before branches, and
-              2026-01-01 runs order 6 before order 5.
-     lane     the branch-graph row. YAML `lane` is not the rendered value
-              (first-site -2 -> 3, coursework -1 -> 2, embedded +2 -> 4), and
-              journey records carry no lane at all.
-     pruned   whether the thread is drawn closed. `Started at PENS` renders
-              pruned although it lives in `journey`, which has no status field.
-     hash     the six-hex marker printed on each panel. No schema field holds
-              it, and no algorithm tested reproduces it: sha256/md5/sha1/
-              sha512/blake2b prefix and suffix, Java *31 mod 2^24, FNV-1a, and
-              slug/title/branch variants all fail.
-     branch   the chip label and `data-branch` value: `main` for the spine,
-              the branch name for a thread.
-     slug     the rendered `data-pq` value. Branch filenames and slugs do not
-              always agree — 04-embedded-track renders as `embedded-iot` — so
-              the mapping is stated rather than derived from the filename.
-
-   Keyed by the Astro record id, which is stable and unique. Validated below:
-   every timeline record must have exactly one entry, every `seq` must be a
-   unique non-negative integer, and every entry must correspond to a real
-   record. Any violation fails the build. */
 const PANEL_META = {
   'journey/01-started-at-pens': { seq: 3, lane: 0, pruned: true, hash: 'd0be8b', branch: 'main', slug: 'started-at-pens' },
   'journey/02-first-self-hosted-server': { seq: 4, lane: 0, pruned: false, hash: 'cbe07d', branch: 'main', slug: 'first-self-hosted-server' },
@@ -109,10 +49,6 @@ const PANEL_META = {
   'branches/04-embedded-track': { seq: 2, lane: 4, pruned: true, hash: '67a2a4', branch: 'embedded-iot', slug: 'br-embedded-iot' },
 };
 
-/* ── Validation: the map and the records must agree exactly ────────────────
-   Four independent failure modes, each named so the message says what broke:
-   a record with no entry, an entry with no record, a duplicate `seq`, and a
-   malformed value. Build stops rather than rendering a wrong timeline. */
 const recordKey = (e) => `${e.collection}/${e.id}`;
 
 const metaFor = (e) => {
@@ -168,7 +104,6 @@ for (const id of metaIds) {
   seenSeq.set(m.seq, id);
 }
 
-/* A gap would mean a panel was dropped from the map without anyone noticing. */
 const sortedSeq = [...seenSeq.keys()].sort((a, b) => a - b);
 for (let i = 0; i < sortedSeq.length; i++) {
   if (sortedSeq[i] !== i) {
@@ -180,17 +115,11 @@ for (let i = 0; i < sortedSeq.length; i++) {
 
 timeline.sort((a, b) => metaFor(a).seq - metaFor(b).seq);
 
-/* Panel role line: journey entries print their kind, branches their state. */
-/* Journey entries print their kind; branches print their state as a thread.
-   Note the branch line follows the RECOVERED pruned flag, not the YAML status:
-   `first-site` and `embedded-track` agree, but the panel role is part of the
-   same recovered presentation state as the rail, so it reads from PANEL_META. */
 const roleOf = (e) => {
   if (e.kindOf === 'journey') return e.data.kind;
   return metaFor(e).pruned ? 'pruned thread' : 'running thread';
 };
 
-/* Date range, decimal years to two places — the notation the timeline uses. */
 const spanOf = (e) => {
   const start = decimalYear(String(e.data.startDate));
   const end = e.data.endDate === 'ongoing' ? null : decimalYear(String(e.data.endDate));
@@ -198,7 +127,6 @@ const spanOf = (e) => {
 };
 
 
-/* ProfilePage structured data, built from the same records the page renders. */
 const person = {
     "@type": "Person",
     "name": who.name,
@@ -212,27 +140,34 @@ const person = {
     "alumniOf": { "@type": "CollegeOrUniversity", "name": edu.institution }
   };
 
-/* ── Records ────────────────────────────────────────────────────────────────
-   Source of truth: src/content/records/*.yaml via the `records` collection.
-   These six are the catalogue: constellation stars, the popup cards behind
-   them, and the no-JS reading list all render from this one array. */
 const recordList = (await getCollection('records', ({ data }) => data.order))
   .sort((a, b) => a.data.order - b.data.order);
 
-/* ── Constellation geometry ─────────────────────────────────────────────────
-   Node positions are LAYOUT, not content: they were hand-tuned against the
-   1000x640 viewBox and have no home in the content schema. Keyed by record
-   name, the only stable identifier the schema guarantees.
-
-   Coverage is validated below — a missing or unexpected key fails the build
-   rather than silently dropping a star. */
 const NODE_POS = {
-  'PayRo':           { cx: 500, cy:  81, centre: false },
-  'RexServer':       { cx: 357, cy: 517, centre: false },
-  'CRONOUS':         { cx: 500, cy: 320, centre: true  },
-  'Cronous S2':      { cx: 682, cy: 261, centre: false },
-  'RequiRoom':       { cx: 613, cy: 476, centre: false },
-  'Roblox MOBA FPS': { cx: 262, cy: 243, centre: false },
+  'PayRo':           { cx: 232, cy:  78, centre: false },
+  'RexServer':       { cx: 500, cy: 604, centre: false },
+  'CRONOUS':         { cx: 500, cy: 322, centre: true  },
+  'Cronous S2':      { cx: 770, cy: 150, centre: false },
+  'RequiRoom':       { cx: 738, cy: 566, centre: false },
+  'Roblox MOBA FPS': { cx: 138, cy: 372, centre: false },
+};
+
+const WORLD = {
+  shiftX: -500,
+  shiftY: -320,
+};
+
+const nodeAt = (name) => {
+  const n = NODE_POS[name];
+  return { x: n.cx + WORLD.shiftX, y: n.cy + WORLD.shiftY, centre: n.centre };
+};
+
+const instrumentAngle = (i, n = 5) => -90 + i * (180 / (n - 1));
+const tangent = (deg) => {
+  let r = deg + 90;
+  while (r > 90) r -= 180;
+  while (r <= -90) r += 180;
+  return r;
 };
 
 const nodeNames = Object.keys(NODE_POS).sort();
@@ -246,21 +181,21 @@ if (missingNode.length || orphanNode.length) {
   );
 }
 
-/* Status → CSS modifier, and the human label used in the star's aria-label. */
 const STATUS_LABEL = { live: 'live', dev: 'in development', experimental: 'experimental', planned: 'planned' };
 
-/* Negated hexagram: cx/1000*100 and cy/640*640 both originate from the same
-   pixel coordinates, which also means the style is derived, not stored. */
 const sx = (n) => `${(n.cx / 1000) * 100}%`;
 const sy = (n) => `${(n.cy / 640) * 100}%`;
 
-/* Relations drive the constellation edges. Evidence is not rendered, but the
-   pair and its recorded/planned precision are. */
-const relationList = (await getCollection('relations', ({ data }) => data.order))
-  .sort((a, b) => a.data.order - b.data.order);
 
-/* Epoch label, ISO-week notation, exactly as the catalogue prints it. */
 const epochOf = (r) => epochLabel(r.data.epoch);
+
+const TECH_ORDER = [
+  'languages', 'frameworks', 'frontend', 'backend', 'mobile',
+  'database', 'runtime', 'infrastructure', 'engine', 'supporting',
+];
+const techLine = (technology) =>
+  TECH_ORDER.flatMap((k) => (Array.isArray(technology[k]) ? technology[k].map((t) => t.name) : []))
+    .join(' · ');
 
 const structuredData = {
   '@context': 'https://schema.org',
@@ -316,110 +251,121 @@ const structuredData = {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{who.name} — {who.system}</title><meta name="description" content={`${who.name} builds software that has to be correct: payroll systems, persistent game worlds, and the self-hosted infrastructure underneath them.`}><meta name="theme-color" content="#070A12"><meta name="color-scheme" content="dark"><meta property="og:title" content={`${who.name} — ${who.system}`}><meta property="og:description" content="Backend systems, game worlds, and self-hosted infrastructure. Built with curiosity and an eye for how systems behave over time."><meta property="og:type" content="website"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/assets/fonts/instrument-serif-roman.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/jetbrains-mono-var.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/css/cronous.css"><script>document.documentElement.classList.add('js');</script><!-- ProfilePage structured data. Built from the same collections the page
-         renders from, so a fact cannot exist in one and not the other. --><script type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{who.name} — {who.system}</title><meta name="description" content={`${who.name} builds software that has to be correct: payroll systems, persistent game worlds, and the self-hosted infrastructure underneath them.`}><meta name="theme-color" content="#070A12"><meta name="color-scheme" content="dark"><meta property="og:title" content={`${who.name} — ${who.system}`}><meta property="og:description" content="Backend systems, game worlds, and self-hosted infrastructure. Built with curiosity and an eye for how systems behave over time."><meta property="og:type" content="website"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/assets/fonts/instrument-serif-roman.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/jetbrains-mono-var.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/css/cronous.css"><script>document.documentElement.classList.add('js');</script><script type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
 </head>
 <body>
-<a class="skip" href="#catalogue">Skip to the catalogue</a><!-- The sky, in three depth layers — restored from the observatory build.
-         The deep field drifts slowly, the foreground layer drifts FASTER than
-         the document so it passes in front of the text, and meteors live on
-         their own canvas. All three are aria-hidden: the sky is atmosphere, and
-         the catalogue is where a record can actually be read. --><canvas class="starry-night" id="starryNight" aria-hidden="true"></canvas><canvas class="starry-foreground" id="starryForeground" aria-hidden="true"></canvas><canvas class="comet-night" id="cometNight" aria-hidden="true"></canvas>
-<div class="shell"><!-- ── Header ────────────────────────────────────────── --><!-- ── Meridian: the nav is a time spine, not a bar ──────
-           Seven epochs, one per section. Each tick carries its numeral,
-           and the active epoch is marked by a brass dot on the rule —
-           no pill, no bar, no drawer. --><nav class="meridian" id="meridian" aria-label="Epochs"><a class="meridian-brand" href="#top" aria-label={`${who.name}, back to top`}><span class="brand-name">CRONOUS</span><span class="brand-sub">{who.tagline}</span></a><ol class="meridian-list">{epochs.map((e, i) => (<li><a href={e.href} data-nav={e.href} class="epoch" aria-current={i === 0 ? 'true' : 'false'}><span class="epoch-tick" aria-hidden="true"></span><span class="epoch-numeral">{e.numeral}</span><span class="epoch-name">{e.name}</span></a></li>))}</ol><div class="meridian-foot"><button class="kbd-btn" type="button" id="palette-open" aria-haspopup="dialog"><span class="kbd-label">Jump</span><kbd>⌘K</kbd></button></div></nav>
-<main id="top"><!-- ── EPOCH I — Meridian ──────────────────────────────
-             The fold holds the instrument and the name, nothing else: no nav,
-             no buttons, no links. Everything a visitor needs to decide whether
-             to keep reading is one sentence below the clock, and the way
-             further in is a hairline cue that scrolls. --><section class="section section--first meridian-hero" id="hero" aria-labelledby="hero-name"><div class="wrap hero-inner"><!-- The wordmark is the fold's largest object and the clock sits
-                 over its lower half, so the system's name and its instrument
-                 read as ONE object rather than a stack of centred rows. --><div class="hero-stage"><!-- Each glyph is its own flex cell at flex:1, so the row's first
-                   edge and last edge are the container's edges by definition.
-                   Letter-spacing cannot do this: it adds a trailing gap after
-                   the final glyph, which is why the word never quite reached
-                   the border. Text is duplicated for assistive tech because the
-                   per-glyph spans would otherwise read as separated letters. --><!-- SVG, not HTML text. The masthead is an OUTLINE whose stroke
-                   carries a gradient, and background-clip:text cannot do that:
-                   it clips to the whole glyph area, so the interior gets
-                   painted and the letter reads as a filled shape with a lighter
-                   rim. An SVG <text> with fill="none" + stroke="url(#grad)" is
-                   the only way to get a genuinely hollow letter whose outline
-                   itself is the gradient.
-                   textLength + lengthAdjust="spacing" replaces the old JS fitter:
-                   the browser distributes the tracking so the ink lands exactly
-                   on both content edges at any width, with no measurement loop.
-                   Font size is set in CSS on .hero-wordmark-svg so it stays
-                   responsive. --><p class="hero-wordmark"><span class="sr-only">CRONOUS</span><svg class="hero-wordmark-svg" aria-hidden="true" viewBox="0 0 1000 223" preserveAspectRatio="xMinYMid meet" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="wm-ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F5EEDD"></stop><stop offset="58%" stop-color="#C8A45C"></stop><stop offset="100%" stop-color="#6b5730"></stop></linearGradient></defs><text class="hero-wordmark-text" x="0" y="187" textLength="1000" lengthAdjust="spacing" fill="none" stroke="url(#wm-ink)">CRONOUS</text></svg></p></div><!-- The reference is a single 3840x2160 frame laid out in three
-                 columns — 980 text | 1080 dial | 980 text with 20px gutters —
-                 and the dial's top edge sits on the wordmark's midline, so the
-                 instrument lives BETWEEN the two text items rather than above
-                 them. Reproducing that as a 3-column grid is the only way the
-                 proportions survive; stacking the text under the dial always
-                 collapses back to a centred hero. --><div class="hero-grid"><div class="hero-col hero-col--left"><h1 class="hero-name" id="hero-name">Systems that <em>hold together</em>.</h1><p class="hero-thesis">I am <strong>{who.name}</strong>, a software developer in {who.location}. I build backend systems, persistent game worlds, and the infrastructure that keeps them running — then I keep them running.</p></div><div class="chrono-stage" id="chrono-stage"><canvas id="chronoCanvas" role="img" aria-label={`An astronomical clock, cut for ${LAT.toFixed(1)}° latitude, showing the current time in ${who.timezone}`}></canvas><!-- ── Preloader: cogs assemble into the mark ──────────────
-                           Inline SVG, no images, no dependencies. It is inside <html class="js">
-                           only, so a visitor without JavaScript never sees it at all. It is
-                           removed from the DOM when it finishes — not hidden, removed. The skip
-                           control is a real button, focusable from the first frame, and the
-                           whole sequence respects prefers-reduced-motion by completing at once. --><div class="loader" id="loader" role="progressbar" aria-label="Loading CRONOUS" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="loader-in"><svg class="loader-mark" viewBox="0 0 120 120" aria-hidden="true"><!-- three concentric gear rings, each rotating at its own rate --><g class="loader-cog loader-cog--outer" data-cog="outer"><circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 8" stroke-linecap="butt"></circle></g><g class="loader-cog loader-cog--mid" data-cog="mid"><circle cx="60" cy="60" r="32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 6"></circle></g><!-- the final mark: ring broken at 6 o'clock with the meridian stub --><g class="loader-mark-final" data-mark><path d="M60 20 A40 40 0 1 1 32 80" fill="none" stroke="currentColor" stroke-width="3"></path><line x1="60" y1="96" x2="60" y2="84" stroke="currentColor" stroke-width="3"></line><line x1="38" y1="82" x2="82" y2="38" stroke="currentColor" stroke-width="3.5"></line></g></svg><p class="loader-name">CRONOUS</p><p class="loader-state" id="loader-state" aria-live="polite"><span id="loader-count">0</span> · cutting gear teeth</p><button class="loader-skip" type="button" id="loader-skip">Skip intro</button></div></div></div><div class="hero-col hero-col--right"><!-- The instrument readout. Real values, computed at build and
-                     continued client-side: Julian Day is the astronomer's one
-                     continuous timestamp, so it is the honest thing to print
-                     beside a clock. Every number here is derived, never typed. --><dl class="readout" id="readout"><div><dt>JD</dt><dd id="jd-value">2461387.85621</dd></div><div><dt>LST</dt><dd id="lst-value">21h 32m</dd></div><div><dt>Meridian</dt><dd>{LAT.toFixed(1)}° · {LON.toFixed(1)}°</dd></div><div><dt>Clock</dt><dd><b id="chrono-time">--:--:--</b> <span class="readout-zone">{who.timezone}</span></dd></div></dl><p class="hero-status"><span class="status status--live">available for work</span><span class="hero-place">{who.location} · UTC{who.utcOffset}</span></p></div></div><a class="hero-cue" href="#catalogue" aria-label="Scroll to the catalogue"><span class="hero-cue-line" aria-hidden="true"></span><span class="hero-cue-text">The catalogue</span></a></div></section><!-- ── EPOCH I — Catalogue ─────────────────────────────
-             A constellation, nothing else: no frame, no card, no box. CRONOUS
-             sits at the centre and every record is a star holding a real
-             relation to it or to another record, so the lines are the topology
-             rather than decoration. Selecting a star opens a detail popup ON
-             TOP of the map, positioned near the star, never beside it.
-             The records are still fully readable with no JavaScript — the
-             constellation is drawn from data that the popup only re-presents. --><section class="section section--tall" id="catalogue" aria-labelledby="catalogue-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="catalogue-title">A constellation of the work.</h2><p class="sec-note">6 records · CRONOUS at the centre · select a star</p></div><div class="constellation" id="constellation"><svg class="constellation-svg" viewBox="0 0 1000 640" role="group" aria-label="Constellation of 6 records around CRONOUS. Hover or focus a star to read its record."><!-- Fish-eye falloff. The catalogue has no box and no frame, so
-                     its boundary has to be optical: everything is drawn through
-                     a radial mask that is solid at the centre and dissolves at
-                     the rim, and a star near the edge fades out instead of being
-                     cut off by the section. --><defs><!-- userSpaceOnUse, not percentages: the stars only reach
-                       ~250px from the centre of a 1000x640 box, so an
-                       objectBoundingBox radius of 54% resolved to ~641px and
-                       the falloff never began. r=340 puts the fade exactly
-                       where the outer stars sit. --><radialGradient id="con-fade" gradientUnits="userSpaceOnUse" cx="500" cy="320" r="286"><stop offset="0%" stop-color="#fff" stop-opacity="1"></stop><stop offset="42%" stop-color="#fff" stop-opacity="1"></stop><stop offset="62%" stop-color="#fff" stop-opacity="0.78"></stop><stop offset="80%" stop-color="#fff" stop-opacity="0.40"></stop><stop offset="92%" stop-color="#fff" stop-opacity="0.12"></stop><stop offset="100%" stop-color="#fff" stop-opacity="0"></stop></radialGradient><mask id="con-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="640"><rect x="0" y="0" width="1000" height="640" fill="url(#con-fade)"></rect></mask></defs><g mask="url(#con-mask)"><!-- Constellation lines: real relations, from relations/ only -->{relationList.map((rel) => (
-            <line class:list={['con-line', rel.data.precision === 'planned' ? 'con-line--planned' : 'con-line--recorded']} x1={NODE_POS[rel.data.from].cx} y1={NODE_POS[rel.data.from].cy} x2={NODE_POS[rel.data.to].cx} y2={NODE_POS[rel.data.to].cy} data-edge={`${rel.data.from}|${rel.data.to}`} style={`--i:${relationList.indexOf(rel)}`}></line>
-          ))}{recordList.map((r) => (
-            <g class:list={['con-star', NODE_POS[r.data.name].centre && 'is-centre', `con-star--${r.data.status}`]} data-star={r.data.name} tabindex="0" role="button" aria-expanded="false" aria-controls="star-popup" style={`--sx:${sx(NODE_POS[r.data.name])};--sy:${sy(NODE_POS[r.data.name])};--i:${recordList.indexOf(r)}`} aria-label={`${r.data.name}. ${r.data.category}. ${STATUS_LABEL[r.data.status]}. Epoch ${epochOf(r)}.`}><circle cx={NODE_POS[r.data.name].cx} cy={NODE_POS[r.data.name].cy} r={NODE_POS[r.data.name].centre ? 34 : 34} class="con-hit"></circle><circle cx={NODE_POS[r.data.name].cx} cy={NODE_POS[r.data.name].cy} r={NODE_POS[r.data.name].centre ? 13 : 8} class="con-core"></circle><circle cx={NODE_POS[r.data.name].cx} cy={NODE_POS[r.data.name].cy} r={NODE_POS[r.data.name].centre ? 22 : 15} class="con-glow"></circle><text x={NODE_POS[r.data.name].cx} y={NODE_POS[r.data.name].cy + (NODE_POS[r.data.name].centre ? 34 : 27)} text-anchor="middle" class="con-name">{r.data.name}</text></g>
-          ))}</g></svg><!-- The detail popup: one panel, positioned ON the map near the
-                   selected star. aria-live so a screen reader hears the change. --><div class="star-popup" id="star-popup" role="dialog" aria-modal="false" aria-labelledby="star-popup-name" hidden><button class="star-popup-close" type="button" id="star-popup-close" aria-label="Close record">×</button>{recordList.map((r) => (
-            <div class="star-card" data-card={r.data.name} hidden><div class="star-card-head"><span class="star-card-num">{r.data.numeral}</span><h3 id="star-popup-name" class="star-card-name">{r.data.name}</h3><span class={`status status--${r.data.status}`}>{STATUS_LABEL[r.data.status]}</span></div><p class="star-card-meta">{r.data.category} · <span class="star-card-epoch">{epochOf(r)}</span> · {r.data.role}</p><p class="star-card-thesis">{r.data.thesis}</p><p class="star-card-stack">{r.data.stack.join(' · ')}</p><div class="star-card-body"><p><b>The hard part.</b> {r.data.challenge}</p></div><p class="star-card-links">{r.data.links.length > 0 ? r.data.links.map((l) => (<a href={l.href} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>)) : (<span class="star-card-private">{r.data.linkNote}</span>)}</p></div>
-          ))}</div><!-- No-JS reading order: below the constellation, every record is
-                   plain text. Hidden only when JS is present and the popup works. --><noscript><ul class="con-fallback">{recordList.map((r) => (
-            <li><b>{r.data.name}</b> — {r.data.category}, {STATUS_LABEL[r.data.status]}, {epochOf(r)}. {r.data.thesis}</li>
-          ))}</ul></noscript></div><p class="con-note">Lines are real relations. Select any star to read its record.</p></div></section><!-- ── EPOCH II — Journey ──────────────────────────────
-             Built on Eddy Naboulet's CV track (a `git log --graph` you can walk
-             sideways) with the TVA branching as the visual language: the spine
-             is linear time, a thread leaves it on its start date, and a closed
-             thread is CUT — marked, not merely stopped.
+<a class="skip" href="#catalogue">Skip to the catalogue</a><canvas class="starry-night" id="starryNight" aria-hidden="true"></canvas><canvas class="starry-foreground" id="starryForeground" aria-hidden="true"></canvas><canvas class="comet-night" id="cometNight" aria-hidden="true"></canvas>
+<div class="shell"><nav class="meridian radial" id="meridian" aria-label="Epochs"><a class="meridian-brand" href="#top" aria-label={`${who.name}, back to top`}><span class="brand-name">CRONOUS</span><span class="brand-sub">{who.tagline}</span></a>
+          <div class="radial-dial" role="list">{(() => {
+            const R = 120, CX = 56, HUB_Y = 200;
 
-             Three things make it a graph rather than a list:
-               · every commit carries a hash and a branch chip, like git log;
-               · a branch lane exists only while that branch is alive, so the
-                 graph visibly forks and merges instead of fanning forever;
-               · panels away from the current one drop to 24% opacity, which is
-                 how the track reads as a continuum instead of a deck of cards. --><section class="section section--tall chapter--vellum" id="journey" aria-labelledby="journey-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="journey-title">How the stack arrived.</h2><p class="sec-note">git log --graph --all · time runs left to right</p></div><div class="pq" id="pq"><div class="pq-head"><span class="pq-cmd"><span class="ps">cronous@surabaya:~$</span> git log --graph --all parcours/</span><span class="pq-count">11 commits</span></div><div class="pq-track" id="pq-track"><div class="pq-row" id="pq-row">{timeline.map((e, i) => {
+
+            const slots = epochs.map((e, i) => {
+              const deg = instrumentAngle(i, epochs.length);
+              const rad = (deg * Math.PI) / 180;
+              const x = CX + R * Math.cos(rad);
+              const y = HUB_Y + R * Math.sin(rad);
+              const rot = tangent(deg);
+              return (
+                <div class="radial-slot" role="listitem"
+                     style={`--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px;--i:${i};--deg:${deg};--rot:${rot}`}>
+                  {}
+                  <a href={e.href} data-nav={e.href} class="epoch radial-node" aria-label={e.name} aria-current={i === 0 ? 'true' : 'false'} data-label={e.name}>
+                    <span class="radial-tick" aria-hidden="true"></span>
+                    <span class="epoch-numeral" aria-hidden="true">{e.numeral}</span>
+                  </a>
+                </div>
+              );
+            });
+
+            const titles = epochs.map((e, i) => {
+              const deg = instrumentAngle(i, epochs.length);
+              const rad = (deg * Math.PI) / 180;
+              const tx = CX + R * Math.cos(rad) + 26;
+              const ty = HUB_Y + R * Math.sin(rad);
+              return (
+                <span class="radial-title" data-title={e.name} aria-hidden="true"
+                      style={`--tx:${tx.toFixed(1)}px;--ty:${ty.toFixed(1)}px;--rot:${tangent(deg)}`}>
+                  {e.name}
+                </span>
+              );
+            });
+
+            return <>{slots}{titles}</>;
+          })()}</div>
+          <span class="radial-strip-name" aria-hidden="true">{epochs[0].name}</span>
+
+          {}
+          <svg class="radial-engine" viewBox="0 0 200 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+            <defs><radialGradient id="radial-hub" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#1B2231"></stop><stop offset="100%" stop-color="#0D111C"></stop>
+            </radialGradient></defs>
+            <path d="M56.0 80.0 A120 120 0 0 1 56.0 320.0" class="radial-arc"></path>
+            {}
+            {(() => {
+              const R = 120, CX = 56, HUB_Y = 200;
+              const band = [];
+              const STEPS = 13;
+              const stationDegs = epochs.map((_, i) => instrumentAngle(i, epochs.length));
+              const isStation = (d) => stationDegs.some((sd) => Math.abs(sd - d) < 0.5);
+              const pt = (deg, r) => {
+                const a = (deg * Math.PI) / 180;
+                return [CX + r * Math.cos(a), HUB_Y + r * Math.sin(a)];
+              };
+              let between = 0;
+              for (let k = 0; k < STEPS; k++) {
+                const deg = -90 + k * (180 / (STEPS - 1));
+                if (isStation(deg)) { between = 0; continue; }
+                const long = between % 2 === 0;
+                between += 1;
+                const [tx1, ty1] = pt(deg, R + 6);
+                const [tx2, ty2] = pt(deg, R + (long ? 14 : 12));
+                band.push(
+                  <line x1={tx1.toFixed(1)} y1={ty1.toFixed(1)} x2={tx2.toFixed(1)} y2={ty2.toFixed(1)}
+                        class="radial-tooth" />
+                );
+                const [gx1, gy1] = pt(deg, R - 0);
+                const [gx2, gy2] = pt(deg, R - (long ? 8 : 6));
+                band.push(
+                  <line x1={gx1.toFixed(1)} y1={gy1.toFixed(1)} x2={gx2.toFixed(1)} y2={gy2.toFixed(1)}
+                        class="radial-grad" />
+                );
+              }
+              return band;
+            })()}
+            <circle cx="56" cy="200" r="26" class="radial-hub-rim"></circle>
+            <circle cx="56" cy="200" r="17" fill="url(#radial-hub)" class="radial-hub-face"></circle>
+            <circle cx="56" cy="200" r="17" class="radial-hub-rim"></circle>
+            <line x1="56.0" y1="180.0" x2="56.0" y2="166.0" class="radial-spoke" />
+            <line x1="73.3" y1="190.0" x2="85.4" y2="183.0" class="radial-spoke" />
+            <line x1="73.3" y1="210.0" x2="85.4" y2="217.0" class="radial-spoke" />
+            <line x1="56.0" y1="220.0" x2="56.0" y2="234.0" class="radial-spoke" />
+            <line x1="38.7" y1="210.0" x2="26.6" y2="217.0" class="radial-spoke" />
+            <line x1="38.7" y1="190.0" x2="26.6" y2="183.0" class="radial-spoke" />
+            <circle cx="56" cy="200" r="4.2" class="radial-pivot"></circle>
+            <circle cx="56" cy="200" r="1.5" class="radial-pivot-core"></circle>
+            {}
+            <line x1="56" y1="200" x2="176" y2="200" class="radial-needle" />
+            <circle cx="176" cy="200" r="3" class="radial-needle-tip" />
+          </svg>
+          <div class="meridian-foot"><button class="kbd-btn" type="button" id="palette-open" aria-haspopup="dialog"><span class="kbd-label">Jump</span><kbd>⌘K</kbd></button></div></nav>
+<main id="top"><section class="section section--first meridian-hero" id="hero" aria-labelledby="hero-name"><div class="wrap hero-inner"><div class="hero-stage"><p class="hero-wordmark"><span class="sr-only">CRONOUS</span><svg class="hero-wordmark-svg" aria-hidden="true" viewBox="0 0 1000 223" preserveAspectRatio="xMinYMid meet" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="wm-ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F5EEDD"></stop><stop offset="58%" stop-color="#C8A45C"></stop><stop offset="100%" stop-color="#6b5730"></stop></linearGradient></defs><text class="hero-wordmark-text" x="0" y="187" textLength="1000" lengthAdjust="spacing" fill="none" stroke="url(#wm-ink)">CRONOUS</text></svg></p></div><div class="hero-grid"><div class="hero-col hero-col--left"><h1 class="hero-name" id="hero-name">Systems that <em>hold together</em>.</h1><p class="hero-thesis">I am <strong>{who.name}</strong>, a software developer in {who.location}. I build backend systems, persistent game worlds, and the infrastructure that keeps them running — then I keep them running.</p></div><div class="chrono-stage" id="chrono-stage"><canvas id="chronoCanvas" role="img" aria-label={`An astronomical clock, cut for ${LAT.toFixed(1)}° latitude, showing the current time in ${who.timezone}`}></canvas><div class="loader" id="loader" role="progressbar" aria-label="Loading CRONOUS" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="loader-in"><svg class="loader-mark" viewBox="0 0 120 120" aria-hidden="true"><g class="loader-cog loader-cog--outer" data-cog="outer"><circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 8" stroke-linecap="butt"></circle></g><g class="loader-cog loader-cog--mid" data-cog="mid"><circle cx="60" cy="60" r="32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 6"></circle></g><g class="loader-mark-final" data-mark><path d="M60 20 A40 40 0 1 1 32 80" fill="none" stroke="currentColor" stroke-width="3"></path><line x1="60" y1="96" x2="60" y2="84" stroke="currentColor" stroke-width="3"></line><line x1="38" y1="82" x2="82" y2="38" stroke="currentColor" stroke-width="3.5"></line></g></svg><p class="loader-name">CRONOUS</p><p class="loader-state" id="loader-state" aria-live="polite"><span id="loader-count">0</span> · cutting gear teeth</p><button class="loader-skip" type="button" id="loader-skip">Skip intro</button></div></div></div><div class="hero-col hero-col--right"><dl class="readout" id="readout"><div><dt>JD</dt><dd id="jd-value">2461387.85621</dd></div><div><dt>LST</dt><dd id="lst-value">21h 32m</dd></div><div><dt>Meridian</dt><dd>{LAT.toFixed(1)}° · {LON.toFixed(1)}°</dd></div><div><dt>Clock</dt><dd><b id="chrono-time">--:--:--</b> <span class="readout-zone">{who.timezone}</span></dd></div></dl><p class="hero-status"><span class="status status--live">available for work</span><span class="hero-place">{who.location} · UTC{who.utcOffset}</span></p></div></div><a class="hero-cue" href="#catalogue" aria-label="Scroll to the catalogue"><span class="hero-cue-line" aria-hidden="true"></span><span class="hero-cue-text">The catalogue</span></a></div></section><section class="section section--tall" id="catalogue" aria-labelledby="catalogue-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="catalogue-title">A constellation of the work.</h2><p class="sec-note">6 records · CRONOUS at the centre · select a star</p></div><div class="constellation" id="constellation"><div class="constellation-stage" role="group" aria-label="A celestial field of 6 records around CRONOUS. Drag to move through the field; hover, focus or activate a star to read its record. Home returns to the constellation."><canvas class="con-sky" aria-hidden="true"></canvas><div class="con-cluster" role="group" aria-label="Six project stars">{recordList.map((r) => (() => { const n = nodeAt(r.data.name); return (
+            <button type="button" class:list={['con-star', NODE_POS[r.data.name].centre && 'is-centre', `con-star--${r.data.status}`]} data-star={r.data.name} data-wx={n.x} data-wy={n.y} data-href={`projects/${r.id.replace(/^\d+-/, '')}/`} aria-expanded="false" aria-controls="star-popup" style={`--i:${recordList.indexOf(r)}`} aria-label={`${r.data.name}. ${r.data.category}. ${STATUS_LABEL[r.data.status]}. Epoch ${epochOf(r)}. Opens the ${r.data.name} case file.`}><span class="con-core" aria-hidden="true"></span><span class="con-glow" aria-hidden="true"></span><span class="con-name" aria-hidden="true">{r.data.name}</span></button>
+          ); })())}</div><button class="con-home" id="con-home" type="button" hidden><span aria-hidden="true">⌖</span> Return to constellation</button></div><div class="star-popup" id="star-popup" role="dialog" aria-modal="false" aria-labelledby="star-popup-name" hidden><button class="star-popup-close" type="button" id="star-popup-close" aria-label="Close record">×</button>{recordList.map((r) => (
+            <div class="star-card" data-card={r.data.name} hidden><div class="star-card-head"><span class="star-card-num">{r.data.numeral}</span><h3 id="star-popup-name" class="star-card-name">{r.data.name}</h3><span class={`status status--${r.data.status}`}>{STATUS_LABEL[r.data.status]}</span></div><p class="star-card-meta">{r.data.category} · <span class="star-card-epoch">{epochOf(r)}</span> · {r.data.role}</p><p class="star-card-thesis">{r.data.thesis}</p><p class="star-card-stack">{techLine(r.data.technology)}</p><div class="star-card-body"><p><b>The hard part.</b> {r.data.challenge}</p></div><p class="star-card-links">{r.data.links.length > 0 ? r.data.links.map((l) => (<a href={l.href} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>)) : (<span class="star-card-private">{r.data.linkNote}</span>)}</p><a class="star-card-open" href={`/projects/${r.id.replace(/^\d+-/, '')}/`}>Open case file <span aria-hidden="true">→</span></a></div>
+          ))}</div><noscript><ul class="con-fallback">{recordList.map((r) => (
+            <li><b>{r.data.name}</b> — {r.data.category}, {STATUS_LABEL[r.data.status]}, {epochOf(r)}. {r.data.thesis}</li>
+          ))}</ul></noscript></div><p class="con-note">Six independent records. Select any star to read it.</p></div></section><section class="section section--tall chapter--vellum" id="journey" aria-labelledby="journey-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="journey-title">How the stack arrived.</h2><p class="sec-note">git log --graph --all · time runs left to right</p></div><div class="pq" id="pq"><div class="pq-head"><span class="pq-cmd"><span class="ps">cronous@surabaya:~$</span> git log --graph --all parcours/</span><span class="pq-count">11 commits</span></div><div class="pq-track" id="pq-track"><div class="pq-row" id="pq-row">{timeline.map((e, i) => {
             const m = metaFor(e);
             return (
             <article class:list={['pq-panel', m.pruned ? 'pq-panel--pruned' : 'pq-panel--running', e.data.precision === 'inferred' && 'is-inferred']} data-pq={m.slug} data-i={i} data-lane={m.lane} data-branch={m.branch}><p class="pq-meta"><span class="pq-hash">{m.hash}</span><span class="pq-chip">{m.branch}</span><span class="pq-msg">{e.data.title}</span></p><p class="pq-date">{spanOf(e)}</p><h3 class="pq-title">{e.data.title}</h3><p class="pq-role">{roleOf(e)}</p><p class="pq-desc">{e.data.body}</p>{e.data.closureNote && (<p class="pq-close"><b>✕ closed</b> {e.data.closureNote}</p>)}</article>
             );
-          })}</div><!-- The graph itself, drawn under the panels: the spine plus one
-                     lane per branch, so forks and merges are visible. --><svg class="pq-graph" id="pq-graph" aria-hidden="true"></svg></div><div class="pq-foot"><div class="pq-scrub" id="pq-scrub" role="slider" tabindex="0" aria-label="Timeline position" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span class="pq-thumb" id="pq-thumb"></span></div><p class="pq-legend"><span><b>◆</b> commit</span><span><b>✕</b> closed thread</span><span><b>≈</b> inferred date</span><span>drag or use ← →</span></p></div></div></div></section><!-- ── EPOCH V — Arsenal ───────────────────────────────
-             Depth is a word, never a percentage. A bar invented from nothing is
-             a claim; "daily" is something a reference can be checked against.
-             Certificates follow the rule stated underneath them: listed only if
-             a stranger can open the issuer's verification page. --><section class="section" id="arsenal" aria-labelledby="arsenal-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="arsenal-title">The arsenal, with depth stated.</h2><p class="sec-note">how often it is actually used, not how impressive it sounds</p></div><div class="arsenal"><div class="skills">{skillGroups.map((g) => (
+          })}</div><svg class="pq-graph" id="pq-graph" aria-hidden="true"></svg></div><div class="pq-foot"><div class="pq-scrub" id="pq-scrub" role="slider" tabindex="0" aria-label="Timeline position" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span class="pq-thumb" id="pq-thumb"></span></div><p class="pq-legend"><span><b>◆</b> commit</span><span><b>✕</b> closed thread</span><span><b>≈</b> inferred date</span><span>drag or use ← →</span></p></div></div></div></section><section class="section" id="arsenal" aria-labelledby="arsenal-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="arsenal-title">The arsenal, with depth stated.</h2><p class="sec-note">how often it is actually used, not how impressive it sounds</p></div><div class="arsenal"><div class="skills">{skillGroups.map((g) => (
             <div class="skill-col"><h3>{g.data.group}</h3><p class="skill-note">{g.data.note}</p><ul class="skill-list">{g.data.items.map((it) => (
               <li><span class="skill-name">{it.name}</span><span class="skill-depth" data-d={it.depth}>{it.depth}</span><span class="skill-evidence">{it.evidence}</span></li>
             ))}</ul></div>
           ))}</div>
-          <section class="certs" aria-labelledby="certs-title"><h3 id="certs-title">Certificates</h3><ul class="cert-list">{certList.map((c) => (<li class:list={['cert', c.data.template && 'cert--template']}>{c.data.template ? (<><span class="cert-title">[ certificate title ]</span><span class="cert-issuer">[ issuer ]</span><span class="cert-mark">awaiting a real credential</span></>) : (<><span class="cert-title">{c.data.title}</span><span class="cert-issuer">{c.data.issuer}</span><a class="cert-mark" href={c.data.verifyUrl} target="_blank" rel="noopener noreferrer">{epochLabel(c.data.epoch)}</a></>)}</li>))}</ul><p class="certs-rule">A certificate is listed here only if the issuer's own verification page opens for a stranger. Nothing on this page is a downloaded PDF.</p></section></div></div></section><!-- ── EPOCH VI — Limits ───────────────────────────────
-             An ordered list, because these are numbered admissions rather than
-             bulleted marketing. If a thing is unfinished, the page says so in the
-             same voice it uses for what works. --><section class="section" id="limits" aria-labelledby="limits-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="limits-title">What is not finished.</h2><p class="sec-note">stated, not discovered later</p></div><div class="limits-grid"><ol class="limits-list">{limitsEntry.data.items.map((it) => (<li>{it}</li>))}</ol><div class="limits-aside"><p class="aside-lede">Who is saying this</p><p>I came to software through hardware, and the order still shows. An ESP32 with a sensor on it teaches you quickly that a system is only as good as its weakest connection — and that being wrong is not an opinion, it is a voltage.</p><p>That is why the work I care about is the kind that has to be correct: payroll that cannot silently rewrite a paid month, a game world that has to hold twenty ticks a second, a host that carries every service I depend on.</p><p>I study at PENS — Teknik Informatika dan Komputer, a D4 applied degree built around shipped work rather than theory alone. That suits me: I would rather have a system running than a document describing one.</p><dl class="about-record"><div><dt>Name</dt><dd>{who.name}</dd></div><div><dt>Handle</dt><dd>{who.alias}</dd></div><div><dt>Study</dt><dd>{edu.institution}</dd></div><div><dt>Programme</dt><dd>{edu.programme}</dd></div><div><dt>Base</dt><dd>{who.location}</dd></div><div><dt>Server</dt><dd>online · 20.0 tps · 1.21.1</dd></div></dl></div></div></div></section><!-- ── Contact ─────────────────────────────────────── --><section class="section" id="contact" aria-labelledby="contact-title"><div class="wrap contact"><h2 class="contact-lede" id="contact-title">If it has to be <em>correct</em>, I would like to hear about it.</h2><p class="record-thesis">{who.availabilityNote} I answer within a day, and I will say plainly when a problem sits outside what I have actually shipped.</p><div class="contact-rows"><a class="contact-row" href={`mailto:${who.email}`}><span class="label">Email</span><b>{who.email}</b><span>the reliable one</span></a><a class="contact-row" href={who.github} target="_blank" rel="noopener noreferrer"><span class="label">GitHub</span><b>{who.github.replace(/^https?:\/\//, "")}</b><span>public repositories</span></a><div class="contact-row"><span class="label">Base</span><b>{who.location}</b><span>UTC+07:00</span></div></div></div></section><footer class="wrap foot"><b>{who.system}</b><span>{who.name}</span><span>{who.location}</span><span>Astro · self-hosted · Caddy</span><span>Plates: public-domain astronomical instruments</span></footer></main>
-</div><!-- ── Palette ─────────────────────────────────────────── --><div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Jump to"><div class="palette-box"><input id="palette-input" type="text" placeholder="Jump to a section or record…" autocomplete="off" spellcheck="false" aria-label="Search sections and records" role="combobox" aria-controls="palette-list" aria-expanded="false" aria-autocomplete="list"><ul class="palette-list" id="palette-list" role="listbox" aria-label="Results"></ul></div></div><script type="application/json" id="palette-data" set:html={JSON.stringify(paletteData)}></script><script src="/assets/js/starryNight.js" defer></script><script src="/assets/js/chronometer.js" defer></script><script src="/assets/js/cronous.js" defer></script>
+          <section class="certs" aria-labelledby="certs-title"><h3 id="certs-title">Certificates</h3><ul class="cert-list">{certList.map((c) => (<li class:list={['cert', c.data.template && 'cert--template']}>{c.data.template ? (<><span class="cert-title">[ certificate title ]</span><span class="cert-issuer">[ issuer ]</span><span class="cert-mark">awaiting a real credential</span></>) : (<><span class="cert-title">{c.data.title}</span><span class="cert-issuer">{c.data.issuer}</span><a class="cert-mark" href={c.data.verifyUrl} target="_blank" rel="noopener noreferrer">{epochLabel(c.data.epoch)}</a></>)}</li>))}</ul><p class="certs-rule">A certificate is listed here only if the issuer's own verification page opens for a stranger. Nothing on this page is a downloaded PDF.</p></section></div></div></section><section class="section" id="limits" aria-labelledby="limits-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="limits-title">What is not finished.</h2><p class="sec-note">stated, not discovered later</p></div><div class="limits-grid"><ol class="limits-list">{limitsEntry.data.items.map((it) => (<li>{it}</li>))}</ol><div class="limits-aside"><p class="aside-lede">Who is saying this</p><p>I came to software through hardware, and the order still shows. An ESP32 with a sensor on it teaches you quickly that a system is only as good as its weakest connection — and that being wrong is not an opinion, it is a voltage.</p><p>That is why the work I care about is the kind that has to be correct: payroll that cannot silently rewrite a paid month, a game world that has to hold twenty ticks a second, a host that carries every service I depend on.</p><p>I study at PENS — Teknik Informatika dan Komputer, a D4 applied degree built around shipped work rather than theory alone. That suits me: I would rather have a system running than a document describing one.</p><dl class="about-record"><div><dt>Name</dt><dd>{who.name}</dd></div><div><dt>Handle</dt><dd>{who.alias}</dd></div><div><dt>Study</dt><dd>{edu.institution}</dd></div><div><dt>Programme</dt><dd>{edu.programme}</dd></div><div><dt>Base</dt><dd>{who.location}</dd></div><div><dt>Server</dt><dd>online · 20.0 tps · 1.21.1</dd></div></dl></div></div></div></section><section class="section" id="contact" aria-labelledby="contact-title"><div class="wrap contact"><h2 class="contact-lede" id="contact-title">If it has to be <em>correct</em>, I would like to hear about it.</h2><p class="record-thesis">{who.availabilityNote} I answer within a day, and I will say plainly when a problem sits outside what I have actually shipped.</p><div class="contact-rows"><a class="contact-row" href={`mailto:${who.email}`}><span class="label">Email</span><b>{who.email}</b><span>the reliable one</span></a><a class="contact-row" href={who.github} target="_blank" rel="noopener noreferrer"><span class="label">GitHub</span><b>{who.github.replace(/^https?:\/\//, "")}</b><span>public repositories</span></a><div class="contact-row"><span class="label">Base</span><b>{who.location}</b><span>UTC+07:00</span></div></div></div></section><footer class="wrap foot"><b>{who.system}</b><span>{who.name}</span><span>{who.location}</span><span>Astro · self-hosted · Caddy</span><span>Plates: public-domain astronomical instruments</span></footer></main>
+</div><div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Jump to"><div class="palette-box"><input id="palette-input" type="text" placeholder="Jump to a section or record…" autocomplete="off" spellcheck="false" aria-label="Search sections and records" role="combobox" aria-controls="palette-list" aria-expanded="false" aria-autocomplete="list"><ul class="palette-list" id="palette-list" role="listbox" aria-label="Results"></ul></div></div><script type="application/json" id="palette-data" set:html={JSON.stringify(paletteData)}></script><script src="/assets/js/starryNight.js" defer></script><script src="/assets/js/chronometer.js" defer></script><script src="/assets/js/cronous.js" defer></script>
 </body>
 </html>

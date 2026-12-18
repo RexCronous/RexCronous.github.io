@@ -1,7 +1,3 @@
-// llms.txt — a plain-text reading of this page, generated from the same content
-// collections the site renders from. It exists so an agent reading this site gets
-// the facts without parsing markup, and it cannot drift from the page because both
-// are built from the same YAML.
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { epochLabel } from '../lib/epoch';
@@ -51,7 +47,9 @@ ${records
 - Status: ${statusWord[r.data.status]} — ${r.data.statusNote}
 - Epoch: ${epochLabel(r.data.epoch)}
 - Role: ${r.data.role}
-- Stack: ${r.data.stack.join(', ')}
+- Stack: ${Object.entries(r.data.technology)
+  .flatMap(([, items]) => (Array.isArray(items) ? items.map((t) => t.name) : []))
+  .join(', ')}
 - Thesis: ${r.data.thesis}
 - The hard part: ${r.data.challenge}${r.data.linkNote ? `\n- Note: ${r.data.linkNote}` : ''}`
   )
