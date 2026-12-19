@@ -18,6 +18,14 @@ const epochs = [
   { numeral: 'IV',  name: 'Limits',    href: '/#limits'    },
   { numeral: 'V',   name: 'Contact',   href: '/#contact'   },
 ];
+
+const instrumentAngle = (i, n = 5) => -90 + i * (180 / (n - 1));
+const tangent = (deg) => {
+  let r = deg + 90;
+  while (r > 90) r -= 180;
+  while (r <= -90) r += 180;
+  return r;
+};
 ---
 
 <!DOCTYPE html>
@@ -37,7 +45,7 @@ const epochs = [
   <link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/assets/fonts/jetbrains-mono-var.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/assets/css/cronous.css" />
-  <script is:inline>document.documentElement.classList.add('js');</script>
+  <script is:inline>document.documentElement.classList.add('js', 'booted', 'sky-open');</script>
   <script is:inline>
     (function () {
       window.addEventListener('click', function (ev) {
@@ -50,93 +58,105 @@ const epochs = [
   </script>
 </head>
 <body class="is-revealed dossier-body">
-  <nav class="meridian radial" id="meridian" aria-label="Epochs">
-    <a class="meridian-brand" href="/" aria-label={`${who.name}, back to the constellation`}>
+  <canvas class="starry-night" id="starryNight" aria-hidden="true"></canvas>
+  <canvas class="comet-night" id="cometNight" aria-hidden="true"></canvas>
+  <canvas class="starry-foreground" id="starryForeground" aria-hidden="true"></canvas>
+  <canvas class="cursor-comet" id="cursorComet" aria-hidden="true"></canvas>
+  <div class="shell">
+  <nav class="meridian radial is-shown" id="meridian" aria-label="Epochs" data-reveal="Catalogue" data-warp-skip>
+    <a class="meridian-brand" href="/#top" aria-label={`${who.name}, back to top`}>
       <span class="brand-name">CRONOUS</span>
       <span class="brand-sub">{who.tagline}</span>
     </a>
     <div class="radial-dial" role="list">
       {epochs.map((e, i) => {
-        const R = 132, CX = 30;
-        const deg = -90 + i * 45;
+        const R = 120, CX = 56, HUB_Y = 200;
+        const deg = instrumentAngle(i, epochs.length);
         const rad = (deg * Math.PI) / 180;
         const x = CX + R * Math.cos(rad);
-        const y = R * Math.sin(rad);
+        const y = HUB_Y + R * Math.sin(rad);
         return (
-          <div class="radial-slot" role="listitem" style={`--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px;--i:${i}`}>
-            <a href={e.href} data-nav={e.href} class="epoch radial-node" aria-current={e.name.toLowerCase() === active ? 'true' : 'false'}>
+          <div class="radial-slot" role="listitem"
+               style={`--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px;--i:${i};--deg:${deg};--rot:${tangent(deg)}`}>
+            <a href={e.href} data-nav={e.href} class="epoch radial-node"
+               aria-label={e.name} aria-current={e.name.toLowerCase() === active ? 'true' : 'false'} data-label={e.name}>
               <span class="radial-tick" aria-hidden="true"></span>
-              <span class="epoch-numeral">{e.numeral}</span>
-              <span class="epoch-name">{e.name}</span>
+              <span class="epoch-numeral" aria-hidden="true">{e.numeral}</span>
             </a>
           </div>
         );
       })}
+    {epochs.map((e, i) => {
+      const R = 120, CX = 56, HUB_Y = 200;
+      const deg = instrumentAngle(i, epochs.length);
+      const rad = (deg * Math.PI) / 180;
+      const tx = CX + R * Math.cos(rad) + 26;
+      const ty = HUB_Y + R * Math.sin(rad);
+      return (
+        <span class="radial-title" data-title={e.name} aria-hidden="true"
+              style={`--tx:${tx.toFixed(1)}px;--ty:${ty.toFixed(1)}px;--rot:${tangent(deg)}`}>
+          {e.name}
+        </span>
+      );
+    })}
     </div>
-    <svg class="radial-engine" viewBox="0 0 200 340" aria-hidden="true" focusable="false">
+    <span class="radial-strip-name" aria-hidden="true">{epochs[0].name}</span>
+    <svg class="radial-engine" viewBox="0 0 200 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
       <defs>
-        <radialGradient id="radial-hub-d" cx="50%" cy="50%" r="50%">
+        <radialGradient id="radial-hub" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stop-color="#1B2231" /><stop offset="100%" stop-color="#0D111C" />
         </radialGradient>
       </defs>
-      {Array.from({ length: 37 }, (_, i) => {
-        const a = -90 + i * 5, r1 = 132, r2 = i % 3 === 0 ? 120 : 126;
-        const t = (a * Math.PI) / 180;
-        return <line x1={110 + r1 * Math.cos(t)} y1={170 + r1 * Math.sin(t)} x2={110 + r2 * Math.cos(t)} y2={170 + r2 * Math.sin(t)} class={i % 3 === 0 ? 'radial-grad radial-grad--major' : 'radial-grad'} />;
-      })}
-      <path d="M110 38 A132 132 0 0 1 110 302" class="radial-arc" />
-      {Array.from({ length: 24 }, (_, i) => {
-        const a = -90 + i * 7.5, t = (a * Math.PI) / 180;
-        return <line x1={110 + 140 * Math.cos(t)} y1={170 + 140 * Math.sin(t)} x2={110 + 148 * Math.cos(t)} y2={170 + 148 * Math.sin(t)} class="radial-tooth" />;
-      })}
-      <circle cx="110" cy="170" r="34" class="radial-hub-rim" />
-      <circle cx="110" cy="170" r="26" fill="url(#radial-hub-d)" class="radial-hub-face" />
-      <circle cx="110" cy="170" r="26" class="radial-hub-rim" />
-      {Array.from({ length: 8 }, (_, i) => {
-        const t = (i * 45 * Math.PI) / 180;
-        return <line x1={110 + 27 * Math.cos(t)} y1={170 + 27 * Math.sin(t)} x2={110 + 33 * Math.cos(t)} y2={170 + 33 * Math.sin(t)} class="radial-spoke" />;
-      })}
-      <circle cx="110" cy="170" r="4.5" class="radial-pivot" />
-      <circle cx="110" cy="170" r="1.6" class="radial-pivot-core" />
+      <path d="M56.0 80.0 A120 120 0 0 1 56.0 320.0" class="radial-arc"></path>
+      {(() => {
+        const R = 120, CX = 56, HUB_Y = 200;
+        const band = [];
+        const STEPS = 13;
+        const stationDegs = epochs.map((_, i) => instrumentAngle(i, epochs.length));
+        const isStation = (d) => stationDegs.some((sd) => Math.abs(sd - d) < 0.5);
+        const pt = (deg, r) => {
+          const a = (deg * Math.PI) / 180;
+          return [CX + r * Math.cos(a), HUB_Y + r * Math.sin(a)];
+        };
+        let between = 0;
+        for (let k = 0; k < STEPS; k++) {
+          const deg = -90 + k * (180 / (STEPS - 1));
+          if (isStation(deg)) { between = 0; continue; }
+          const long = between % 2 === 0;
+          between += 1;
+          const [tx1, ty1] = pt(deg, R + 6);
+          const [tx2, ty2] = pt(deg, R + (long ? 14 : 12));
+          band.push(<line x1={tx1.toFixed(1)} y1={ty1.toFixed(1)} x2={tx2.toFixed(1)} y2={ty2.toFixed(1)} class="radial-tooth" />);
+          const [gx1, gy1] = pt(deg, R - 0);
+          const [gx2, gy2] = pt(deg, R - (long ? 8 : 6));
+          band.push(<line x1={gx1.toFixed(1)} y1={gy1.toFixed(1)} x2={gx2.toFixed(1)} y2={gy2.toFixed(1)} class="radial-grad" />);
+        }
+        return band;
+      })()}
+      <circle cx="56" cy="200" r="26" class="radial-hub-rim"></circle>
+      <circle cx="56" cy="200" r="17" fill="url(#radial-hub)" class="radial-hub-face"></circle>
+      <circle cx="56" cy="200" r="17" class="radial-hub-rim"></circle>
+      <line x1="56.0" y1="180.0" x2="56.0" y2="166.0" class="radial-spoke" />
+      <line x1="73.3" y1="190.0" x2="85.4" y2="183.0" class="radial-spoke" />
+      <line x1="73.3" y1="210.0" x2="85.4" y2="217.0" class="radial-spoke" />
+      <line x1="56.0" y1="220.0" x2="56.0" y2="234.0" class="radial-spoke" />
+      <line x1="38.7" y1="210.0" x2="26.6" y2="217.0" class="radial-spoke" />
+      <line x1="38.7" y1="190.0" x2="26.6" y2="183.0" class="radial-spoke" />
+      <circle cx="56" cy="200" r="4.2" class="radial-pivot"></circle>
+      <circle cx="56" cy="200" r="1.5" class="radial-pivot-core"></circle>
+      <line x1="56" y1="200" x2="176" y2="200" class="radial-needle" />
+      <circle cx="176" cy="200" r="3" class="radial-needle-tip"></circle>
     </svg>
-    <div class="meridian-foot"><a class="kbd-btn" href="/#catalogue"><span class="kbd-label">Constellation</span></a></div>
+    <div class="meridian-foot"><a class="kbd-btn" href="/#catalogue" aria-label="Jump to the constellation"><span class="kbd-label">Jump</span><kbd>⌘K</kbd></a></div>
   </nav>
   <slot />
+  </div>
 
-  <script is:inline>
-    (function () {
-      var dlg = document.getElementById('lightbox');
-      if (!dlg || typeof dlg.showModal !== 'function') return;
+  <canvas class="warp" id="warp" aria-hidden="true"></canvas>
+  <script src="/assets/js/starryNight.js" defer></script>
+  <script src="/assets/js/cursorComet.js" defer></script>
+  <script src="/assets/js/pageNav.js" defer></script>
+  <script src="/assets/js/pageWarp.js" defer></script>
 
-      var img = document.getElementById('lightbox-img');
-      var cap = document.getElementById('lightbox-caption');
-      var kind = document.getElementById('lightbox-kind');
-      var closeBtn = document.getElementById('lightbox-close');
-      var lastFocus = null;
-
-      document.querySelectorAll('.dossier-figure-trigger').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          lastFocus = btn;
-          img.setAttribute('src', btn.getAttribute('data-lightbox-src') || '');
-          img.setAttribute('alt', btn.getAttribute('data-lightbox-alt') || '');
-          cap.textContent = btn.getAttribute('data-lightbox-caption') || '';
-          kind.textContent = btn.getAttribute('data-lightbox-kind') || '';
-          dlg.showModal();
-        });
-      });
-
-      function shut() { if (dlg.open) dlg.close(); }
-      closeBtn.addEventListener('click', shut);
-
-      dlg.addEventListener('click', function (e) { if (e.target === dlg) shut(); });
-
-      dlg.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
-
-      dlg.addEventListener('close', function () {
-        img.removeAttribute('src');
-        if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
-      });
-    })();
-  </script>
 </body>
 </html>

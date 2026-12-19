@@ -28,8 +28,7 @@
   const MAX_DPR = 2;
   const SIZE_MIN = 240;
   const SIZE_FALLBACK = 440;
-  const RING_SEGMENTS = 160;
-  const FRONT_ARC_OVERSCAN = 14;
+  const RING_SEGMENTS = 512;
 
   const TAU = Math.PI * 2;
 
@@ -60,11 +59,14 @@
 
   const RINGS = [
     { key: 'a', kind: 'brass', r: 0.78, tiltX: 14, tiltY: 26, base: 27, idle: 0.008, scroll: 140, width: 2,
-      front: `rgba(${INK_BRASS},0.95)`, back: `rgba(${INK_BRASS},0.45)` },
+      frontInk: INK_BRASS, midInk: '198,162,104', backInk: '138,112,78',
+      frontAlpha: 0.95, midAlpha: 0.74, backAlpha: 0.52 },
     { key: 'b', kind: 'star', r: 0.70, tiltX: 20, tiltY: -16, base: -38, idle: -0.006, scroll: -110, width: 1.6,
-      front: `rgba(${INK_STELLAR},0.95)`, back: `rgba(${INK_STELLAR},0.40)` },
+      frontInk: INK_STELLAR, midInk: '126,158,194', backInk: '82,108,142',
+      frontAlpha: 0.95, midAlpha: 0.72, backAlpha: 0.52 },
     { key: 'c', kind: 'meridian', r: 0.86, tiltX: 0, tiltY: 0, base: 0, idle: 0, scroll: 0, width: 1,
-      front: `rgba(${INK_AMBER},0.4)`, back: `rgba(${INK_AMBER},0.4)` },
+      frontInk: INK_AMBER, midInk: INK_AMBER, backInk: INK_AMBER,
+      frontAlpha: 0.4, midAlpha: 0.4, backAlpha: 0.4 },
   ];
   const ORBS = [
     { ring: 'a', speed: 0.02, dir: 1, phase: 0, size: 5, glow: INK_BRASS },
@@ -223,58 +225,49 @@
     return pts;
   }
 
-  function strokeFullRing(pts, ring, face, alpha) {
+  function strokeRing(pts, ring, face, alpha) {
+    const n = pts.length - 1;
+    const proj = new Array(n + 1);
+    for (let i = 0; i <= n; i++) {
+      proj[i] = project(pts[i].x, pts[i].y, pts[i].z, face);
+    }
+
+    let zMin = Infinity, zMax = -Infinity, zMinPt = null, zMaxPt = null;
+    for (let i = 0; i < n; i++) {
+      if (pts[i].z < zMin) { zMin = pts[i].z; zMinPt = proj[i]; }
+      if (pts[i].z > zMax) { zMax = pts[i].z; zMaxPt = proj[i]; }
+    }
+
     ctx.save();
     ctx.lineWidth = ring.width * dpr;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = ring.back;
-    ctx.globalAlpha = 0.5 * alpha;
+    ctx.globalAlpha = 1;
+
     ctx.beginPath();
-    for (let i = 0; i < pts.length; i++) {
-      const [sx, sy] = project(pts[i].x, pts[i].y, pts[i].z, face);
-      pathTo(ctx, sx, sy, i === 0);
+    for (let i = 0; i <= n; i++) {
+      pathTo(ctx, proj[i][0], proj[i][1], i === 0);
     }
     ctx.closePath();
-    ctx.stroke();
-    ctx.restore();
-  }
 
-  function strokeFrontArc(pts, ring, face, alpha) {
-    const n = pts.length - 1;
-    const OVER = FRONT_ARC_OVERSCAN;
-    const mem = new Array(n);
-    for (let i = 0; i < n; i++) mem[i] = pts[i].z >= 0;
-
-    ctx.save();
-    ctx.lineWidth = ring.width * dpr;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = ring.front;
-
-    for (let i = 0; i < n; i++) {
-      let inFront = false;
-      let minDepth = 999;
-      for (let k = -OVER; k <= OVER; k++) {
-        const idx = (i + k + n) % n;
-        if (mem[idx]) {
-          inFront = true;
-          minDepth = Math.min(minDepth, Math.abs(k));
-        }
+    // z grows with distance from the viewer, so zMax is the far/back edge and
+    // zMin is the near/front edge. Put the ramp on that axis so the front half
+    // is brightest and the back half is dimmest.
+    if (zMinPt && zMaxPt && zMax - zMin > 1e-6) {
+      const grad = ctx.createLinearGradient(zMaxPt[0], zMaxPt[1], zMinPt[0], zMinPt[1]);
+      const stops = [
+        [0.00, ring.backInk, ring.backAlpha],
+        [0.50, ring.midInk, ring.midAlpha],
+        [1.00, ring.frontInk, ring.frontAlpha],
+      ];
+      for (const [at, ink, a] of stops) {
+        grad.addColorStop(at, `rgba(${ink},${a * alpha})`);
       }
-      if (!inFront) continue;
-
-      const t = Math.max(0, Math.min(1, 1 - (minDepth / OVER)));
-      const a = (0.35 + 0.60 * (t * t * (3 - 2 * t))) * alpha;
-      ctx.globalAlpha = a;
-
-      const [x1, y1] = project(pts[i].x, pts[i].y, pts[i].z, face);
-      const [x2, y2] = project(pts[i + 1].x, pts[i + 1].y, pts[i + 1].z, face);
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
+      ctx.strokeStyle = grad;
+    } else {
+      ctx.strokeStyle = `rgba(${ring.frontInk},${ring.frontAlpha * alpha})`;
     }
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -1040,7 +1033,6 @@
     for (const ring of RINGS) {
       const pts = ringPoints(ring, spins[ring.key], face);
       cache[ring.key] = pts;
-      strokeFullRing(pts, ring, face, faceA * lineA);
     }
 
     ctx.restore();
@@ -1060,7 +1052,7 @@
 
     for (const ring of RINGS) {
       const pts = cache[ring.key];
-      strokeFrontArc(pts, ring, face, faceA * lineA);
+      strokeRing(pts, ring, face, faceA * lineA);
     }
 
     for (const d of orbDraws) {

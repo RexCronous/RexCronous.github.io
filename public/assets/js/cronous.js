@@ -43,9 +43,8 @@
     var done = false;
 
     var navType = 'navigate';
-    var navEntry = null;
     try {
-      navEntry = performance.getEntriesByType('navigation')[0] || null;
+      var navEntry = performance.getEntriesByType('navigation')[0] || null;
       if (navEntry && navEntry.type) navType = navEntry.type;
     } catch (e) {}
 
@@ -53,18 +52,63 @@
       return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     }
 
-    var DEV = !!document.querySelector('script[src="/@vite/client"]');
-    var FULL_FETCH = !!(navEntry && navEntry.encodedBodySize > 0 && navEntry.transferSize >= navEntry.encodedBodySize);
     var RETURNING = readReturnIntent();
     var REPLAY = (navType === 'back_forward');
-    var SOFT_RELOAD = (navType === 'reload') && (DEV || !FULL_FETCH);
     var pendingHash = window.__cronousHash || '';
+    var NAV_ARRIVAL = readWarpIntent();
     if (pendingHash === '#top') pendingHash = '';
-    var PLAY = !(RETURNING || REPLAY || SOFT_RELOAD);
+    /* Hash deep links are not navbar bypasses. A cold load of /#catalogue
+       (including a ctrl+r reload) must still run the opening assembly; the
+       destination jump is applied after the loader. Only a cross-document
+       warp marker or a catalogue return intent may skip the intro. */
+    var PLAY = !(RETURNING || REPLAY || NAV_ARRIVAL);
 
     var WARP_DELAY_MS = 1400;
-    var WARP_JUMP_MS = 280;
-    var WARP_MS = 1000;
+    var WARP_JUMP_MS = 300;
+    var WARP_MS = 1100;
+    var WARP_DRIFT = 2.4;
+    var WARP_TAIL = 0.34;
+    var WARP_FOCUS_X = 0.5;
+    var WARP_FOCUS_Y = 0.44;
+    var WARP_FADE_START = 0.65;
+    var WARP_VEIL = 0.62;
+    var WARP_NAV_MS = 600;
+    var WARP_CLEAR_MS = 80;
+    var WARP_REVEAL_LEAD_MS = 100;
+    var WARP_GLOW_BASE = 0.12;
+    var WARP_GLOW_RUSH = 0.22;
+    var WARP_GLOW_ALPHA = 0.09;
+    var WARP_GAIN_BASE = 0.6;
+    var WARP_GAIN_RADIUS = 0.9;
+    var WARP_GAIN_TWINKLE = 0.8;
+    var WARP_ALPHA_MAX = 0.65;
+    var WARP_ALPHA_BASE = 0.08;
+    var WARP_ALPHA_RADIUS = 0.16;
+    var WARP_ALPHA_RUSH = 1.6;
+    var WARP_ALPHA_HALO = 0.35;
+    var WARP_STROKE_MIN = 0.6;
+    var WARP_STROKE_RADIUS = 0.8;
+    var WARP_STROKE_MIX = 0.4;
+    var WARP_HALO_MIN = 1.6;
+    var WARP_HALO_SCALE = 2.4;
+    var WARP_HEAD_MIN = 0.9;
+    var WARP_HEAD_SCALE = 1.2;
+    var WARP_HEAD_ALPHA = 1.45;
+    var WARP_TAIL_MIN = 2;
+    var WARP_CHROMA = 3.8;
+    var WARP_CHROMA_ALPHA = 0.38;
+    var WARP_CHROMA_GAIN = 0.6;
+    var WARP_VERTICAL_TRAVEL = 0.44;
+    var WARP_VERTICAL_TAIL = 0.24;
+    var WARP_SPEED = [1, 4, 5, 2];
+    var WARP_SPEED_SPAN = WARP_SPEED.length - 1;
+    var WARP_SPEED_TOTAL = (function () {
+      var total = 0;
+      for (var i = 0; i < WARP_SPEED_SPAN; i++) {
+        total += (WARP_SPEED[i] + WARP_SPEED[i + 1]) * 0.5 / WARP_SPEED_SPAN;
+      }
+      return total;
+    })();
 
     var warpEl = $('#warp');
 
@@ -73,24 +117,289 @@
       if (hash) { try { t = document.querySelector(hash); } catch (e) { t = null; } }
       var prev = document.documentElement.style.scrollBehavior;
       document.documentElement.style.scrollBehavior = 'auto';
-      if (t) t.scrollIntoView({ block: 'start' });
-      else window.scrollTo(0, 0);
+      if (t) {
+        /* Scroll to layout position, never to the transformed rect: during
+           the warp the section carries a scale/rotate, and scrollIntoView
+           would land at the warped edge and leave a permanent offset. */
+        var top = 0;
+        var n = t;
+        while (n) { top += n.offsetTop; n = n.offsetParent; }
+        var margin = parseFloat(window.getComputedStyle(t).scrollMarginTop) || 0;
+        window.scrollTo(0, Math.max(0, top - margin));
+      } else {
+        window.scrollTo(0, 0);
+      }
       document.documentElement.style.scrollBehavior = prev;
       if (hash) { try { history.replaceState(null, '', hash); } catch (e) {} }
+      /* A hash jump is navigation, not a reader scroll. Tell the section
+         guide so it does not "correct" a programmatic landing. */
+      document.dispatchEvent(new CustomEvent('cronous:jump'));
       nudgeScroll();
     }
 
-    function warpTo(hash) {
+    function warpEase(t) {
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      var span = WARP_SPEED_SPAN;
+      var segment = Math.min(span - 1, Math.floor(t * span));
+      var local = t * span - segment;
+      var area = 0;
+      for (var i = 0; i < segment; i++) {
+        area += (WARP_SPEED[i] + WARP_SPEED[i + 1]) * 0.5 / span;
+      }
+      var from = WARP_SPEED[segment];
+      var to = WARP_SPEED[segment + 1];
+      area += (from * local + (to - from) * local * local * 0.5) / span;
+      return area / WARP_SPEED_TOTAL;
+    }
+
+    function currentSection() {
+      var focus = window.innerHeight * WARP_FOCUS_Y;
+      var sections = $$('main > section');
+      for (var i = 0; i < sections.length; i++) {
+        var box = sections[i].getBoundingClientRect();
+        if (box.top <= focus && box.bottom > focus) return sections[i];
+      }
+      return null;
+    }
+
+    function markWarpOrigin(target) {
+      var origin = currentSection();
+      $$('.is-warp-origin').forEach(function (el) { el.classList.remove('is-warp-origin'); });
+      if (!origin) return null;
+      if (target && (origin === target || origin.contains(target))) return null;
+      origin.classList.add('is-warp-origin');
+      return origin;
+    }
+
+    function markWarpEnter(target) {
+      var section = target && target.closest ? target.closest('main > section') : null;
+      $$('.is-warp-enter').forEach(function (el) { el.classList.remove('is-warp-enter'); });
+      if (!section) return null;
+      section.classList.add('is-warp-enter');
+      return section;
+    }
+
+    function initWarp() {
+      if (!warpEl || warpEl.tagName !== 'CANVAS') return null;
+      var surface = warpEl.getContext('2d');
+      if (!surface) return null;
+      var flying = false;
+      var raf = 0;
+      var started = 0;
+      var vertical = false;
+      var verticalDir = 1;
+      var W = 0;
+      var H = 0;
+      var scrollY = 0;
+
+      function fit() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        warpEl.width = Math.floor(W * dpr);
+        warpEl.height = Math.floor(H * dpr);
+        surface.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function stop() {
+        flying = false;
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        surface.clearRect(0, 0, W, H);
+      }
+
+      function frame(now) {
+        if (!flying) return;
+        var t = Math.min(1, (now - started) / WARP_MS);
+        var p = warpEase(t);
+        var rush = p;
+        var fade = p < WARP_FADE_START ? p / WARP_FADE_START : (1 - (p - WARP_FADE_START) / (1 - WARP_FADE_START));
+        var chroma = Math.sin(Math.PI * p) * WARP_CHROMA * (0.8 + Math.min(1, W / 2400) * WARP_CHROMA_GAIN);
+        var vx = W * WARP_FOCUS_X;
+        var vy = H * WARP_FOCUS_Y;
+        var stars = window.__cronousStars || [];
+        scrollY = window.scrollY || 0;
+
+        surface.clearRect(0, 0, W, H);
+        surface.fillStyle = 'rgba(7, 10, 18, ' + (WARP_VEIL * Math.sin(Math.PI * p)).toFixed(3) + ')';
+        surface.fillRect(0, 0, W, H);
+        surface.globalCompositeOperation = 'lighter';
+
+        var glowR = Math.max(W, H) * (WARP_GLOW_BASE + rush * WARP_GLOW_RUSH);
+        var glow = surface.createRadialGradient(vx, vy, 0, vx, vy, glowR);
+        glow.addColorStop(0, 'rgba(206, 224, 255, ' + (WARP_GLOW_ALPHA * Math.sin(Math.PI * p)).toFixed(3) + ')');
+        glow.addColorStop(1, 'rgba(120, 160, 220, 0)');
+        surface.fillStyle = glow;
+        surface.fillRect(0, 0, W, H);
+
+        for (var i = 0; i < stars.length; i++) {
+          var star = stars[i];
+          var sy = (star.y - scrollY * star.parallax) % H;
+          if (sy < 0) sy += H;
+          var dx = star.x - vx;
+          var dy = sy - vy;
+          var base = Math.sqrt(dx * dx + dy * dy) || 1;
+          var ux = dx / base;
+          var uy = dy / base;
+          var gain = WARP_GAIN_BASE + star.baseRadius * WARP_GAIN_RADIUS + (Math.sin(star.twinklePhase) * 0.5 + 0.5) * WARP_GAIN_TWINKLE;
+          var alpha = Math.min(WARP_ALPHA_MAX, (WARP_ALPHA_BASE + star.baseRadius * WARP_ALPHA_RADIUS) * (0.5 + rush * WARP_ALPHA_RUSH)) * fade;
+          var ax = 0;
+          var ay = 0;
+          var bx = 0;
+          var by = 0;
+
+          if (vertical) {
+            var travel = H * WARP_VERTICAL_TRAVEL * rush;
+            var verticalTail = Math.max(WARP_TAIL_MIN, H * WARP_VERTICAL_TAIL * rush * gain);
+            ay = sy + verticalDir * travel;
+            by = ay - verticalDir * verticalTail;
+            ax = bx = star.x;
+          } else {
+            var radius = base * (1 + rush * WARP_DRIFT);
+            var tail = Math.max(WARP_TAIL_MIN, base * rush * WARP_TAIL * gain);
+            ax = vx + ux * (radius - tail);
+            ay = vy + uy * (radius - tail);
+            bx = vx + ux * radius;
+            by = vy + uy * radius;
+          }
+
+          if (chroma > 0.25 && (star.layer === 2 || i % 4 === 0)) {
+            var ghostWidth = Math.max(0.45, WARP_STROKE_MIN + star.baseRadius * WARP_STROKE_RADIUS * (WARP_STROKE_MIN + gain * WARP_STROKE_MIX));
+            surface.globalAlpha = Math.min(1, alpha * WARP_CHROMA_ALPHA);
+            surface.lineWidth = ghostWidth;
+            surface.strokeStyle = 'rgba(255, 64, 112, 0.82)';
+            surface.beginPath();
+            surface.moveTo(ax - chroma, ay);
+            surface.lineTo(bx - chroma, by);
+            surface.stroke();
+            surface.strokeStyle = 'rgba(44, 190, 255, 0.78)';
+            surface.beginPath();
+            surface.moveTo(ax + chroma, ay);
+            surface.lineTo(bx + chroma, by);
+            surface.stroke();
+
+            if (star.layer === 2) {
+              surface.globalAlpha = Math.min(0.9, alpha * 0.72);
+              surface.fillStyle = 'rgba(255, 64, 112, 0.76)';
+              surface.beginPath();
+              surface.arc(bx - chroma, by, Math.max(WARP_HEAD_MIN, star.baseRadius * WARP_HEAD_SCALE) * 0.72, 0, Math.PI * 2);
+              surface.fill();
+              surface.fillStyle = 'rgba(44, 190, 255, 0.72)';
+              surface.beginPath();
+              surface.arc(bx + chroma, by, Math.max(WARP_HEAD_MIN, star.baseRadius * WARP_HEAD_SCALE) * 0.72, 0, Math.PI * 2);
+              surface.fill();
+            }
+          }
+
+          surface.strokeStyle = star.color;
+          surface.beginPath();
+          surface.moveTo(ax, ay);
+          surface.lineTo(bx, by);
+          surface.globalAlpha = alpha;
+          surface.lineWidth = WARP_STROKE_MIN + star.baseRadius * WARP_STROKE_RADIUS * (WARP_STROKE_MIN + gain * WARP_STROKE_MIX);
+          surface.stroke();
+          surface.globalAlpha = alpha * WARP_ALPHA_HALO;
+          surface.lineWidth = Math.max(WARP_HALO_MIN, star.baseRadius * WARP_HALO_SCALE);
+          surface.stroke();
+          surface.globalAlpha = Math.min(1, alpha * WARP_HEAD_ALPHA);
+          surface.fillStyle = star.color;
+          surface.beginPath();
+          surface.arc(vertical ? star.x : bx, vertical ? ay : by, Math.max(WARP_HEAD_MIN, star.baseRadius * WARP_HEAD_SCALE), 0, Math.PI * 2);
+          surface.fill();
+        }
+
+        surface.globalAlpha = 1;
+        surface.globalCompositeOperation = 'source-over';
+        if (t < 1) raf = requestAnimationFrame(frame);
+        else stop();
+      }
+
+      return {
+        play: function (options) {
+          fit();
+          if (raf) cancelAnimationFrame(raf);
+          vertical = !!(options && options.vertical);
+          verticalDir = options && options.direction < 0 ? -1 : 1;
+          flying = true;
+          started = performance.now();
+          raf = requestAnimationFrame(frame);
+        },
+        stop: stop
+      };
+    }
+
+    var warp = initWarp();
+
+    function warpTo(hash, options) {
       if (!hash) return;
-      if (!warpEl || reduce) { jumpTo(hash); return; }
-      warpEl.classList.remove('is-flying');
-      void warpEl.offsetWidth;
+      if (!warp || reduce || !(window.__cronousStars && window.__cronousStars.length)) { jumpTo(hash); return; }
+      var target = null;
+      try { target = document.querySelector(hash); } catch (e) { target = null; }
+      var targetSection = target && target.closest ? target.closest('main > section') : null;
+      var visibleSection = currentSection();
+      var origin = markWarpOrigin(target);
+      var enter = targetSection && targetSection !== visibleSection ? markWarpEnter(target) : null;
+      document.dispatchEvent(new CustomEvent('cronous:warp-start'));
       warpEl.classList.add('is-flying');
-      window.setTimeout(function () { jumpTo(hash); }, WARP_JUMP_MS);
-      window.setTimeout(function () { warpEl.classList.remove('is-flying'); }, WARP_MS);
+      warp.play({
+        vertical: !!(options && options.vertical),
+        direction: options && options.direction < 0 ? -1 : 1
+      });
+      window.setTimeout(function () {
+        jumpTo(hash);
+        document.dispatchEvent(new CustomEvent('cronous:warp-land', {
+          detail: { hash: hash, revealIn: Math.max(0, WARP_MS - WARP_JUMP_MS - WARP_REVEAL_LEAD_MS) }
+        }));
+      }, WARP_JUMP_MS);
+      window.setTimeout(function () {
+        warpEl.classList.remove('is-flying');
+        if (origin) origin.classList.remove('is-warp-origin');
+        if (enter) enter.classList.remove('is-warp-enter');
+      }, WARP_MS + WARP_CLEAR_MS);
+    }
+
+    var navPending = false;
+
+    function warpToHref(href) {
+      if (!href || navPending) return;
+      if (window.cronousPageNav && typeof window.cronousPageNav.navigate === 'function') {
+        var routerHref = href;
+        try {
+          var routerUrl = new URL(href, window.location.href);
+          if (routerUrl.origin === window.location.origin) {
+            /* The router owns same-origin navigation, even if it is busy or
+               has already applied an in-page hash jump. Never fall back to a
+               document load for a route it is handling. */
+            window.cronousPageNav.navigate(routerHref);
+            return;
+          }
+        } catch (e) {}
+        if (window.cronousPageNav.navigate(routerHref)) return;
+      }
+      navPending = true;
+      if (!warp || reduce || !(window.__cronousStars && window.__cronousStars.length)) {
+        window.location.assign(href);
+        return;
+      }
+      warpEl.classList.add('is-flying');
+      warp.play();
+      /* Mark the destination too: pageWarp.js owns the arrival leg, and this
+         path bypasses its own click delegate. Tag it as cross-document so an
+         in-page hash warp never leaves a stale arrival marker behind. */
+      document.dispatchEvent(new CustomEvent('cronous:warp-start', { detail: { crossDocument: true } }));
+      window.setTimeout(function () { window.location.assign(href); }, WARP_NAV_MS);
     }
 
     window.cronousWarp = warpTo;
+    window.cronousWarpHref = warpToHref;
+
+    window.addEventListener('pageshow', function (ev) {
+      if (!ev.persisted || !warp) return;
+      navPending = false;
+      warpEl.classList.remove('is-flying');
+      warp.stop();
+    });
+
 
     if (!PLAY) {
       if (RETURNING) consumeReturnIntent();
@@ -143,6 +452,7 @@
       document.documentElement.classList.add('booted');
       document.documentElement.style.overflow = '';
       el.setAttribute('aria-hidden', 'true');
+      document.dispatchEvent(new CustomEvent('cronous:revealed'));
 
       document.removeEventListener('keydown', onKey);
       if (pendingHash) window.setTimeout(function () { warpTo(pendingHash); }, reduce ? 0 : WARP_DELAY_MS);
@@ -232,12 +542,18 @@
 
     var shown = false;
     function check() {
+      if (document.body.classList.contains('dossier-body')) {
+        rail.classList.add('is-shown');
+        return;
+      }
       var threshold = heroEl.offsetHeight * 0.55;
       var past = window.scrollY > threshold;
-      if (past && !shown) {
+      /* Read the class as the source of truth: an AJAX swap may have changed it
+         between scroll events. */
+      if (past) {
         shown = true;
         rail.classList.add('is-shown');
-      } else if (!past && shown) {
+      } else if (shown) {
         shown = false;
         rail.classList.remove('is-shown');
       }
@@ -339,40 +655,86 @@
       return;
     }
 
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) {
-          var siblings = Array.prototype.slice.call(e.target.parentElement.children);
-          var i = Math.min(siblings.indexOf(e.target), 6);
-          e.target.style.setProperty('--d', i * 60 + 'ms');
-          e.target.classList.add('is-in');
-          io.unobserve(e.target);
-        }
-      });
-    }, { threshold: 0.08, rootMargin: '0px 0px -8% 0px' });
-
-    els.forEach(function (el) { io.observe(el); });
-
+    var armed = false;
+    var warpHold = false;
+    var held = [];
+    var io = null;
+    var sio = null;
+    var releaseTimer = 0;
     var skillCols = $$('.skill-col');
-    if (skillCols.length) {
-      if (reduce || !('IntersectionObserver' in window)) {
-        skillCols.forEach(function (el) { el.classList.add('is-in'); });
-      } else {
-        var sio = new IntersectionObserver(function (entries) {
-          entries.forEach(function (e) {
-            if (!e.isIntersecting) return;
-            e.target.classList.add('is-in');
-            sio.unobserve(e.target);
-          });
-        }, { threshold: 0.18, rootMargin: '0px 0px -6% 0px' });
+    var STAGGER_MS = 60;
+    var STAGGER_MAX = 6;
+
+    function delayFor(el) {
+      var parent = el.parentElement;
+      if (!parent) return '0ms';
+      var i = Math.min(Array.prototype.indexOf.call(parent.children, el), STAGGER_MAX);
+      return (i * STAGGER_MS) + 'ms';
+    }
+
+    function show(el) {
+      el.style.setProperty('--d', delayFor(el));
+      el.classList.add('is-in');
+      if (io) io.unobserve(el);
+      if (sio) sio.unobserve(el);
+      var at = held.indexOf(el);
+      if (at >= 0) held.splice(at, 1);
+    }
+
+    function showWarp(el, order) {
+      el.style.setProperty('--d', (Math.min(order, STAGGER_MAX) * STAGGER_MS) + 'ms');
+      el.classList.add('is-warp-in');
+      el.classList.add('is-in');
+      if (io) io.unobserve(el);
+      if (sio) sio.unobserve(el);
+      el.addEventListener('animationend', function () {
+        el.classList.remove('is-warp-in');
+      }, { once: true });
+    }
+
+    function releaseWarp() {
+      warpHold = false;
+      var pending = held.slice();
+      held.length = 0;
+      pending.forEach(function (el, i) { showWarp(el, i); });
+    }
+
+    function onIntersect(entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        if (warpHold) {
+          if (held.indexOf(e.target) < 0) held.push(e.target);
+          return;
+        }
+        show(e.target);
+      });
+    }
+
+    function arm() {
+      if (armed) return;
+      armed = true;
+
+      io = new IntersectionObserver(onIntersect, { threshold: 0.08, rootMargin: '0px 0px -8% 0px' });
+      els.forEach(function (el) { io.observe(el); });
+
+      if (skillCols.length) {
+        sio = new IntersectionObserver(onIntersect, { threshold: 0.18, rootMargin: '0px 0px -6% 0px' });
         skillCols.forEach(function (el) { sio.observe(el); });
       }
     }
 
-    window.setTimeout(function () {
-      els.forEach(function (el) { el.classList.add('is-in'); });
-      skillCols.forEach(function (el) { el.classList.add('is-in'); });
-    }, 1600);
+    if (document.body.classList.contains('is-revealed')) arm();
+    else document.addEventListener('cronous:revealed', arm, { once: true });
+
+    document.addEventListener('cronous:warp-start', function () {
+      warpHold = true;
+    });
+
+    document.addEventListener('cronous:warp-land', function (ev) {
+      var wait = (ev.detail && typeof ev.detail.revealIn === 'number') ? ev.detail.revealIn : 0;
+      window.clearTimeout(releaseTimer);
+      releaseTimer = window.setTimeout(releaseWarp, wait);
+    });
   }
 
     return { init: initReveals };
@@ -421,8 +783,33 @@
     var current = null;
     var ticking = false;
 
+    /* An anchor hash write on this document should glide, not teleport. The
+       router owns dossier hash links; this only covers the home meridian. */
+    function smoothHashNav(ev, href) {
+      if (ev.defaultPrevented) return false;
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return false;
+      if (document.body.classList.contains('dossier-body')) return false;
+      var at = href.indexOf('#');
+      if (at < 0 || at === href.length - 1) return false;
+      var id = href.slice(at + 1);
+      var target = document.getElementById(id);
+      if (!target) return false;
+      ev.preventDefault();
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) {
+        target.scrollIntoView({ behavior: 'auto', block: 'start' });
+      } else if (id === 'top') {
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+      } else {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      try { history.pushState({ cronous: true, scrollY: window.scrollY || 0 }, '', '#' + id); } catch (e) {}
+      return true;
+    }
+
     function measure() {
       ticking = false;
+      if (document.body.classList.contains('dossier-body')) return;
       var line = window.innerHeight * LINE;
       var idx = 0;
       for (var j = 0; j < sections.length; j++) {
@@ -444,7 +831,12 @@
 
       if (typeof syncStationTone === 'function') syncStationTone();
 
-      if (chosen === current) return;
+      if (chosen === current) {
+        /* An AJAX swap removes the theme class while the home DOM is detached;
+           re-apply it even when the active section itself did not change. */
+        document.body.classList.toggle('is-vellum', chosen.id === 'journey');
+        return;
+      }
       setActive(chosen.id);
     }
 
@@ -462,10 +854,12 @@
     window.addEventListener('load', function () { hubCentre = null; syncNeedle(); });
     document.addEventListener('visibilitychange', schedule);
     links.forEach(function (a) {
-      a.addEventListener('click', function () {
+      a.addEventListener('click', function (ev) {
         var href = a.getAttribute('data-nav') || '';
         var at = href.indexOf('#');
         if (at >= 0) setActive(href.slice(at + 1));
+
+        if (smoothHashNav(ev, href)) return;
 
         var n = 0;
         var iv = window.setInterval(function () {
@@ -474,6 +868,23 @@
         }, 40);
       });
     });
+
+    var brand = document.querySelector('.meridian-brand');
+    if (brand) {
+      brand.addEventListener('click', function (ev) {
+        smoothHashNav(ev, brand.getAttribute('href') || '');
+      });
+    }
+
+    /* The hero cue is a plain hash link, so the browser would jump to the
+       catalogue while pageNav's same-document popstate handler rewrites the
+       scroll instantly. Route it through the same smooth anchor path. */
+    var heroCue = document.querySelector('.hero-cue');
+    if (heroCue) {
+      heroCue.addEventListener('click', function (ev) {
+        smoothHashNav(ev, heroCue.getAttribute('href') || '');
+      });
+    }
 
     var activeName = '';
     var stripName = document.querySelector('.radial-strip-name');
@@ -701,424 +1112,116 @@
 
 
 
-var GUTTER = 10;
-var SHEET_GAP = 14;
-
-function createCelestialField() {
-  var CLUSTER_HALF = 220;
-  var CLUSTER_W = CLUSTER_HALF * 2;
-  var EDGE_PAD = 44;
-
-  var CHUNK = 512;
-  var PER_CHUNK = 0;
-  var HOME_THRESHOLD = 420;
-
-  function hash2(ix, iy, salt) {
-    var h = Math.imul(ix | 0, 0x27d4eb2d) ^ Math.imul(iy | 0, 0x165667b1) ^ Math.imul(salt | 0, 0x9e3779b1);
-    h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b);
-    h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
-    h ^= h >>> 16;
-    return (h >>> 0) / 4294967296;
-  }
-
-  function chunkStars(ix, iy) {
-    var out = [];
-    for (var i = 0; i < PER_CHUNK; i++) {
-      var a = hash2(ix, iy, i * 7 + 1);
-      var b = hash2(ix, iy, i * 7 + 2);
-      var c = hash2(ix, iy, i * 7 + 3);
-      var d = hash2(ix, iy, i * 7 + 4);
-      out.push({
-        x: ix * CHUNK + a * CHUNK,
-        y: iy * CHUNK + b * CHUNK,
-        tier: c < 0.6 ? 0 : c < 0.9 ? 1 : 2,
-        r: c < 0.6 ? (0.32 + d * 0.40) : c < 0.9 ? (0.65 + d * 0.65) : (1.05 + d * 0.85),
-        alpha: c < 0.6 ? (0.14 + d * 0.26) : c < 0.9 ? (0.26 + d * 0.36) : (0.50 + d * 0.34),
-        brass: d > 0.9
-      });
-    }
-    return out;
-  }
-
-  function initCelestialField() {
-    var root = $('#constellation');
-    if (!root) return;
-    var stage = $('.constellation-stage', root);
-    var sky = $('.con-sky', root);
-    var cluster = $('.con-cluster', root);
-    if (!stage || !cluster) return;
-
-    var ctx = sky && sky.getContext ? sky.getContext('2d') : null;
-
-    var cam = { ix: 0, iy: 0, ox: 0, oy: 0 };
-    var vel = { x: 0, y: 0 };
-    var zoom = 1;
-    var extentX = CLUSTER_W / 2;
-    var extentY = CLUSTER_HALF;
-    function measureExtent() {
-      var mx = CLUSTER_W / 2, my = CLUSTER_HALF;
-      for (var i = 0; i < stars.length; i++) {
-        var wx = Math.abs(parseFloat(stars[i].getAttribute('data-wx')) || 0);
-        var wy = Math.abs(parseFloat(stars[i].getAttribute('data-wy')) || 0);
-        var lab = stars[i].querySelector('.con-name');
-        var lw = lab ? lab.offsetWidth : 0;
-        var lh = lab ? lab.offsetHeight : 0;
-        mx = Math.max(mx, wx + lw / 2 + 10);
-        my = Math.max(my, wy + lh + 34);
-      }
-      extentX = mx; extentY = my;
-    }
-    function fitScale(w, h) {
-      var needX = extentX * 2 + 2 * EDGE_PAD;
-      var needY = extentY * 2 + 2 * EDGE_PAD;
-      var sx = w >= needX ? 1 : w / needX;
-      var sy = (h && h >= needY) ? 1 : (h ? h / needY : 1);
-      return Math.min(1, Math.min(sx, sy));
-    }
-
-    var OPT_INNER = 0.62;
-    var OPT_END = 0.99;
-    function optical(y, x, w, h) {
-      if (!w || !h) return 1;
-      var nx = (x - w / 2) / (w / 2);
-      var ny = (y - h / 2) / (h / 2);
-      var r = Math.sqrt(nx * nx + ny * ny);
-      if (r <= OPT_INNER) return 1 - (r / OPT_INNER) * 0.04;
-      var t = (r - OPT_INNER) / (OPT_END - OPT_INNER);
-      if (t > 1) t = 1;
-      var e = t * t * (3 - 2 * t);
-      return 0.96 * (1 - e);
-    }
-    var target = null;
-    var reduced = reduce;
-    var raf = 0;
-    var engaged = false;
-    var dragging = false;
-    var drag = null;
-
-    var MAXV = 1.7;
-
-    var homeBtn = $('#con-home', root);
-
-    function absX() { return cam.ix * CHUNK + cam.ox; }
-    function absY() { return cam.iy * CHUNK + cam.oy; }
-
-    var TOUCH_CAP = 260;
-    var boundTouch = false;
-
-    function clampTouch() {
-      if (!boundTouch) return;
-      var cx0 = cam.ix * CHUNK + cam.ox;
-      var cy0 = cam.iy * CHUNK + cam.oy;
-      var d = Math.hypot(cx0, cy0);
-      if (d <= TOUCH_CAP) return;
-      var f = TOUCH_CAP / d;
-      var nx = cx0 * f, ny = cy0 * f;
-      cam.ix = 0; cam.iy = 0; cam.ox = nx; cam.oy = ny;
-    }
-
-    function moveBy(dx, dy) {
-      cam.ox += dx; cam.oy += dy;
-      while (cam.ox >= CHUNK) { cam.ox -= CHUNK; cam.ix++; }
-      while (cam.ox < 0)      { cam.ox += CHUNK; cam.ix--; }
-      while (cam.oy >= CHUNK) { cam.oy -= CHUNK; cam.iy++; }
-      while (cam.oy < 0)      { cam.oy += CHUNK; cam.iy--; }
-      clampTouch();
-    }
-
-    function sizeSky() {
-      if (!sky || !ctx) return;
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      var w = stage.clientWidth, h = stage.clientHeight;
-      sky.width = Math.round(w * dpr) || 1;
-      sky.height = Math.round(h * dpr) || 1;
-      sky.style.width = w + 'px';
-      sky.style.height = h + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    var stars = $$('.con-star', cluster);
-    var lines = $$('.con-line', root);
-
-    function render() {
-      var w = stage.clientWidth, h = stage.clientHeight;
-      var cx = absX(), cy = absY();
-      var ox = w / 2, oy = h / 2;
-      zoom = fitScale(w, h);
-
-      if (ctx) {
-        ctx.clearRect(0, 0, w, h);
-        var halfW = ox / zoom, halfH = oy / zoom;
-        var left = cx - halfW, top = cy - halfH, right = cx + halfW, bottom = cy + halfH;
-        var gx0 = Math.floor(left / CHUNK), gx1 = Math.floor(right / CHUNK);
-        var gy0 = Math.floor(top / CHUNK), gy1 = Math.floor(bottom / CHUNK);
-        for (var gy = gy0; gy <= gy1; gy++) {
-          for (var gx = gx0; gx <= gx1; gx++) {
-            var list = chunkStars(gx, gy);
-            for (var i = 0; i < list.length; i++) {
-              var s = list[i];
-              var sxp = (s.x - cx) * zoom + ox;
-              var syp = (s.y - cy) * zoom + oy;
-              if (sxp < -4 || sxp > w + 4 || syp < -4 || syp > h + 4) continue;
-              ctx.beginPath();
-              ctx.arc(sxp, syp, s.r, 0, 6.28318);
-              ctx.fillStyle = s.brass
-                ? 'rgba(200,164,92,' + s.alpha.toFixed(3) + ')'
-                : 'rgba(214,226,240,' + s.alpha.toFixed(3) + ')';
-              ctx.fill();
-            }
-          }
-        }
-      }
-
-
-      for (var k = 0; k < stars.length; k++) {
-        var el = stars[k];
-        var wx = parseFloat(el.getAttribute('data-wx'));
-        var wy = parseFloat(el.getAttribute('data-wy'));
-        var px = (wx - cx) * zoom + ox, py = (wy - cy) * zoom + oy;
-        el.style.transform = 'translate(' + px.toFixed(2) + 'px,' + py.toFixed(2) + 'px)';
-        var vis = px > -140 && px < w + 140 && py > -140 && py < h + 140;
-        el.style.visibility = vis ? '' : 'hidden';
-        el.style.setProperty('--falloff', optical(py, px, w, h).toFixed(3));
-
-        var lab = el.querySelector('.con-name');
-        if (lab && lab.offsetWidth) {
-          var half = lab.offsetWidth / 2;
-          var shift = 0;
-          if (px - half < 6) shift = 6 - (px - half);
-          else if (px + half > w - 6) shift = (w - 6) - (px + half);
-          el.style.setProperty('--lab-shift', shift.toFixed(1) + 'px');
-        }
-      }
-
-
-      if (homeBtn) {
-        var dist = Math.hypot(cx, cy);
-        homeBtn.hidden = dist <= HOME_THRESHOLD;
-      }
-    }
-
-    function tick() {
-      raf = 0;
-
-      if (target) {
-        var rx = -absX(), ry = -absY();
-        if (Math.abs(rx) < 1 && Math.abs(ry) < 1) {
-          cam.ix = 0; cam.iy = 0; cam.ox = 0; cam.oy = 0;
-          target = null;
-          vel.x = 0; vel.y = 0;
-          render();
-          return;
-        }
-        moveBy(rx * 0.16, ry * 0.16);
-        render();
-        raf = window.requestAnimationFrame(tick);
-        return;
-      }
-
-      if (vel.x || vel.y) {
-        moveBy(vel.x, vel.y);
-        vel.x *= 0.86; vel.y *= 0.86;
-        if (Math.abs(vel.x) < 0.12) vel.x = 0;
-        if (Math.abs(vel.y) < 0.12) vel.y = 0;
-      }
-      render();
-      if (vel.x || vel.y) raf = window.requestAnimationFrame(tick);
-    }
-
-    function kick() {
-      if (raf) return;
-      raf = window.requestAnimationFrame(tick);
-    }
-
-    function stop() {
-      raf = cancelRaf(raf);
-      vel.x = 0; vel.y = 0;
-      target = null;
-    }
-
-    function goHome() {
-      if (reduced) {
-        cam.ix = 0; cam.iy = 0; cam.ox = 0; cam.oy = 0;
-        target = null;
-        stop(); render();
-        return;
-      }
-      target = true;
-      kick();
-    }
-
-    function isStar(node) {
-      while (node && node !== stage) {
-        if (node.getAttribute && node.getAttribute('data-star')) return true;
-        node = node.parentNode;
-      }
-      return false;
-    }
-
-    function onDown(ev) {
-      if (ev.button !== undefined && ev.button !== 0) return;
-      try { stage.focus({ preventScroll: true }); } catch (e) { stage.focus(); }
-      var startedOnStar = isStar(ev.target);
-      if (startedOnStar && ev.pointerType !== 'touch') return;
-
-      dragging = true;
-      var isTouch = ev.pointerType === 'touch' || ev.pointerType === 'pen';
-      boundTouch = isTouch;
-      drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, moved: 0, captured: false };
-      if (isTouch && stage.setPointerCapture) {
-        stage.setPointerCapture(ev.pointerId);
-        drag.captured = true;
-      }
-      stop();
-      root.classList.add('is-dragging');
-    }
-
-    function onMove(ev) {
-      if (!dragging || !drag || ev.pointerId !== drag.id) return;
-      var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
-      drag.moved += Math.abs(dx) + Math.abs(dy);
-      if (!drag.captured && drag.moved > 6) {
-        drag.captured = true;
-        stage.setPointerCapture && stage.setPointerCapture(ev.pointerId);
-      }
-      if (!drag.captured) return;
-      moveBy(-dx, -dy);
-      var sv = Math.hypot(dx, dy) * 0.55;
-      var sc = sv > MAXV ? MAXV / sv : 1;
-      vel.x = -dx * 0.55 * sc; vel.y = -dy * 0.55 * sc;
-      drag.x = ev.clientX; drag.y = ev.clientY;
-      render();
-    }
-
-    function onUp(ev) {
-      if (!dragging) return;
-      var travelled = drag ? drag.moved : 0;
-      dragging = false;
-      drag = null;
-      root.classList.remove('is-dragging');
-      if (travelled > 6) {
-        var swallow = function (e) { e.stopPropagation(); e.preventDefault(); };
-        stage.addEventListener('click', swallow, { capture: true, once: true });
-        window.setTimeout(function () { stage.removeEventListener('click', swallow, true); }, 400);
-      }
-      if (reduced) { stop(); render(); return; }
-      var speed = Math.hypot(vel.x, vel.y);
-      if (speed > MAXV) { vel.x = vel.x / speed * MAXV; vel.y = vel.y / speed * MAXV; }
-      if (vel.x || vel.y) kick(); else render();
-    }
-
-    function onKey(ev) {
-      if (!engaged) return;
-      var t = ev.target;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
-      if (ev.key === 'Home') { ev.preventDefault(); ev.stopPropagation(); goHome(); }
-    }
-
-    var hovering = false;
-    function engage() { engaged = true; root.classList.add('is-live'); }
-    function disengage() {
-      if (hovering || stage.contains(document.activeElement)) return;
-      engaged = false;
-      root.classList.remove('is-live');
-      stop();
-    }
-
-    sizeSky();
-    measureExtent();
-    render();
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { measureExtent(); render(); });
-    }
-
-    stage.addEventListener('pointerenter', function () { hovering = true; engage(); });
-    stage.addEventListener('pointerleave', function () { hovering = false; if (!dragging) disengage(); });
-    stage.addEventListener('pointerdown', onDown);
-    stage.addEventListener('pointermove', onMove);
-    stage.addEventListener('pointerup', onUp);
-    stage.addEventListener('pointercancel', onUp);
-    stage.addEventListener('keydown', onKey);
-    stage.setAttribute('tabindex', '0');
-    stage.addEventListener('focusin', engage);
-    stage.addEventListener('focusout', function (ev) {
-      var to = ev.relatedTarget;
-      if (to && stage.contains(to)) return;
-      disengage();
-    });
-
-    document.addEventListener('keydown', function (ev) {
-      if (ev.key !== 'Home' || !engaged) return;
-      if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.shiftKey) return;
-      var t = ev.target;
-      var inStage = t === document.body || t === document.documentElement || (t && stage.contains(t));
-      if (!inStage) return;
-      var pp = document.getElementById('star-popup');
-      if (pp && !pp.hidden) return;
-      ev.preventDefault();
-      goHome();
-    });
-
-
-    if (homeBtn) homeBtn.addEventListener('click', function (e) { e.preventDefault(); goHome(); });
-
-    onReduce(function (isReduced) {
-      reduced = isReduced;
-      if (isReduced) stop();
-    });
-
-    var onResize = function () { sizeSky(); measureExtent(); render(); };
-    window.addEventListener('resize', onResize);
-
-    return {
-      panTo: function (x, y) {
-        target = null;
-        cam.ix = Math.floor(x / CHUNK); cam.ox = x - cam.ix * CHUNK;
-        cam.iy = Math.floor(y / CHUNK); cam.oy = y - cam.iy * CHUNK;
-        stop(); render();
-      },
-      centreOn: function (wx, wy) { this.panTo(wx, wy); },
-      home: goHome,
-      get camera() { return { x: absX(), y: absY(), ix: cam.ix, iy: cam.iy, ox: cam.ox, oy: cam.oy }; },
-      get chunk() { return CHUNK; },
-      chunkStars: chunkStars,
-      hash2: hash2,
-    };
-  }
-
-  return { init: initCelestialField };
-}
-
   function createConstellation() {
   function initConstellation() {
     var root = $('#constellation');
     if (!root) return;
 
+    var stageEl = $('.constellation-stage', root);
+    var stars = $$('.con-star', root);
+    var tip = $('#con-tip', root);
     var popup = $('#star-popup', root);
     var closeBtn = $('#star-popup-close', root);
-    if (!popup) return;
-    var stageEl = $('.constellation-stage', root);
+    if (!stars.length || !popup) return;
 
-    var stars = $$('.con-star', root);
     var cards = $$('[data-card]', popup);
-    var lines = $$('.con-line', root);
     var current = null;
     var closeTimer = null;
+    var exitTimer = null;
     var lastTrigger = null;
     var restoring = false;
-
+    var EXIT_MS = 160;
+    var GUTTER = 10;
+    var SHEET_GAP = 14;
     var canHover = !window.matchMedia || window.matchMedia('(hover: hover)').matches;
+    /* A route change can leave the pointer over the same star. Keep the
+       restored home quiet until the pointer actually moves again. */
+    var suppressHover = false;
+    var lastPointerX = 0;
+    var lastPointerY = 0;
+
+    function cancelClose() {
+      if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = null; }
+    }
+
+    function layoutStars() {
+      if (!stageEl) return;
+      var w = stageEl.clientWidth;
+      var h = stageEl.clientHeight;
+      if (!w || !h) return;
+      var box = stageEl.getBoundingClientRect();
+      var vh = window.innerHeight || 1;
+      var scrollY = window.scrollY || 0;
+      var cx = w / 2;
+      var cy = h / 2;
+      /* Landscape: when the catalogue is first brought into view, CRONOUS
+         should sit on the viewport's horizontal axis — the clock's rule. */
+      if (window.innerWidth > vh) {
+        var sec = root.closest('section');
+        var secTop = sec ? sec.getBoundingClientRect().top + scrollY : box.top + scrollY;
+        var max = Math.max(0, document.documentElement.scrollHeight - vh);
+        var anchor = Math.max(0, Math.min(max, Math.round(secTop)));
+        var viewCentre = vh / 2 + anchor - (box.top + scrollY);
+        if (viewCentre > h * 0.34 && viewCentre < h * 0.66) cy = viewCentre;
+      }
+      var ex = 0, ey = 0, i;
+      var data = [];
+      for (i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        var wx = parseFloat(s.getAttribute('data-wx')) || 0;
+        var wy = parseFloat(s.getAttribute('data-wy')) || 0;
+        var lab = s.querySelector('.con-name');
+        var lw = lab ? lab.offsetWidth : 0;
+        var lh = lab ? lab.offsetHeight : 0;
+        data.push({ el: s, wx: wx, wy: wy, lw: lw });
+        ex = Math.max(ex, Math.abs(wx) + lw / 2 + 12);
+        ey = Math.max(ey, Math.abs(wy) + lh + 34);
+      }
+      var pad = w < 520 ? 26 : 44;
+      var roomX = Math.max(10, w - pad * 2);
+      var roomUp = Math.max(10, cy - pad);
+      var roomDown = Math.max(10, h - cy - pad);
+      var scale = Math.min(1, roomX / (ex * 2 || 1), roomUp / (ey || 1), roomDown / (ey || 1));
+      for (i = 0; i < data.length; i++) {
+        var d = data[i];
+        var x = cx + d.wx * scale;
+        var y = cy + d.wy * scale;
+        d.el.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px)';
+        d.el.style.setProperty('--falloff', '1');
+        var half = d.lw / 2;
+        var shift = 0;
+        if (x - half < 8) shift = 8 - (x - half);
+        else if (x + half > w - 8) shift = (w - 8) - (x + half);
+        d.el.style.setProperty('--lab-shift', shift.toFixed(1) + 'px');
+      }
+    }
+
+    var tipTimer = 0;
+    var tipShown = false;
+
+    function hideTip() {
+      if (tipTimer) { window.clearTimeout(tipTimer); tipTimer = 0; }
+      if (tip) tip.classList.remove('is-on');
+    }
+
+    function showTip() {
+      if (!tip || tipShown) return;
+      tipShown = true;
+      window.setTimeout(function () { tip.classList.add('is-on'); }, reduce ? 0 : 900);
+      tipTimer = window.setTimeout(hideTip, 10000);
+    }
 
     function intro() {
       if (reduce || !('IntersectionObserver' in window)) {
         root.classList.add('con-in');
+        showTip();
         return;
       }
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
           if (!e.isIntersecting) return;
           root.classList.add('con-in');
+          showTip();
           io.disconnect();
         });
       }, { threshold: 0.15 });
@@ -1128,20 +1231,12 @@ function createCelestialField() {
         if (!isReduced) return;
         io.disconnect();
         root.classList.add('con-in');
+        showTip();
       });
-    }
-
-    function cancelClose() {
-      if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = null; }
     }
 
     function paint(name) {
       root.classList.toggle('has-sel', !!name);
-      lines.forEach(function (l) {
-        var pair = (l.getAttribute('data-edge') || '').split('|');
-        var on = !!name && (pair[0] === name || pair[1] === name);
-        l.classList.toggle('is-lit', on);
-      });
       stars.forEach(function (s) {
         var me = s.getAttribute('data-star') === name;
         s.classList.toggle('is-active', me);
@@ -1153,6 +1248,14 @@ function createCelestialField() {
       });
     }
 
+    function navigateFromStar(el) {
+      var href = el.getAttribute('data-href');
+      if (!href || el.__navPending) return;
+      el.__navPending = true;
+      if (window.cronousWarpHref) window.cronousWarpHref(href);
+      else window.location.assign(href);
+      window.setTimeout(function () { el.__navPending = false; }, 900);
+    }
 
     function boxOf(el) { return el.getBoundingClientRect(); }
 
@@ -1321,14 +1424,6 @@ function createCelestialField() {
       popup.setAttribute('data-side', 'pin');
     }
 
-    function navigateFromStar(el) {
-      var href = el.getAttribute('data-href');
-      if (!href) return;
-      if (el.__navPending) return;
-      el.__navPending = true;
-      window.requestAnimationFrame(function () { window.location.assign(href); });
-    }
-
     function open(el) {
       cancelClose();
       if (restoring) return;
@@ -1338,9 +1433,6 @@ function createCelestialField() {
       place(el);
       popup.setAttribute('aria-label', current + ' record');
     }
-
-    var exitTimer = null;
-    var EXIT_MS = 160;
 
     function cancelExit() {
       if (exitTimer) { window.clearTimeout(exitTimer); exitTimer = null; }
@@ -1398,35 +1490,38 @@ function createCelestialField() {
     function wireStars() {
       stars.forEach(function (s) {
         if (canHover) {
-          s.addEventListener('mouseenter', function () { open(s); });
-          s.addEventListener('mousemove', cancelClose);
-          s.addEventListener('mouseleave', scheduleClose);
+          s.addEventListener('pointerenter', function () {
+            if (suppressHover) return;
+            hideTip();
+            open(s);
+          }, { passive: true });
+          s.addEventListener('pointermove', cancelClose, { passive: true });
+          s.addEventListener('pointerleave', scheduleClose, { passive: true });
         }
 
-        s.addEventListener('focus', function () { open(s); });
-        s.addEventListener('blur', function () {
-          if (!popup.matches(':hover')) scheduleClose();
-        });
+        if (canHover) {
+          s.addEventListener('focus', function () {
+            hideTip();
+            open(s);
+          });
+          s.addEventListener('blur', function () {
+            if (!popup.matches(':hover')) scheduleClose();
+          });
+        }
 
         s.addEventListener('click', function (ev) {
           ev.stopPropagation();
-          var name = s.getAttribute('data-star');
-          if (canHover && current === name && !popup.hidden && ev.detail !== 0 && !s.__navPending) {
-            closeNow({ restore: false });
-            return;
-          }
-          if (!canHover && !popup.hidden && current === name) {
-            navigateFromStar(s);
-            return;
-          }
-          open(s);
-          if (canHover) navigateFromStar(s);
+          suppressHover = true;
+          lastPointerX = ev.clientX;
+          lastPointerY = ev.clientY;
+          closeNow({ restore: false });
+          navigateFromStar(s);
         });
 
         s.addEventListener('keydown', function (ev) {
           if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
             ev.preventDefault();
-            open(s);
+            closeNow({ restore: false });
             navigateFromStar(s);
             return;
           }
@@ -1444,31 +1539,48 @@ function createCelestialField() {
     }
 
     function wirePopup() {
-      if (canHover) {
-        popup.addEventListener('mouseenter', cancelClose);
-        popup.addEventListener('mousemove', cancelClose);
-        popup.addEventListener('mouseleave', scheduleClose);
-      }
+      popup.addEventListener('pointerenter', cancelClose, { passive: true });
+      popup.addEventListener('pointermove', cancelClose, { passive: true });
+      popup.addEventListener('pointerleave', scheduleClose, { passive: true });
+      popup.addEventListener('focusin', cancelClose);
+      popup.addEventListener('focusout', function () {
+        if (!popup.matches(':hover')) scheduleClose();
+      });
       if (closeBtn) closeBtn.addEventListener('click', function () { closeNow(); });
     }
 
     function wireDismiss() {
-      var wasOpenAtPress = false;
-      var sawPress = false;
-      function notePress() { wasOpenAtPress = !popup.hidden; sawPress = true; }
-
-      root.addEventListener('pointerdown', notePress, true);
-      root.addEventListener('touchstart', notePress, { capture: true, passive: true });
-
-      root.addEventListener('click', function (ev) {
-        if (ev.target.closest('.con-star') || ev.target.closest('.star-popup')) return;
-        if (sawPress && !wasOpenAtPress && !popup.hidden) { sawPress = false; return; }
-        sawPress = false;
+      document.addEventListener('pointermove', function (ev) {
+        if (!suppressHover) {
+          lastPointerX = ev.clientX;
+          lastPointerY = ev.clientY;
+          return;
+        }
+        if (Math.abs(ev.clientX - lastPointerX) > 2 || Math.abs(ev.clientY - lastPointerY) > 2) {
+          suppressHover = false;
+        }
+        lastPointerX = ev.clientX;
+        lastPointerY = ev.clientY;
+      }, true);
+      document.addEventListener('pointerdown', function (ev) {
+        if (popup.hidden || !ev.target || !ev.target.closest) return;
+        if (ev.target.closest('#star-popup') || ev.target.closest('.con-star')) return;
         closeNow({ restore: false });
-      });
+      }, true);
       document.addEventListener('keydown', function (ev) {
         if (ev.key === 'Escape' && current) closeNow();
       });
+      function resetForRoute() {
+        suppressHover = true;
+        closeNow({ restore: false });
+      }
+      window.addEventListener('popstate', resetForRoute);
+      window.addEventListener('pageshow', function (ev) {
+        if (ev.persisted) resetForRoute();
+        else closeNow({ restore: false });
+      });
+      document.addEventListener('cronous:jump', resetForRoute);
+      document.addEventListener('cronous:close-star-popup', resetForRoute);
     }
 
     function wireReposition() {
@@ -1483,13 +1595,14 @@ function createCelestialField() {
     wirePopup();
     wireDismiss();
     wireReposition();
+    layoutStars();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutStars);
+    window.addEventListener('resize', layoutStars);
     intro();
   }
 
     return { init: initConstellation };
   }
-
-
 
   function createTimeline() {
   function initTimeline() {
@@ -1899,11 +2012,13 @@ function createCelestialField() {
           history.replaceState(null, '', it.href);
         }
       } else if (it.href) {
-        window.location.href = it.href;
+        if (window.cronousWarpHref) window.cronousWarpHref(it.href);
+        else window.location.href = it.href;
       }
     }
 
     function open() {
+      if (document.body.classList.contains('dossier-body')) return;
       opener = document.activeElement && document.activeElement !== document.body
         ? document.activeElement : openBtn;
       root.classList.add('is-open');
@@ -2008,6 +2123,24 @@ function createCelestialField() {
     return (Date.now() - at) < 8000;
   }
 
+  /* The page warp marker is written immediately before a cross-document
+     navigation. It is deliberately short-lived: a stale marker must not
+     suppress a later ctrl+r preload. */
+  function readWarpIntent() {
+    var raw;
+    try { raw = window.sessionStorage.getItem('cronous:page-warp'); } catch (e) { return false; }
+    if (!raw) return false;
+    if (raw === '1') {
+      /* A bare flag from a pre-fix page cannot prove recency. Retire it so a
+         later ctrl+r is allowed to replay the assembly. */
+      try { window.sessionStorage.removeItem('cronous:page-warp'); } catch (e) {}
+      return false;
+    }
+    var at = parseInt(raw, 10);
+    if (!isFinite(at)) return false;
+    return (Date.now() - at) < 15000;
+  }
+
   function consumeReturnIntent() {
     try { window.sessionStorage.removeItem('cronous:return'); } catch (e) {}
   }
@@ -2026,6 +2159,172 @@ function createCelestialField() {
 
 
 
+  /* Section guidance.
+     Scrolling is never intercepted. After the page settles, a stop that
+     lands just past a section edge — or just short of the next one — is
+     eased onto that edge. Anything farther away is left alone, and any new
+     wheel, touch or key input cancels the nudge, so the reader can always
+     keep moving. */
+  function createSectionSnap() {
+    function init() {
+      if (document.body.classList.contains('dossier-body')) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+      var sections = $$('main > section');
+      if (sections.length < 3) return;
+      var scroller = document.scrollingElement || document.documentElement;
+      var idle = 0;
+      var frame = 0;
+      var startY = 0;
+      var lastY = 0;
+      var tracking = false;
+      var guiding = false;
+      var savedBehavior = null;
+      var GUIDE_MS = 420;
+
+      function maxScroll() {
+        return Math.max(0, scroller.scrollHeight - window.innerHeight);
+      }
+
+      function points() {
+        var vh = window.innerHeight || 1;
+        var y = window.scrollY || 0;
+        var list = [];
+        sections.forEach(function (s) {
+          var r = s.getBoundingClientRect();
+          var top = r.top + y;
+          var margin = parseFloat(window.getComputedStyle(s).scrollMarginTop) || 0;
+          list.push(top - margin);
+          /* A section taller than the viewport also offers its end. */
+          if (r.height > vh + 120) list.push(top + r.height - vh);
+        });
+        var foot = document.querySelector('footer');
+        if (foot) list.push(foot.getBoundingClientRect().bottom + y - vh);
+        list.push(maxScroll());
+        list = list.map(function (v) {
+          return Math.max(0, Math.min(maxScroll(), Math.round(v)));
+        });
+        list.sort(function (a, b) { return a - b; });
+        var out = [];
+        list.forEach(function (v) {
+          if (!out.length || v - out[out.length - 1] > 2) out.push(v);
+        });
+        return out;
+      }
+
+      function endGlide() {
+        guiding = false;
+        lastY = window.scrollY || 0;
+        if (savedBehavior !== null) {
+          scroller.style.scrollBehavior = savedBehavior;
+          savedBehavior = null;
+        }
+      }
+
+      function glide(target) {
+        var start = window.scrollY || 0;
+        var delta = Math.round(target - start);
+        if (Math.abs(delta) < 2) return;
+        guiding = true;
+        cancelAnimationFrame(frame);
+        /* Own the easing: the page's smooth scroll would otherwise animate
+           every frame assignment and turn the guide into a late snap. */
+        if (savedBehavior === null) {
+          savedBehavior = scroller.style.scrollBehavior;
+          scroller.style.scrollBehavior = 'auto';
+        }
+        var begun = 0;
+        function step(now) {
+          if (!begun) begun = now;
+          var p = Math.min(1, (now - begun) / GUIDE_MS);
+          var e = 1 - Math.pow(1 - p, 3);
+          scroller.scrollTop = Math.round(start + delta * e);
+          if (p < 1) {
+            frame = requestAnimationFrame(step);
+          } else {
+            endGlide();
+          }
+        }
+        frame = requestAnimationFrame(step);
+      }
+
+      function wantsGuide(a, b, list) {
+        if (Math.abs(b - a) < 2) return null;
+        if (b <= 2 || b >= maxScroll() - 2) return null;
+        var vh = window.innerHeight || 1;
+        var R = Math.max(140, Math.min(240, vh * 0.22));
+        var i;
+        if (b > a) {
+          var crossed = null;
+          for (i = 0; i < list.length; i++) {
+            if (list[i] > a + 2 && list[i] <= b + 1) crossed = list[i];
+          }
+          if (crossed != null) return (b - crossed <= R) ? crossed : null;
+          for (i = 0; i < list.length; i++) {
+            if (list[i] >= b - 1) return (list[i] - b <= R) ? list[i] : null;
+          }
+          return null;
+        }
+        var crossedUp = null;
+        for (i = list.length - 1; i >= 0; i--) {
+          if (list[i] < a - 2 && list[i] >= b - 1) crossedUp = list[i];
+        }
+        if (crossedUp != null) return (crossedUp - b <= R) ? crossedUp : null;
+        for (i = list.length - 1; i >= 0; i--) {
+          if (list[i] <= b + 1) return (b - list[i] <= R) ? list[i] : null;
+        }
+        return null;
+      }
+
+      function settle() {
+        if (document.body.classList.contains('dossier-body')) { tracking = false; return; }
+        if (reduce || guiding) { tracking = false; return; }
+        var pal = document.getElementById('palette');
+        if (pal && pal.classList.contains('is-open')) { tracking = false; return; }
+        var a = startY;
+        var b = window.scrollY || 0;
+        tracking = false;
+        var target = wantsGuide(a, b, points());
+        if (target == null) return;
+        glide(target);
+      }
+
+      function onScroll() {
+        if (document.body.classList.contains('dossier-body')) { tracking = false; return; }
+        var y = window.scrollY || 0;
+        if (guiding) { lastY = y; return; }
+        if (!tracking) { tracking = true; startY = lastY; }
+        lastY = y;
+        window.clearTimeout(idle);
+        idle = window.setTimeout(settle, 180);
+      }
+
+      function cancel() {
+        if (!guiding) return;
+        cancelAnimationFrame(frame);
+        endGlide();
+        tracking = false;
+      }
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('wheel', cancel, { passive: true });
+      window.addEventListener('touchstart', cancel, { passive: true });
+      window.addEventListener('pointerdown', cancel, { passive: true });
+      window.addEventListener('keydown', cancel);
+      document.addEventListener('cronous:jump', function () {
+        cancel();
+        tracking = false;
+        startY = lastY = window.scrollY || 0;
+      });
+      onReduce(function (on) {
+        if (!on) return;
+        cancel();
+        window.clearTimeout(idle);
+      });
+    }
+    return { init: init };
+  }
+
   function boot() {
     initReturnIntentLinks();
     createPreloader().init();
@@ -2034,15 +2333,23 @@ function createCelestialField() {
     createDisclosure().init();
     createReveals().init();
     createNavState().init();
-    createCelestialField().init();
     createConstellation().init();
     createTimeline().init();
     createPalette().init();
+    createSectionSnap().init();
+    window.__cronousHomeBooted = !!document.getElementById('top');
+  }
+
+  window.cronousBoot = boot;
+
+  function autoBoot() {
+    if (!document.getElementById('top')) return;
+    boot();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
+    document.addEventListener('DOMContentLoaded', autoBoot);
   } else {
-    boot();
+    autoBoot();
   }
 })();
