@@ -1137,6 +1137,7 @@
     /* A route change can leave the pointer over the same star. Keep the
        restored home quiet until the pointer actually moves again. */
     var suppressHover = false;
+    var hoverIntent = null;
     var lastPointerX = 0;
     var lastPointerY = 0;
 
@@ -1469,6 +1470,32 @@
       }, 260);
     }
 
+    function hoverDismiss() {
+      cancelClose();
+      current = null;
+      paint(null);
+      dismiss();
+    }
+
+    function mountHover() {
+      if (!canHover || !window.CronousHoverIntent) return;
+      hoverIntent = window.CronousHoverIntent.mount({
+        triggers: stars,
+        panel: popup,
+        openDelay: function () { return reduce ? 0 : 170; },
+        checkMs: 50,
+        bleed: 6,
+        rectPad: 2,
+        closeOnPointerDown: false,
+        onOpen: function (trigger) {
+          if (suppressHover) { if (hoverIntent) hoverIntent.cancel(); return; }
+          hideTip();
+          open(trigger);
+        },
+        onClose: hoverDismiss,
+      });
+    }
+
     function restoreFocus() {
       var el = lastTrigger;
       lastTrigger = null;
@@ -1489,16 +1516,6 @@
 
     function wireStars() {
       stars.forEach(function (s) {
-        if (canHover) {
-          s.addEventListener('pointerenter', function () {
-            if (suppressHover) return;
-            hideTip();
-            open(s);
-          }, { passive: true });
-          s.addEventListener('pointermove', cancelClose, { passive: true });
-          s.addEventListener('pointerleave', scheduleClose, { passive: true });
-        }
-
         if (canHover) {
           s.addEventListener('focus', function () {
             hideTip();
@@ -1539,9 +1556,6 @@
     }
 
     function wirePopup() {
-      popup.addEventListener('pointerenter', cancelClose, { passive: true });
-      popup.addEventListener('pointermove', cancelClose, { passive: true });
-      popup.addEventListener('pointerleave', scheduleClose, { passive: true });
       popup.addEventListener('focusin', cancelClose);
       popup.addEventListener('focusout', function () {
         if (!popup.matches(':hover')) scheduleClose();
@@ -1591,6 +1605,7 @@
       });
     }
 
+    mountHover();
     wireStars();
     wirePopup();
     wireDismiss();

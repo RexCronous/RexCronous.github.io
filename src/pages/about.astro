@@ -1,0 +1,92 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+
+const profileEntry = (await getCollection('profile')).find((p) => p.data.id === 'identity');
+if (!profileEntry) throw new Error('profile collection is missing the `identity` record');
+const meta = profileEntry.data;
+const who = meta.identity;
+const edu = meta.education;
+---
+
+<Base
+  title={`About — ${who.name}`}
+  description={`${who.name} — the person behind ${who.system}. Backend systems, persistent game worlds, and self-hosted infrastructure.`}
+>
+  <main class="dossier" id="main">
+    <article class="wrap dossier-wrap about-page">
+
+      <nav class="dossier-back" aria-label="Breadcrumb">
+        <a href="../">← Constellation</a>
+        <span class="dossier-back-sep" aria-hidden="true">/</span>
+        <span aria-current="page">About</span>
+      </nav>
+
+      <header class="dossier-head about-head">
+        <div class="dossier-head-meta">
+          <span class="dossier-numeral" aria-hidden="true">VI</span>
+          <span class="dossier-count">About the operator</span>
+        </div>
+        <h1 class="dossier-name">The person behind<br /><em>the systems.</em></h1>
+        <p class="dossier-thesis">The work is the argument. This page is the context: where the habits came from, what I will not compromise on, and what I am looking for next.</p>
+        <dl class="about-head-index" aria-label="Record summary">
+          <div><dt>Record</dt><dd>VI · About</dd></div>
+          <div><dt>Operator</dt><dd>{who.name}</dd></div>
+          <div><dt>Base</dt><dd>{who.location} · {who.utcOffset}</dd></div>
+          <div><dt>Status</dt><dd><span class="status status--live">available for work</span></dd></div>
+        </dl>
+      </header>
+
+      <div class="about-page-grid">
+        <div class="about-page-body">
+
+          <section class="dossier-section" aria-labelledby="about-origin">
+            <h2 id="about-origin"><span class="dossier-sec-num">01</span>Origin</h2>
+            <div class="dossier-prose">
+              <p>I came to software through hardware, and the order still shows. An ESP32 with a sensor on it teaches you quickly that a system is only as good as its weakest connection — and that being wrong is not an opinion, it is a voltage.</p>
+              <p>That is why the work I care about is the kind that has to be correct: payroll that cannot silently rewrite a paid month, a game world that has to hold twenty ticks a second, a host that carries every service I depend on.</p>
+              <p>I study at PENS — Teknik Informatika dan Komputer, a D4 applied degree built around shipped work rather than theory alone. That suits me: I would rather have a system running than a document describing one.</p>
+            </div>
+          </section>
+
+          <section class="dossier-section" aria-labelledby="about-method">
+            <h2 id="about-method"><span class="dossier-sec-num">02</span>How I work</h2>
+            <ol class="about-principles">
+              <li><b>Correct first, then fast.</b> A fast wrong answer is still a wrong answer. I would rather ship a smaller system I can explain than a larger one I have to hope about.</li>
+              <li><b>Own the floor it stands on.</b> Self-hosting is accountability. If a service matters, I want to know the machine, the proxy, the certificate, and the backup — not just the deploy button.</li>
+              <li><b>Write it down.</b> Decisions, limits, and failure modes go in the record. Memory is not an operations document.</li>
+            </ol>
+          </section>
+
+          <section class="dossier-section" aria-labelledby="about-next">
+            <h2 id="about-next"><span class="dossier-sec-num">03</span>Next</h2>
+            <div class="dossier-prose">
+              <p>{who.availabilityNote} I am most useful where the problem is real, the constraints are honest, and the result has to survive contact with users.</p>
+              <p>The fastest way to find out whether I can help is to describe the system and the thing that must not break. I answer within a day, and I will say plainly when a problem sits outside what I have actually shipped.</p>
+            </div>
+            <a class="about-contact" href="../#contact"><span>Start a conversation</span><b>{who.email} →</b></a>
+          </section>
+
+        </div>
+
+        <aside class="about-page-aside" aria-label="Portrait and record">
+          <figure class="about-plate">
+            <div class="about-plate-frame">
+              <img src="/assets/img/portrait-standing.webp" alt={`Portrait of ${who.name}`} width="700" height="1600" decoding="async" />
+            </div>
+            <figcaption>{who.name} · {who.location} · {who.utcOffset}</figcaption>
+          </figure>
+          <dl class="about-record">
+            <div><dt>Name</dt><dd>{who.name}</dd></div>
+            <div><dt>Handle</dt><dd>{who.alias}</dd></div>
+            <div><dt>Study</dt><dd>{edu.institutionShort} · {edu.programme}</dd></div>
+            <div><dt>Base</dt><dd>{who.location}</dd></div>
+            <div><dt>Email</dt><dd><a href={`mailto:${who.email}`}>{who.email}</a></dd></div>
+            <div><dt>GitHub</dt><dd><a href={who.github} target="_blank" rel="noopener noreferrer">{who.alias} ↗</a></dd></div>
+          </dl>
+        </aside>
+      </div>
+
+    </article>
+  </main>
+</Base>

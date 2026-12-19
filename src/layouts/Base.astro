@@ -9,6 +9,8 @@ const {
   title = `${who.name} — ${who.system}`,
   description = `${who.name} builds software that has to be correct.`,
   active = '',
+  image = 'https://cronous.my.id/preview/assets/img/og-card.jpg',
+  imageAlt = `${who.name} — ${who.system}`,
 } = Astro.props;
 
 const epochs = [
@@ -40,11 +42,20 @@ const tangent = (deg) => {
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:type" content="article" />
+  <meta property="og:site_name" content={who.system} />
+  <meta property="og:image" content={image} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={imageAlt} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={image} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="/assets/fonts/instrument-serif-roman.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/assets/fonts/jetbrains-mono-var.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/assets/css/cronous.css" />
+  <link rel="stylesheet" href="/assets/css/cronous.css?v=20261220a" />
   <script is:inline>document.documentElement.classList.add('js', 'booted', 'sky-open');</script>
   <script is:inline>
     (function () {
@@ -153,10 +164,10 @@ const tangent = (deg) => {
   </div>
 
   <canvas class="warp" id="warp" aria-hidden="true"></canvas>
-  <script src="/assets/js/starryNight.js" defer></script>
-  <script src="/assets/js/cursorComet.js" defer></script>
-  <script src="/assets/js/pageNav.js" defer></script>
-  <script src="/assets/js/pageWarp.js" defer></script>
+  <script src="/assets/js/starryNight.js?v=20261220a" defer></script>
+  <script src="/assets/js/cursorComet.js?v=20261220a" defer></script>
+  <script src="/assets/js/pageNav.js?v=20261220a" defer></script>
+  <script src="/assets/js/pageWarp.js?v=20261220a" defer></script>
 
 </body>
 </html>
