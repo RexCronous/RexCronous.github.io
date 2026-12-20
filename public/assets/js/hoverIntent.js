@@ -131,7 +131,7 @@
     var rectPad = Number(options.rectPad);
 
     if (!triggers.length || !panel || disabled || !canHover) {
-      return { cancel: noop, close: noop, destroy: noop, isActive: function () { return false; } };
+      return { cancel: noop, close: noop, destroy: noop, isActive: function () { return false; }, open: noop };
     }
 
     checkMs = isFinite(checkMs) ? Math.max(16, checkMs) : DEFAULTS.checkMs;
@@ -334,6 +334,7 @@
       close: close,
       destroy: destroy,
       isActive: function () { return !!active; },
+      open: openNow,
     };
   }
 

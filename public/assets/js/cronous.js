@@ -799,8 +799,10 @@
       if (reduce) {
         target.scrollIntoView({ behavior: 'auto', block: 'start' });
       } else if (id === 'top') {
+        lockNav('');
         try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
       } else {
+        lockNav(id);
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
       try { history.pushState({ cronous: true, scrollY: window.scrollY || 0 }, '', '#' + id); } catch (e) {}
@@ -829,7 +831,10 @@
       }
       var chosen = sections[idx];
 
-      if (typeof syncStationTone === 'function') syncStationTone();
+
+      /* Keep the clicked station selected while the smooth anchor scroll is in
+         flight; the old-position scroll event must not repaint the needle. */
+      if (navLock != null) return;
 
       if (chosen === current) {
         /* An AJAX swap removes the theme class while the home DOM is detached;
@@ -921,6 +926,28 @@
 
     var previewId = '';
 
+    /* Smooth anchor navigation fires a scroll event at the old position before
+       the glide starts. Without a lock the scroll-spy repaints the needle to
+       every section passed on the way, so a single nav click looks like the
+       needle is thrashing. Hold the clicked station until the glide ends. */
+    var navLock = null;
+    var navLockTimer = 0;
+
+    function lockNav(id) {
+      navLock = id;
+      if (navLockTimer) window.clearTimeout(navLockTimer);
+      navLockTimer = window.setTimeout(releaseNavLock, 1600);
+    }
+
+    function releaseNavLock() {
+      if (navLockTimer) { window.clearTimeout(navLockTimer); navLockTimer = 0; }
+      if (navLock == null) return;
+      navLock = null;
+      schedule();
+    }
+
+    window.addEventListener('scrollend', releaseNavLock, { passive: true });
+
     function paintNeedle(id) {
       if (!pointerEl) return;
       var ang = stationAngle(id);
@@ -928,120 +955,8 @@
       pointerEl.style.setProperty('--needle-angle', ang.toFixed(2) + 'deg');
     }
 
-    function relLum(c) {
-      function ch(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
-      return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]);
-    }
-
     var VELLUM_BAND = 88;
 
-    function vellumExtent() {
-      var el = document.getElementById('journey');
-      if (!el) return null;
-      var r = el.getBoundingClientRect();
-      return { top: r.top + window.scrollY, bottom: r.bottom + window.scrollY };
-    }
-
-    var _bandsPainted = null;
-    var _stops = null;
-    function gradientBandsPainted() {
-      if (_bandsPainted !== null) return _bandsPainted;
-      var j = document.getElementById('journey');
-      if (!j) return (_bandsPainted = false);
-      var after = getComputedStyle(j, '::after');
-      _bandsPainted = after.display !== 'none' && after.height !== '0px' && after.backgroundImage !== 'none';
-      return _bandsPainted;
-    }
-
-    function groundLumAt(x, y) {
-      var stack = document.elementsFromPoint ? document.elementsFromPoint(x, y) : [document.elementFromPoint(x, y)];
-      var journey = document.getElementById('journey');
-      if (journey) {
-        var r = journey.getBoundingClientRect();
-        if (x >= r.left && x <= r.right) {
-          if (y >= r.top && y <= r.bottom) return LUM_PAPER;
-          var d = y > r.bottom ? (y - r.bottom) : (r.top - y);
-          if (d < VELLUM_BAND) {
-            if (!gradientBandsPainted()) return LUM_MIDNIGHT;
-            var a = bandAlphaAt(d / VELLUM_BAND);
-            return lumMix(a);
-          }
-        }
-      }
-      var lum = null;
-      for (var i = 0; i < stack.length; i++) {
-        var el = stack[i];
-        if (!el || el.closest('#meridian')) continue;
-        var bg = getComputedStyle(el).backgroundColor;
-        var m = bg && bg.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);
-        if (m) {
-          var alpha = m[4] === undefined ? 1 : parseFloat(m[4]);
-          if (alpha > 0.35) { lum = relLum([+m[1], +m[2], +m[3]]); break; }
-        }
-      }
-      return lum === null ? LUM_MIDNIGHT : lum;
-    }
-
-    var _stops = null;
-    function bandStops() {
-      if (_stops) return _stops;
-      var j = document.getElementById('journey');
-      if (!j) return (_stops = null);
-      var img = getComputedStyle(j, '::after').backgroundImage || '';
-      var re = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s\/]+([\d.]+))?\s*\)\s*([\d.]+)%/g;
-      var out = [], m;
-      while ((m = re.exec(img))) {
-        out.push({ a: m[4] === undefined ? 1 : parseFloat(m[4]), p: parseFloat(m[5]) / 100 });
-      }
-      if (out.length < 2) return (_stops = null);
-      out.sort(function (x, y) { return x.p - y.p; });
-      _stops = out;
-      return _stops;
-    }
-
-    function bandAlphaAt(t) {
-      var stops = bandStops();
-      if (!stops) return 0.78 * (1 - t);
-      var p = 1 - Math.max(0, Math.min(1, t));
-      for (var i = 0; i < stops.length - 1; i++) {
-        if (p >= stops[i].p && p <= stops[i + 1].p) {
-          var span = stops[i + 1].p - stops[i].p;
-          var k = span === 0 ? 0 : (p - stops[i].p) / span;
-          return stops[i].a + (stops[i + 1].a - stops[i].a) * k;
-        }
-      }
-      return p <= stops[0].p ? stops[0].a : stops[stops.length - 1].a;
-    }
-
-    var LUM_PAPER = 0.7959;
-    var LUM_MIDNIGHT = 0.0034;
-    var PAPER_RGB = [239, 230, 210];
-    var MIDNIGHT_RGB = [7, 10, 18];
-    function lumMix(alpha) {
-      var r = PAPER_RGB[0] * alpha + MIDNIGHT_RGB[0] * (1 - alpha);
-      var g = PAPER_RGB[1] * alpha + MIDNIGHT_RGB[1] * (1 - alpha);
-      var b = PAPER_RGB[2] * alpha + MIDNIGHT_RGB[2] * (1 - alpha);
-      return relLum([r, g, b]);
-    }
-
-    function toneFor(el, extent) {
-      if (!extent) return 'dark';
-      var r = el.getBoundingClientRect();
-      var cy = r.top + r.height / 2;
-      var cx = r.left + r.width / 2;
-      var L = groundLumAt(cx, cy);
-      return L > 0.179167 ? 'light' : 'dark';
-    }
-
-    function syncStationTone() {
-      var nodes = $$('.meridian.radial .radial-node');
-      if (!nodes.length) return;
-      _bandsPainted = null;
-      var extent = vellumExtent();
-      for (var i = 0; i < nodes.length; i++) {
-        nodes[i].setAttribute('data-tone', toneFor(nodes[i], extent));
-      }
-    }
 
     function syncNeedle() {
       paintNeedle(activeName ? slugOf(activeName) : '');
@@ -1141,6 +1056,75 @@
     var lastPointerX = 0;
     var lastPointerY = 0;
 
+    /* Camera pan, ported from the celestial field. `cam` is the world point
+       under the stage centre, so stars translate as the camera moves and the
+       constellation keeps its shape. `vel` gives the throw its inertia. */
+    var cam = { x: 0, y: 0 };
+    var vel = { x: 0, y: 0 };
+    var camRaf = 0;
+    var HOME_THRESHOLD = 420;
+    var MAXV = 1.7;
+
+    /* Fade to transparent toward the nearest edge: r is the star's normalised
+       elliptical radius from the stage centre, so the falloff is symmetric and
+       travels with the camera. 1 at the centre, 0 at the rim. */
+    var OPT_INNER = 0.62;
+    var OPT_END = 0.99;
+
+    function optical(y, x, w, h) {
+      if (!w || !h) return 1;
+      var nx = (x - w / 2) / (w / 2);
+      var ny = (y - h / 2) / (h / 2);
+      var r = Math.sqrt(nx * nx + ny * ny);
+      if (r <= OPT_INNER) return 1 - (r / OPT_INNER) * 0.04;
+      var t = (r - OPT_INNER) / (OPT_END - OPT_INNER);
+      if (t > 1) t = 1;
+      var e = t * t * (3 - 2 * t);
+      return 0.96 * (1 - e);
+    }
+
+    function camMove(dx, dy) {
+      cam.x += dx; cam.y += dy;
+    }
+
+    function stopCam() {
+      camRaf = cancelRaf(camRaf);
+      vel.x = 0; vel.y = 0;
+    }
+
+    function camTick() {
+      camRaf = 0;
+      if (vel.x || vel.y) {
+        camMove(vel.x, vel.y);
+        vel.x *= 0.86; vel.y *= 0.86;
+        if (Math.abs(vel.x) < 0.12) vel.x = 0;
+        if (Math.abs(vel.y) < 0.12) vel.y = 0;
+      }
+      layoutStars();
+      if (vel.x || vel.y) camRaf = window.requestAnimationFrame(camTick);
+    }
+
+    function kickCam() {
+      if (camRaf) return;
+      camRaf = window.requestAnimationFrame(camTick);
+    }
+
+    function goHome(instant) {
+      if (instant || reduce) {
+        cam.x = 0; cam.y = 0; stopCam(); layoutStars(); return;
+      }
+      stopCam();
+      /* Ease home over frames, then snap exactly to centre so Home always
+         returns the field to its starting geometry. */
+      cam.x *= 0.8; cam.y *= 0.8;
+      layoutStars();
+      if (Math.abs(cam.x) > 0.5 || Math.abs(cam.y) > 0.5) {
+        window.requestAnimationFrame(function () { goHome(false); });
+      } else if (cam.x || cam.y) {
+        cam.x = 0; cam.y = 0; layoutStars();
+      }
+    }
+
     function cancelClose() {
       if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = null; }
     }
@@ -1165,6 +1149,10 @@
         var viewCentre = vh / 2 + anchor - (box.top + scrollY);
         if (viewCentre > h * 0.34 && viewCentre < h * 0.66) cy = viewCentre;
       }
+      /* Camera offset applies AFTER the landscape rule, otherwise that rule
+         would overwrite the vertical pan and Y dragging would do nothing. */
+      cx -= cam.x;
+      cy -= cam.y;
       var ex = 0, ey = 0, i;
       var data = [];
       for (i = 0; i < stars.length; i++) {
@@ -1179,16 +1167,20 @@
         ey = Math.max(ey, Math.abs(wy) + lh + 34);
       }
       var pad = w < 520 ? 26 : 44;
+      /* Fit the whole field inside the stage. Deliberately independent of the
+         camera: if the scale moved with cam.y, dragging vertically would
+         rescale the constellation and its star spacing instead of just
+         translating it. */
       var roomX = Math.max(10, w - pad * 2);
-      var roomUp = Math.max(10, cy - pad);
-      var roomDown = Math.max(10, h - cy - pad);
-      var scale = Math.min(1, roomX / (ex * 2 || 1), roomUp / (ey || 1), roomDown / (ey || 1));
+      var roomY = Math.max(10, h - pad * 2);
+      var scale = Math.min(1, roomX / (ex * 2 || 1), roomY / (ey * 2 || 1));
       for (i = 0; i < data.length; i++) {
         var d = data[i];
         var x = cx + d.wx * scale;
         var y = cy + d.wy * scale;
         d.el.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px)';
-        d.el.style.setProperty('--falloff', '1');
+        /* Fade to transparent toward the container edges. */
+        d.el.style.setProperty('--falloff', optical(y, x, w, h).toFixed(3));
         var half = d.lw / 2;
         var shift = 0;
         if (x - half < 8) shift = 8 - (x - half);
@@ -1506,6 +1498,7 @@
     }
 
     function closeNow(opts) {
+      if (hoverIntent) hoverIntent.cancel();
       cancelClose();
       current = null;
       paint(null);
@@ -1517,11 +1510,29 @@
     function wireStars() {
       stars.forEach(function (s) {
         if (canHover) {
+          var moveOpen = 0;
+          var clearMoveOpen = function () {
+            if (moveOpen) { window.clearTimeout(moveOpen); moveOpen = 0; }
+          };
+          /* After a route return the pointer can already be resting on the
+             same star, so no pointerenter will fire. Treat a move over the
+             star as a fresh hover once the post-route suppression clears. */
+          s.addEventListener('pointermove', function () {
+            if (suppressHover || current || !hoverIntent || hoverIntent.isActive()) { clearMoveOpen(); return; }
+            if (!s.matches(':hover')) return;
+            if (moveOpen) return;
+            moveOpen = window.setTimeout(function () {
+              moveOpen = 0;
+              if (!suppressHover && !current && s.matches(':hover') && hoverIntent) hoverIntent.open(s);
+            }, 120);
+          });
+          s.addEventListener('pointerleave', clearMoveOpen);
           s.addEventListener('focus', function () {
             hideTip();
             open(s);
           });
           s.addEventListener('blur', function () {
+            clearMoveOpen();
             if (!popup.matches(':hover')) scheduleClose();
           });
         }
@@ -1605,11 +1616,105 @@
       });
     }
 
+    function wirePan() {
+      if (!stageEl) return;
+      var dragging = false;
+      var drag = null;
+
+      function isStar(node) {
+        while (node && node !== stageEl) {
+          if (node.getAttribute && node.getAttribute('data-star')) return true;
+          node = node.parentNode;
+        }
+        return false;
+      }
+
+      function onDown(ev) {
+        if (ev.button !== undefined && ev.button !== 0) return;
+        try { stageEl.focus({ preventScroll: true }); } catch (e) { stageEl.focus(); }
+        /* A press that starts on a star is a click, not a drag — except on
+           touch, where the whole field must stay draggable. */
+        var startedOnStar = isStar(ev.target);
+        if (startedOnStar && ev.pointerType !== 'touch') return;
+
+        dragging = true;
+        drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, moved: 0, captured: false };
+        if (ev.pointerType === 'touch' && stageEl.setPointerCapture) {
+          stageEl.setPointerCapture(ev.pointerId);
+          drag.captured = true;
+        }
+        stopCam();
+        stageEl.classList.add('is-panning');
+      }
+
+      function onMove(ev) {
+        if (!dragging || !drag || ev.pointerId !== drag.id) return;
+        var dx = ev.clientX - drag.x;
+        var dy = ev.clientY - drag.y;
+        drag.moved += Math.abs(dx) + Math.abs(dy);
+        if (!drag.captured && drag.moved > 6) {
+          drag.captured = true;
+          try { stageEl.setPointerCapture(ev.pointerId); } catch (e) {}
+        }
+        if (!drag.captured) return;
+        /* Keep the popup from chasing the pointer mid-drag. */
+        closeNow({ restore: false });
+        camMove(-dx, -dy);
+        /* Remember the throw so release keeps gliding. */
+        var sv = Math.hypot(dx, dy) * 0.55;
+        var sc = sv > MAXV ? MAXV / sv : 1;
+        vel.x = -dx * 0.55 * sc;
+        vel.y = -dy * 0.55 * sc;
+        drag.x = ev.clientX;
+        drag.y = ev.clientY;
+        layoutStars();
+      }
+
+      function onUp(ev) {
+        if (!dragging) return;
+        var travelled = drag ? drag.moved : 0;
+        dragging = false;
+        drag = null;
+        stageEl.classList.remove('is-panning');
+        /* A drag must not also open a star: swallow the click it produces. */
+        if (travelled > 6) {
+          var swallow = function (e) { e.stopPropagation(); e.preventDefault(); };
+          stageEl.addEventListener('click', swallow, { capture: true, once: true });
+          window.setTimeout(function () {
+            stageEl.removeEventListener('click', swallow, true);
+          }, 400);
+        }
+        if (reduce) { stopCam(); layoutStars(); return; }
+        var speed = Math.hypot(vel.x, vel.y);
+        if (speed > MAXV) { vel.x = vel.x / speed * MAXV; vel.y = vel.y / speed * MAXV; }
+        if (vel.x || vel.y) kickCam(); else layoutStars();
+      }
+
+      stageEl.addEventListener('pointerdown', onDown);
+      stageEl.addEventListener('pointermove', onMove);
+      stageEl.addEventListener('pointerup', onUp);
+      stageEl.addEventListener('pointercancel', onUp);
+
+      /* Home returns to centre from anywhere on the page, but never while a
+         text field or the palette owns the key. */
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Home' || ev.metaKey || ev.ctrlKey || ev.altKey || ev.shiftKey) return;
+        var t = ev.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+        if (t && t.closest && t.closest('#star-popup, #palette')) return;
+        var pp = document.getElementById('star-popup');
+        if (pp && !pp.hidden) return;
+        ev.preventDefault();
+        goHome(false);
+      });
+    }
+
     mountHover();
     wireStars();
     wirePopup();
     wireDismiss();
     wireReposition();
+    wirePan();
     layoutStars();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutStars);
     window.addEventListener('resize', layoutStars);

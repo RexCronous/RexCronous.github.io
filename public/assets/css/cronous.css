@@ -287,12 +287,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font-variant-numeric: tabular-nums;
   color: var(--dim);
 }
-.epoch-name {
-  grid-area: name;
-  font-family: var(--body);
-  font-size: var(--t-small);
-  line-height: 1.2;
-}
 
 .epoch[aria-current='true'] { color: var(--ivory); }
 .epoch[aria-current='true'] .epoch-numeral { color: var(--brass); }
@@ -344,8 +338,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
     min-height: 46px;
     justify-items: center;
   }
-  .meridian.radial .epoch-name { display: inline; }
-  .meridian.radial .radial-node .epoch-name { display: inline; }
   .meridian-foot {
     display: flex;
     align-items: stretch;
@@ -426,9 +418,108 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 .meridian {
   opacity: 0;
-  visibility: hidden;
+  /* `visibility: hidden` would drop the rail out of the tab order entirely,
+     making its links unreachable by keyboard until the hero is scrolled.
+     Stay visible to the focus system and let opacity do the hiding; the
+     focus-within rule below pulls the rail back in the moment it is tabbed. */
   pointer-events: none;
-  transition: opacity 520ms var(--ease), visibility 0s linear 520ms;
+  transition: opacity 520ms var(--ease);
+}
+/* Tabbing into the rail reveals it, wherever the page is scrolled. */
+.meridian:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 200ms var(--ease);
+}
+/* A focused rail needs a backdrop so the hero text behind it stops competing.
+   The scrim mirrors the DIAL itself — a disc centred on the hub — rather than
+   filling the whole navbar column, so it never reads as a panel. The hub sits
+   at 9.09% of the dial width (CX 40 of a 440 viewBox) and the ring diameter
+   equals the dial height (R 400 of an 800 viewBox). */
+.meridian.radial::after {
+  content: '';
+  position: fixed;
+  left: calc(var(--dial-w, 206px) * 0.0909 - var(--dial-h, 375px) / 2);
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--dial-h, 375px);
+  height: var(--dial-h, 375px);
+  border-radius: 50%;
+  z-index: -1;
+  pointer-events: none;
+  /* Permanent: the dial always needs to separate from whatever is behind it. */
+  opacity: 1;
+  /* The stations ride R_ST 340 of the ring's R 400, i.e. 85% of the disc
+     radius, so the scrim must still be dense out there: hold full strength
+     to 88% and only then fall away. */
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(9, 12, 20, 0.90) 0%,
+    rgba(9, 12, 20, 0.90) 62%,
+    rgba(9, 12, 20, 0.88) 88%,
+    rgba(9, 12, 20, 0.40) 97%,
+    rgba(9, 12, 20, 0) 100%);
+  transition: opacity 220ms var(--ease);
+}
+.meridian.radial:focus-within::after { opacity: 1; }
+/* No focus gating: the scrim is always on. */
+
+/* The brand and footer scrims span the navbar's FULL width and anchor to the
+   navbar's top and bottom edges: solid at the edge, fading inward. The dial
+   sits between them, so neither overlaps it. */
+.meridian.radial .meridian-brand::before,
+.meridian.radial .meridian-foot::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  /* Span the full --rail-w, anchored to the viewport's left edge. The brand
+     block sits inside the rail's inline padding, so it is inset by exactly
+     that padding: cancelling it reaches x=0, and the width is the rail itself.
+     The dial's 40px overhang then paints past the scrim's right edge. */
+  --rail-pad: clamp(0px, calc(var(--rail-w) * 0.07), 20px);
+  left: calc(-1 * var(--rail-pad));
+  right: auto;
+  width: var(--rail-w);
+  margin-left: 0;
+  margin-right: 0;
+}
+.meridian.radial .meridian-brand::before {
+  /* from the navbar's top edge downward */
+  top: calc(-1 * clamp(16px, 1.4vh, 26px));
+  bottom: -22px;
+  background: linear-gradient(
+    to bottom,
+    rgba(9, 12, 20, 0.80) 0%,
+    rgba(9, 12, 20, 0.52) 46%,
+    rgba(9, 12, 20, 0) 100%);
+}
+.meridian.radial .meridian-foot::before {
+  /* from the navbar's bottom edge upward */
+  bottom: -18px;
+  top: -22px;
+  background: linear-gradient(
+    to top,
+    rgba(9, 12, 20, 0.80) 0%,
+    rgba(9, 12, 20, 0.52) 46%,
+    rgba(9, 12, 20, 0) 100%);
+}
+/* Inside the rail the scrim guarantees a dark ground, so the secondary text
+   can be lightened well past the global --dim (#8C8F99). At the old value the
+   tagline and Jump label measured ~2:1 against the scrim — below WCAG AA. */
+.meridian.radial .brand-sub,
+.meridian.radial .meridian-foot .kbd-label,
+.meridian.radial .meridian-foot kbd {
+  color: rgba(239, 230, 210, 0.78);
+}
+.meridian.radial .meridian-brand,
+.meridian.radial .meridian-foot {
+  position: relative;
+  /* Flex children in a column container shrink to content by default; the
+     footer would then be only as wide as "Jump CMD+K" and its full-width
+     scrim would stop short of the navbar edges. */
+  align-self: stretch;
+  width: auto;
 }
 .meridian.is-shown {
   opacity: 1;
@@ -805,9 +896,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   }
 }
 
-.chrono-stage::before { display: none;}
-.chrono-stage::after { display: none; }
-
 #chronoCanvas {
   position: relative;
   z-index: 1;
@@ -856,11 +944,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   border-radius: 50%;
   background: currentColor;
   flex: none;
-}
-.status::before {
-  content: '';
-  width: 5px; height: 5px;
-  background: currentColor;
 }
 .status--live { color: #7fbf8a; border-color: #2f5540; }
 .status--dev { color: var(--stellar); border-color: #2b3f52; }
@@ -911,8 +994,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font-size: var(--t-small);
   color: var(--dim);
 }
-
-@media (max-width: 900px) {  }
 
 .node {
   position: absolute;
@@ -1095,10 +1176,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   color: var(--dim);
 }
 
-/* Contact plate — graded portrait, grounded at the section edge */
+/* Contact plate — graded portrait, grounded at the container edge */
 #contact {
   --figure-h: clamp(420px, 82svh, 820px);
-  --figure-w: calc(var(--figure-h) * 0.4375);
+  --figure-w: calc(var(--figure-h) * 0.35);
   --figure-right: clamp(20px, 6vw, 92px);
   position: relative;
   overflow: hidden;
@@ -1111,6 +1192,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .contact-portrait {
   position: absolute;
   right: var(--figure-right);
+  /* Align the plate to the centred text container, not the full-bleed section. */
+  right: calc(max(var(--pad), (100% - var(--measure)) / 2) + var(--figure-right));
   bottom: 0;
   z-index: 0;
   margin: 0;
@@ -1887,7 +1970,11 @@ section[id] { scroll-margin-top: 0; }
   -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
   mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
 }
+/* The map is draggable: grab affordance, grabbing while dragging. */
+.constellation-stage { cursor: grab; touch-action: none; }
+.constellation-stage.is-panning { cursor: grabbing; }
 .constellation-stage:focus-visible { outline: none; }
+.constellation-stage:focus-visible .con-cluster { outline: 1px solid rgba(200,164,92,0.5); outline-offset: 12px; }
 
 
 .con-cluster {
@@ -2519,8 +2606,9 @@ html.js.skip-intro .hero-grid > .hero-col {
 }
 
 .meridian.radial {
-  width: 200px;
-  padding: 24px 8px 18px;
+  width: var(--rail-w);
+  padding-block: clamp(16px, 1.4vh, 26px) 18px;
+  padding-inline: clamp(0px, calc(var(--rail-w) * 0.07), 20px);
   background: none;
   border-right: 0;
   overflow: visible;
@@ -2532,8 +2620,8 @@ html.js.skip-intro .hero-grid > .hero-col {
   left: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 200px;
-  height: 400px;
+  width: var(--dial-w);
+  height: var(--dial-h);
 }
 
 .radial-engine {
@@ -2541,8 +2629,11 @@ html.js.skip-intro .hero-grid > .hero-col {
   left: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 200px;
-  height: 400px;
+  width: var(--dial-w);
+  height: var(--dial-h);
+  /* The global `svg { max-width: 100% }` would clamp this to the rail and
+     detach the arc from the stations, which overflow that rail by design. */
+  max-width: none;
 }
 .radial-engine { pointer-events: none; }
 
@@ -2580,45 +2671,12 @@ html.js.skip-intro .hero-grid > .hero-col {
               border-color var(--dur-micro) var(--ease-out);
 }
 .radial-node .epoch-numeral {
-  font-size: 10px;
   letter-spacing: 0.04em;
   padding: 0;
 }
 
-.radial-node .epoch-name {
-  position: absolute;
-  left: calc(100% + 9px);
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 10px;
-  letter-spacing: 0.07em;
-  padding: 3px 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--ivory);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  z-index: 60;
-  transition: opacity var(--dur-micro) var(--ease-out),
-              visibility 0s linear var(--dur-micro);
-}
-.radial-node[aria-current='true'] .epoch-name,
-.radial-node:hover .epoch-name,
-.radial-node:focus-visible .epoch-name {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity var(--dur-micro) var(--ease-out), visibility 0s;
-}
-.radial-node[aria-current='true'] .epoch-name {
-  border-color: var(--brass-dim);
-}
 .radial-node[aria-current='true'] .epoch-numeral {
   color: var(--brass);
-}
-.radial-slot[data-side='left'] .radial-node .epoch-name {
-  left: auto;
-  right: calc(100% + 9px);
 }
 .radial-tick {
   grid-area: num;
@@ -2630,16 +2688,16 @@ html.js.skip-intro .hero-grid > .hero-col {
 }
 .radial-node .epoch-numeral {
   grid-area: num;
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-family: var(--display);
+  font-size: 17px;
+  line-height: 1;
+  letter-spacing: 0.04em;
   color: var(--dim);
-  padding-left: 12px;
+  /* No side padding: the glyph must sit dead-centre on its rhombus. */
+  padding: 0;
+  transition: color var(--dur-micro) var(--ease-out);
 }
 .radial-node:hover { background: rgba(200, 164, 92, 0.06); }
-.radial-node:hover .epoch-name,
-.radial-node:hover .epoch-numeral { color: var(--ivory); }
-.radial-node[aria-current='true'] .epoch-name { color: var(--ivory); }
 .radial-node[aria-current='true'] .epoch-numeral { color: var(--brass); }
 .radial-node[aria-current='true'] .radial-tick { height: 15px; background: var(--brass); }
 
@@ -2651,8 +2709,7 @@ html.js.skip-intro .hero-grid > .hero-col {
       rgba(200, 164, 92, 0) 100%);
   box-shadow: inset 0 0 0 1px rgba(200, 164, 92, 0.46);
 }
-.radial-node:hover:not([aria-current='true']),
-.radial-node:focus-visible:not([aria-current='true']) {
+.radial-node:hover:not([aria-current='true']) {
   background:
     linear-gradient(var(--deg, 0)deg,
       rgba(200, 164, 92, 0.22) 0%,
@@ -2661,10 +2718,12 @@ html.js.skip-intro .hero-grid > .hero-col {
   box-shadow: none;
 }
 
+/* Focus: the ONLY change is the numeral's rhombus (see .epoch-numeral::before).
+   This rule must not draw a shape of its own — a second, independently rotated
+   rhombus here reads as an extra mis-oriented diamond plus a square outline. */
 .radial-node:focus-visible {
-  outline: 1px solid var(--ivory);
-  outline-offset: 1px;
-  background: rgba(239, 230, 210, 0.05);
+  outline: none;
+  background: none;
 }
 
 .radial-node::before {
@@ -2691,9 +2750,16 @@ html.js.skip-intro .hero-grid > .hero-col {
               box-shadow var(--dur-ui) var(--ease-out),
               color var(--dur-micro) var(--ease-out);
 }
-.radial-node:hover,
-.radial-node:focus-visible { --lit: 0.62; }
+/* Hover paints the pill; focus must NOT, because --lit drives both the
+   gradient background and the inset box-shadow, which together read as a
+   rectangular outline around the rhombus. Focus is carried by the rhombus. */
+.radial-node:hover { --lit: 0.62; }
+.radial-node:focus-visible { --lit: 0; }
 .radial-node[aria-current='true'] { --lit: 1; }
+/* The ACTIVE station is also the first thing Tab reaches. Its pill paints an
+   inset box-shadow with a 3px radius, which reads as a rectangular outline
+   round the rhombus, so focus must win over the current-state pill. */
+.meridian.radial .radial-node[aria-current='true']:focus-visible { --lit: 0; }
 .radial-node[aria-current='true'] .epoch-numeral { color: var(--ivory); }
 
 .radial-needle {
@@ -2701,7 +2767,7 @@ html.js.skip-intro .hero-grid > .hero-col {
   stroke-width: 1.4;
   stroke-linecap: round;
   transform-box: view-box;
-  transform-origin: 56px 200px;
+  transform-origin: 40px 400px;
   transform: rotate(var(--needle-angle, -90deg));
   transition: transform var(--dur-ui) var(--ease-out);
   pointer-events: none;
@@ -2709,7 +2775,7 @@ html.js.skip-intro .hero-grid > .hero-col {
 .radial-needle-tip {
   fill: var(--brass);
   transform-box: view-box;
-  transform-origin: 56px 200px;
+  transform-origin: 40px 400px;
   transform: rotate(var(--needle-angle, -90deg));
   transition: transform var(--dur-ui) var(--ease-out);
   pointer-events: none;
@@ -2779,8 +2845,7 @@ html.js.skip-intro .hero-grid > .hero-col {
     text-align: center;
   }
   .meridian.radial .radial-node .epoch-numeral { padding-left: 0; font-size: 10px; }
-  .meridian.radial .radial-node .epoch-name { font-size: 9px; letter-spacing: 0.04em; }
-  .meridian.radial .radial-tick { display: none; }
+    .meridian.radial .radial-tick { display: none; }
   .meridian.radial .radial-node[aria-current='true'] {
     box-shadow: inset 0 2px 0 0 var(--brass);
   }
@@ -3181,15 +3246,27 @@ html.js.skip-intro .hero-grid > .hero-col {
     width: auto;
   }
   .meridian.radial .radial-title { display: none; }
-  .meridian.radial .radial-node .epoch-name { display: none; }
-  }
+    }
 
+/* Every title occupies the SAME slot: the centre of the radial nav, offset
+   off the hub so it reads centred within the navbar rather than on the dial. */
 .radial-title {
   position: absolute;
-  left: var(--tx);
-  top: var(--ty);
-  transform: translateY(-50%) rotate(calc(var(--rot, 0) * 1deg));
-  transform-origin: left center;
+  /* The label occupies a BAND running from the dial's hub (9.09% of the dial
+     width) out to station III on the far side, so it sits inside the radial
+     nav rather than floating at the navbar's centre line. */
+  left: calc(var(--dial-w, 206px) * 0.0909);
+  top: 50%;
+  right: 0;
+  width: auto;
+  box-sizing: border-box;
+  /* Padding keeps the glyphs off the band's edges. */
+  padding: 0 14px 0 10px;
+  /* The label stays upright: no tangential rotation, so it reads level no
+     matter where the band sits on the arc. */
+  transform: translateY(-50%);
+  transform-origin: center center;
+  text-align: center;
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0.14em;
@@ -3197,39 +3274,27 @@ html.js.skip-intro .hero-grid > .hero-col {
   color: var(--ivory);
   white-space: nowrap;
   pointer-events: none;
-  padding-left: 12px;
+  /* Styling is an underline only: no fill, no border, no badge. */
+  text-decoration: underline;
+  text-decoration-color: rgba(200, 164, 92, 0.65);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
   opacity: 0;
   transition: opacity var(--dur-micro) var(--ease-out);
 }
 
-.radial-title::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 8px;
-  height: 1px;
-  background: var(--brass);
-  opacity: 0.75;
+/* The band carries no ticks or frame: underline only. */
+/* Every label is hidden until its OWN band is hovered or current: the text
+   appears inside the highlighted arc, not as a section-triggered caption. */
+.meridian.radial .radial-title { opacity: 0; }
+/* Hover and keyboard focus only: the active station must NOT show its label. */
+.radial-dial:has(.radial-slot[data-index='0'] .radial-node:is(:hover, :focus-visible)) .radial-title[data-index='0'],
+.radial-dial:has(.radial-slot[data-index='1'] .radial-node:is(:hover, :focus-visible)) .radial-title[data-index='1'],
+.radial-dial:has(.radial-slot[data-index='2'] .radial-node:is(:hover, :focus-visible)) .radial-title[data-index='2'],
+.radial-dial:has(.radial-slot[data-index='3'] .radial-node:is(:hover, :focus-visible)) .radial-title[data-index='3'],
+.radial-dial:has(.radial-slot[data-index='4'] .radial-node:is(:hover, :focus-visible)) .radial-title[data-index='4'] {
+  opacity: 1;
 }
-
-.radial-title::after {
-  content: '';
-  position: absolute;
-  left: -3px;
-  top: 50%;
-  width: 3px;
-  height: 3px;
-  margin-top: -1.5px;
-  background: var(--brass);
-  transform: rotate(45deg);
-}
-.meridian.radial[data-reveal] .radial-title { opacity: 0; }
-.meridian.radial[data-reveal='Catalogue'] .radial-title[data-title='Catalogue'],
-.meridian.radial[data-reveal='Journey']   .radial-title[data-title='Journey'],
-.meridian.radial[data-reveal='Arsenal']   .radial-title[data-title='Arsenal'],
-.meridian.radial[data-reveal='Limits']    .radial-title[data-title='Limits'],
-.meridian.radial[data-reveal='Contact']   .radial-title[data-title='Contact'] { opacity: 1; }
 
 @media (max-width: 900px) {
   .meridian.radial .radial-strip-name {
@@ -3505,29 +3570,51 @@ html.js.skip-intro .hero-grid > .hero-col {
   color: var(--brass);
   text-shadow: none;
 }
-.radial-node:focus-visible::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  box-shadow: inset 0 0 0 1px #000;
-  pointer-events: none;
-}
-.radial-node:focus-visible[data-tone='light']::after {
-  border-color: #000;
-  box-shadow: inset 0 0 0 1px #fff;
-}
+/* No focus ring on the station: the rhombus behind the numeral is the whole
+   focus affordance, so it must be the ONLY thing that changes. Any ::after
+   ring would show as an outline and defeat that. */
+.radial-node:focus-visible::after { content: none; }
 .radial-node { position: relative; }
 
 @media (forced-colors: active) {
   .radial-node:focus-visible { outline: 2px solid CanvasText; outline-offset: 3px; }
 }
 
-.meridian.radial .radial-dial::before { background: none; content: none; }
-
 .meridian.radial .radial-node { background: none; }
-.meridian.radial .radial-node[aria-current='true'] { background: none; }
+/* The tick sits in the same grid row as the numeral, so it consumed 9px of
+   flow and pushed the numeral ~4px off centre along the slot's local axis.
+   Measured slot centres are exactly on the ring (187.63px = R 400), but the
+   numerals landed at 183.63 / 191.63. Taking the tick out of flow centres the
+   rhombus on the measurement ring. */
+.meridian.radial .radial-tick,
+.meridian.radial .radial-node[aria-current='true'] .radial-tick { display: none; }
+/* The node's inherited 10px side padding offset the numeral 4px along the
+   slot's local axis once the slot was rotated, so the rhombus sat inside the
+   measurement ring instead of centred on it. The radial variant needs the
+   numeral dead-centre on the slot, which already rides R_RING. */
+.meridian.radial .radial-node { padding-inline: 0; }
+/* The node was a 26px pill while the numeral cell is 34px, and the numeral
+   aligned to the node's TOP, so its centre sat 4px below the node's. The slot
+   centres the node on R_RING, so that 4px pushed the rhombus inside the ring.
+   Sizing the node to its numeral makes the two centres coincide. */
+.meridian.radial .radial-node {
+  height: auto;
+  min-height: 0;
+  line-height: 1;
+  align-items: center;
+}
+/* The active station must not paint the pill: its inset 1px shadow on a 3px
+   radius reads as a rectangle around the rhombus. The rhombus is the state. */
+.meridian.radial .radial-node[aria-current='true'] {
+  background: none;
+  box-shadow: none;
+}
+/* The current-state pill paints its own inset ring; that ring is a rectangle
+   around the rhombus, so it must be cleared while the station holds focus. */
+.meridian.radial .radial-node[aria-current='true']:focus-visible {
+  background: none;
+  box-shadow: none;
+}
 
 .meridian.radial .radial-node .epoch-numeral {
   text-shadow: none;
@@ -3546,8 +3633,6 @@ html.js.skip-intro .hero-grid > .hero-col {
 
 .meridian.radial .radial-node:focus-visible { outline: none; }
 
-.meridian.radial .epoch-name { color: var(--ivory); }
-.meridian.radial .radial-node[aria-current='true'] .epoch-name { color: var(--ivory); }
 
 .meridian.radial .meridian-brand,
 .meridian.radial .meridian-foot {
@@ -3563,62 +3648,20 @@ html.js.skip-intro .hero-grid > .hero-col {
   padding-top: 10px;
 }
 
-body.is-vellum .meridian.radial .meridian-brand,
-body.is-vellum .meridian.radial .meridian-foot { color: var(--vellum-ink); }
-body.is-vellum .meridian.radial .brand-sub,
-body.is-vellum .meridian.radial .meridian-foot span { color: var(--vellum-soft); }
-body.is-vellum .meridian.radial .meridian-foot {
-  border-top-color: var(--vellum-line);
-}
+/* The vellum colour inversion is retired for the brand and footer: the rail
+   keeps its own palette so it reads identically on every section. */
 
 @media (prefers-reduced-transparency: reduce) {
-  .meridian.radial .radial-dial::before { background: none; }
-}
+  }
 
 @media (forced-colors: active) {
-  .meridian.radial .radial-dial::before { background: none; }
-  .meridian.radial .radial-node .epoch-numeral { color: CanvasText; }
+    .meridian.radial .radial-node .epoch-numeral { color: CanvasText; }
   .meridian.radial .radial-node[aria-current='true'] .epoch-numeral { color: Highlight; }
 }
 
-.meridian.radial .radial-dial::before { background: none; }
 
-.meridian.radial .radial-node[data-tone='mid'] .epoch-numeral,
-.meridian.radial .radial-node[data-tone='mid']:hover .epoch-numeral,
-.meridian.radial .radial-node[data-tone='mid']:focus-visible .epoch-numeral,
-.meridian.radial .radial-node[aria-current='true'][data-tone='mid'] .epoch-numeral {
-  color: var(--ivory);
-  text-shadow: none;
-}
-
-.meridian.radial .radial-node[data-tone='light'] .epoch-numeral {
-  color: #000;
-  text-shadow: none;
-}
-.meridian.radial .radial-node[data-tone='dark'] .epoch-numeral {
-  color: #fff;
-  text-shadow: none;
-}
-
-.meridian.radial .radial-node[data-tone='light']:hover .epoch-numeral,
-.meridian.radial .radial-node[data-tone='light']:focus-visible .epoch-numeral {
-  color: #000;
-  text-shadow: none;
-}
-.meridian.radial .radial-node[data-tone='dark']:hover .epoch-numeral,
-.meridian.radial .radial-node[data-tone='dark']:focus-visible .epoch-numeral {
-  color: #fff;
-  text-shadow: none;
-}
-
-.meridian.radial .radial-node[aria-current='true'][data-tone='light'] .epoch-numeral {
-  color: #000;
-  text-shadow: none;
-}
-.meridian.radial .radial-node[aria-current='true'][data-tone='dark'] .epoch-numeral {
-  color: #fff;
-  text-shadow: none;
-}
+/* Station tone inversion retired: the rhombus backs every numeral, so no
+   per-station light/dark colour flip is needed. */
 
 /* Hover-only record preview. */
 .star-popup {
@@ -3785,4 +3828,397 @@ body.is-vellum .meridian.radial .meridian-foot {
 
 @media (min-width: 1000px) {
   .constellation .star-popup { max-width: 360px; }
+}
+
+/* ── Meridian rail: container-aware layout (Figma "Navbar - 4K") ────────────
+   The rail lives inside the page gutter, is transparent, and never crosses
+   the item container. Only the dial is allowed past the rail edge: it is
+   sized to overshoot the rail by 120px (Figma) but is capped at the gutter,
+   so it can never reach the text column. Under 1800px the rail closes into a
+   handle and expands on hover / keyboard focus.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.meridian.radial {
+  /* Both are fixed so the rail and dial never breathe with the viewport. */
+  --rail-w: 160px;
+  /* The dial is deliberately WIDER than the rail: the 40px overhang past the
+     rail's right edge is the radial nav's overflow effect. Decoupling the two
+     also keeps the dial out of the drawer's backdrop-filter, which was
+     clipping its drop shadow.
+     The dial's right edge (200px from the rail's left) is what must not reach
+     the content column, so the open-rail breakpoint is unchanged at 1580. */
+  --dial-w: 200px;
+  --dial-h: min(calc(var(--dial-w) * 20 / 11), 74vh);
+  --handle-w: 24px;
+  padding-inline: 0;
+  transition: width 260ms var(--ease-out), background-color 200ms var(--ease-out);
+}
+.meridian.radial .meridian-brand { padding-inline: 0; align-self: stretch; }
+.meridian.radial .radial-strip-name {
+  align-self: stretch;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ivory);
+  opacity: 0.8;
+}
+
+/* Station coordinates stay in viewBox units (JS parses --x/--y for the
+   needle angle); CSS only maps them onto the fluid dial box. */
+/* Station coordinates arrive in viewBox units of the Figma dial (440 x 800). */
+.radial-slot { left: calc(var(--x) * 100% / 440); top: calc(var(--y) * 100% / 800); }
+/* The titles no longer carry per-station coordinates: every label shares the
+   single centre slot declared above. */
+/* Each numeral rides a rhombus: a 45-degree square behind the glyph, coloured
+   brass, rotated with the numeral so it stays square to its radial. */
+.radial-slot .epoch-numeral {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  transform: rotate(calc(var(--numrot, 0) * 1deg));
+  transition: color var(--dur-micro) var(--ease-out);
+}
+.radial-slot .epoch-numeral::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* A TRUE rhombus, drawn with clip-path: the box is simply the rhombus's
+     bounding rectangle, and the polygon turns it into a four-pointed diamond
+     with a sharp vertex on the vertical axis. An elongated diamond is used
+     because a 45deg SQUARE cannot aim a corner at the hub on all five
+     stations (I/III/V sit on the axes, II/IV on the diagonals, so it
+     alternated diamond/square). */
+  width: 36px;
+  height: 36px;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  /* Orient the rhombus at the hub: its 45deg square is turned onto the
+     station's true radial, with the parent slot and numeral rotations
+     cancelled out first. A 45deg corner then always points at the centre. */
+  /* The hub direction is exactly radial + 180. The tall axis starts pointing
+     up (0deg), so rotating to (radial - 90) points its sharp vertex straight
+     at the hub. Subtracting --rot/--numrot cancels the slot and numeral
+     rotations, which is what previously made the pairs disagree. */
+  transform: translate(-50%, -50%)
+             rotate(calc(var(--radial, 0) * 1deg - 90deg
+                         - (var(--rot, 0) * 1deg) - (var(--numrot, 0) * 1deg)));
+  /* clip-path discards a normal border, so the edge is faked with an inset
+     ring that follows the clipped diamond. */
+  background: rgba(200, 164, 92, 0.22);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(200, 164, 92, 0.55);
+  transition: background var(--dur-ui) var(--ease-out),
+              box-shadow var(--dur-ui) var(--ease-out),
+              filter var(--dur-ui) var(--ease-out);
+  z-index: -1;
+}
+/* The glyph sits above its rhombus. */
+.radial-slot .epoch-numeral { z-index: 0; }
+.radial-slot .epoch-numeral::before { z-index: -1; }
+/* One lift factor on the node drives every state, so the fills can only ever
+   rise: idle < hover < active < active+hover. */
+.radial-node { --hov: 0; }
+.radial-node:hover { --hov: 1; }
+/* Fill and glow rise in the order: idle < hover < active < active+hover.
+   Hover is additive, so hovering the ACTIVE station can never dim it — the
+   previous cascade put `:hover` after `[aria-current]` at equal specificity,
+   and hover was authored dimmer (0.40 vs 0.88), so the current station lost
+   its fill and glow on hover. */
+.radial-node .epoch-numeral::before {
+  background: rgba(200, 164, 92, calc(0.22 + 0.13 * var(--hov)));
+  box-shadow: inset 0 0 0 1px rgba(200, 164, 92, 0.55);
+}
+.radial-node[aria-current='true'] .epoch-numeral::before {
+  background: rgba(200, 164, 92, calc(0.72 + 0.16 * var(--hov)));
+  box-shadow: inset 0 0 0 1.5px var(--ivory),
+              0 0 calc(14px + 8px * var(--hov)) 2px rgba(200, 164, 92, 0.55),
+              0 0 calc(30px + 14px * var(--hov)) 6px rgba(200, 164, 92, 0.22);
+}
+/* Dark numeral on the bright rhombus. Specificity must match the
+   `.meridian.radial ...` rule further up, or --ivory wins and the glyph is
+   invisible against the brass fill. */
+.meridian.radial .radial-node[aria-current='true'] .epoch-numeral {
+  color: var(--midnight);
+  font-weight: 600;
+}
+/* A station that is hovered but not current also gets a lift, so it never
+   reads as less than idle. */
+.radial-node:not([aria-current='true']):hover .epoch-numeral::before {
+  box-shadow: inset 0 0 0 1px var(--brass),
+              0 0 10px 1px rgba(200, 164, 92, 0.22);
+}
+
+/* Focus: a concentric rhombus OUTLINE with a gap, mirroring the site's
+   arch-in-arch / frame-in-frame motif. It rides the same clip-path and
+   rotation as the rhombus, so it stays parallel to the diamond at every
+   station. Rendered as a ring on a larger ::after, so the gap is the
+   transparent band between the rhombus edge and the outline. */
+.radial-node .epoch-numeral::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* A square rotated 45deg is a diamond whose perpendicular radius is
+     side/2, NOT (side/2)*sqrt2. The inner rhombus is a 36px square whose
+     clip-path diamond has a perpendicular radius of 36/(2*sqrt2) = 12.73px.
+     For a 6px gap the outline's perpendicular radius must be 18.73px, so the
+     square's side is 2*18.73 = 37.46px. A 51px box would have read as a
+     12.8px gap, twice the intended spacing. */
+  width: 37.46px;
+  height: 37.46px;
+  /* A rotated SQUARE drawn with `outline` rather than `border`: a border is
+     laid out inside the box and Chrome floors a 1.5px border to 1 device pixel,
+     whereas outline keeps the authored 1.5px. An inset box-shadow on a
+     clip-path box would hug the rectangle instead and survive the clip only as
+     slivers at the four vertices. +45deg turns the square's corners onto the
+     axes, matching the clip-path rhombus it sits behind. */
+  border: 0;
+  outline: 1.5px solid rgba(239, 230, 210, 0.92);
+  outline-offset: 0;
+  clip-path: none;
+  background: none;
+  transform: translate(-50%, -50%)
+             rotate(calc(45deg + var(--radial, 0) * 1deg - 90deg
+                         - (var(--rot, 0) * 1deg) - (var(--numrot, 0) * 1deg)));
+  opacity: 0;
+  transform-origin: center;
+  transition: opacity var(--dur-ui) var(--ease-out);
+  z-index: -1;
+  pointer-events: none;
+}
+.radial-node:focus-visible .epoch-numeral::after {
+  opacity: 1;
+}
+.radial-node:focus-visible .epoch-numeral::before {
+  background: rgba(200, 164, 92, 0.62);
+  box-shadow: inset 0 0 0 1px var(--ivory);
+}
+
+/* Polygon sectors — hidden "Hover" group in Figma, one wedge per epoch. */
+.radial-lattice {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.radial-wedge {
+  fill: rgba(200, 164, 92, 0.10);
+  stroke: rgba(200, 164, 92, 0.24);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  transition: opacity 260ms var(--ease-out);
+}
+.radial-dial:has(.radial-slot[data-index='0'] .radial-node[aria-current='true']) .radial-wedge[data-wedge='0'],
+.radial-dial:has(.radial-slot[data-index='1'] .radial-node[aria-current='true']) .radial-wedge[data-wedge='1'],
+.radial-dial:has(.radial-slot[data-index='2'] .radial-node[aria-current='true']) .radial-wedge[data-wedge='2'],
+.radial-dial:has(.radial-slot[data-index='3'] .radial-node[aria-current='true']) .radial-wedge[data-wedge='3'],
+.radial-dial:has(.radial-slot[data-index='4'] .radial-node[aria-current='true']) .radial-wedge[data-wedge='4'] {
+  opacity: 0.26;
+}
+
+.radial-dial:has(.radial-slot[data-index='0'] .radial-node:is(:hover, :focus-within)) .radial-wedge[data-wedge='0'],
+.radial-dial:has(.radial-slot[data-index='1'] .radial-node:is(:hover, :focus-within)) .radial-wedge[data-wedge='1'],
+.radial-dial:has(.radial-slot[data-index='2'] .radial-node:is(:hover, :focus-within)) .radial-wedge[data-wedge='2'],
+.radial-dial:has(.radial-slot[data-index='3'] .radial-node:is(:hover, :focus-within)) .radial-wedge[data-wedge='3'],
+.radial-dial:has(.radial-slot[data-index='4'] .radial-node:is(:hover, :focus-within)) .radial-wedge[data-wedge='4'] {
+  opacity: 0.5;
+}
+
+/* Closed-state handle (pointer + keyboard affordance). */
+.rail-handle {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--handle-w, 44px);
+  height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: var(--rule) solid var(--border-soft);
+  border-left: 0;
+  border-radius: 0 2px 2px 0;
+  background: rgba(7, 10, 18, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-out);
+}
+.rail-handle-mark {
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: var(--brass);
+  opacity: 0.85;
+}
+.rail-handle-label {
+  writing-mode: vertical-rl;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+/* Open rail. Geometric trigger: the DIAL must not cross into the content
+   column. Sections centre a --measure (1180px) wrap, so the wrap's left edge
+   is (100vw - 1180)/2. The dial is 200px wide and starts at the rail's left
+   edge, so the binding case is 100vw = 1180 + 2*200 = 1580px. Measured
+   collision: at 1575 the wrap starts at 197.5 against the dial's 200px reach
+   (-2.5 overlap); at 1580 it starts at 200 and clears. */
+@media (min-width: 1580px) {
+  .meridian.radial {
+    width: var(--rail-w);
+    padding-inline: clamp(0px, calc(var(--rail-w) * 0.07), 20px);
+    padding-block: clamp(16px, 1.4vh, 26px) 18px;
+  }
+  .meridian.radial .radial-dial,
+  .meridian.radial .radial-engine {
+    width: var(--dial-w);
+    height: var(--dial-h);
+  }
+  /* A drop-shadow on the dial does nothing: its artwork is 1px strokes, so
+     there is no surface for the blur to spread from. The shadow therefore
+     rides a solid disc of the dial's own size, sitting behind it. */
+  .meridian.radial .radial-dial::after {
+    content: '';
+    position: absolute;
+    /* Centre on the HUB, not the box: the hub is at CX 40 of a 440 viewBox
+       (9.09% across) and CY 400 of 800 (mid-height). Centring on 50% put the
+       halo 84px to the right of the dial's actual centre, which read as a
+       displaced shadow. */
+    left: 9.09%;
+    top: 50%;
+    width: var(--dial-h);
+    height: var(--dial-h);
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    z-index: -1;
+    pointer-events: none;
+    /* Even halo only: no x/y offset and no spread, so it reads as a soft
+       ambient shadow centred on the dial rather than a displaced blob. */
+    box-shadow: 0 0 44px 0 rgba(5, 8, 14, 0.60),
+                0 0 110px 0 rgba(5, 8, 14, 0.34);
+  }
+  .meridian.radial .rail-handle { display: none; }
+}
+
+/* Closed rail — every desktop too narrow to host the overflow. Handle only,
+   drawers open on hover / keyboard focus. */
+@media (min-width: 901px) and (max-width: 1579px) {
+  .meridian.radial {
+    width: var(--handle-w);
+    padding: 0;
+    background: transparent;
+    border-right: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .meridian.radial > .meridian-brand,
+  .meridian.radial > .radial-dial,
+  .meridian.radial > .radial-strip-name,
+  .meridian.radial > .radial-engine,
+  .meridian.radial > .meridian-foot {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms var(--ease-out);
+  }
+  .meridian.radial .radial-dial,
+  .meridian.radial .radial-engine {
+    /* Never wider than the gutter: the drawer may overflow its own rail, but
+       it must not cross into the item container (the reported collision). */
+    width: var(--dial-w);
+    height: var(--dial-h);
+  }
+  .meridian.radial .rail-handle { opacity: 1; pointer-events: auto; }
+  /* The dial scrim is position:fixed, so it stayed painted over the closed
+     handle even though the rail itself collapsed to 24px. Hide it with the
+     rest of the drawer and restore it only when the drawer opens. */
+  .meridian.radial::after { opacity: 0; }
+  .meridian.radial:hover::after,
+  .meridian.radial:focus-within::after { opacity: 1; }
+
+  .meridian.radial:hover,
+  .meridian.radial:focus-within {
+    /* The drawer is the rail's own width. It previously forced a 240px floor,
+       which is why the narrow version measured 240 instead of 160. */
+    width: var(--rail-w);
+    /* Same vertical padding as the wide-open rail, or the brand and footer sit
+       flush against the viewport edges in the drawer. */
+    padding-block: clamp(16px, 1.4vh, 26px) 18px;
+    /* Must match --rail-pad below, or the scrim's left cancellation is off by
+       the difference and the scrim stops short of the viewport edge. */
+    padding-inline: clamp(0px, calc(var(--rail-w) * 0.07), 20px);
+    pointer-events: auto;
+    /* Full-bleed across the whole navbar width: no fade, so the drawer's ground
+       and the brand/footer scrims share one solid edge. */
+    background: rgba(7, 10, 18, 0.90);
+    -webkit-backdrop-filter: blur(18px) saturate(120%);
+    backdrop-filter: blur(18px) saturate(120%);
+    box-shadow: 1px 0 0 rgba(239, 230, 210, 0.1), 26px 0 70px rgba(0, 0, 0, 0.38);
+  }
+  /* Once the drawer is open it is an overlay with an opaque backdrop, so the
+     dial may take its full Figma overshoot (rail + 120px). */
+  /* The drawer no longer resizes the dial: it already overhangs the rail by
+     40px, and letting it scale up here is what let the backdrop-filter clip
+     its drop shadow. */
+  .meridian.radial:hover .radial-dial,
+  .meridian.radial:focus-within .radial-dial,
+  .meridian.radial:hover .radial-engine,
+  .meridian.radial:focus-within .radial-engine {
+    width: var(--dial-w);
+    height: var(--dial-h);
+  }
+  .meridian.radial:hover > .meridian-brand,
+  .meridian.radial:focus-within > .meridian-brand,
+  .meridian.radial:hover > .radial-dial,
+  .meridian.radial:focus-within > .radial-dial,
+  .meridian.radial:hover > .radial-strip-name,
+  .meridian.radial:focus-within > .radial-strip-name,
+  .meridian.radial:hover > .meridian-foot,
+  .meridian.radial:focus-within > .meridian-foot {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  /* The engine is the dial's decorative SVG. It draws a full-width arc ring
+     that overlaps the stations, so it must stay click-through: making it
+     `auto` here (higher specificity than the base `.radial-engine` rule) put
+     an SVG circle on top of I, II and IV and swallowed their hover and click,
+     while III and V escaped only because the arc does not reach them. */
+  .meridian.radial:hover > .radial-engine,
+  .meridian.radial:focus-within > .radial-engine {
+    /* Must ALSO restore opacity: this rule replaced the engine's membership in
+       the reveal group, and without an explicit opacity the closed-state
+       `opacity: 0` won and the measurement face disappeared in the drawer. */
+    opacity: 1;
+    pointer-events: none;
+  }
+  .meridian.radial:hover .rail-handle,
+  .meridian.radial:focus-within .rail-handle {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .rail-handle { display: none; }
+  /* Mobile lays the rail out as a bottom strip, so the dial's fixed-position
+     disc scrim has no dial to sit behind — it escaped as a floating dark
+     blob over the page. The dial is a static row here, so it needs none. */
+  .meridian.radial::after { display: none; }
+  .meridian.radial .meridian-brand::before,
+  .meridian.radial .meridian-foot::before { display: none; }
+}
+
+@media (min-width: 901px) {
+  .dossier { margin-left: 0; }
 }

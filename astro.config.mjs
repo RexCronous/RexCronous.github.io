@@ -7,6 +7,8 @@ export default defineConfig({
     port: 15185,
     allowedHosts: [
       'rexserver.tail34102d.ts.net',
+      '.ts.net',
+      '100.108.127.10',
     ],
   },
   vite: {

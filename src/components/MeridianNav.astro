@@ -1,0 +1,200 @@
+---
+interface Epoch {
+  numeral: string;
+  name: string;
+  href: string;
+}
+
+interface Props {
+  epochs: Epoch[];
+  who: { name: string; tagline: string };
+  variant?: 'home' | 'dossier';
+  active?: string;
+  shown?: boolean;
+  reveal?: string;
+}
+
+const { epochs, who, variant = 'home', active = '', shown = false, reveal } = Astro.props;
+
+const n = epochs.length;
+
+/* Figma "Radial Nav" (24:61) geometry. The circle is 800px across with its
+   centre 40px from the frame's left edge, so only the right 440px is on
+   canvas and the arc deliberately runs off the left side. Stations ride a
+   144 degree fan (-72..+72), matching the five "Section Name" rotations in
+   the hidden Hover group (-72, -36, 0, +36, +72). */
+const VB_W = 440;
+const VB_H = 800;
+const CX = 40;
+const CY = 400;
+const R_RING = 400;
+/* Stations ride the measurement ring ITSELF, so each rhombus is centred on
+   the graduated circle rather than floating inside it. */
+const R_ST = R_RING;
+/* Stations sit on EXACT 45 degree positions, so the first and last land on
+   the vertical axis through the hub: -90, -45, 0, +45, +90. */
+const SPREAD = 90;
+/* The hover band sits INSIDE the measurement ring: a thick arc hugging the
+   graduated circle from within, so the highlight is contained by the dial's
+   own measurement line instead of spilling past it. */
+const R_BAND_IN = R_RING - 46;
+const R_BAND_OUT = R_RING - 3;
+
+const instrumentAngle = (i: number) => (n === 1 ? 0 : -SPREAD + i * ((SPREAD * 2) / (n - 1)));
+
+/* Tangential rotation keeps each station pill readable as it rides the arc;
+   the numeral then supplies only the delta that lands it at deg + 90, the
+   centre-facing angle used by the reference dial. */
+const tangent = (deg: number) => {
+  let r = deg + 90;
+  while (r > 90) r -= 180;
+  while (r <= -90) r += 180;
+  return r;
+};
+
+const stations = epochs.map((_, i) => instrumentAngle(i));
+
+/* Wedges stay square with their numerals: 45 degrees each, centred on the
+   station. The two end wedges overrun the visible half-circle by 22.5
+   degrees, which falls off-canvas behind the hub. */
+const STEP = n > 1 ? (SPREAD * 2) / (n - 1) : 0;
+const edges = [
+  ...stations.map((d) => d - STEP / 2),
+  stations[n - 1] + STEP / 2,
+];
+
+const pt = (deg: number, r: number) => {
+  const a = (deg * Math.PI) / 180;
+  return [CX + r * Math.cos(a), CY + r * Math.sin(a)];
+};
+
+/* Outer annulus segment: two radii and two arcs, so the highlight reads as a
+   ring band outside the dial instead of a pie slice cut into it. */
+const wedgePath = (a0: number, a1: number) => {
+  const [x0, y0] = pt(a0, R_BAND_IN);
+  const [x1, y1] = pt(a1, R_BAND_IN);
+  const [x2, y2] = pt(a1, R_BAND_OUT);
+  const [x3, y3] = pt(a0, R_BAND_OUT);
+  const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+  return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${R_BAND_IN} ${R_BAND_IN} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)} A${R_BAND_OUT} ${R_BAND_OUT} 0 ${large} 0 ${x3.toFixed(1)} ${y3.toFixed(1)} Z`;
+};
+
+const brandHref = variant === 'home' ? '#top' : '/#top';
+const isHome = variant === 'home';
+---
+
+<nav
+  class:list={['meridian', 'radial', shown && 'is-shown']}
+  id="meridian"
+  aria-label="Epochs"
+  data-reveal={reveal}
+  data-warp-skip={variant === 'dossier' ? '' : undefined}
+>
+  <span class="rail-handle" aria-hidden="true">
+    <span class="rail-handle-mark"></span>
+    <span class="rail-handle-label">Epochs</span>
+  </span>
+
+  <a class="meridian-brand" href={brandHref} aria-label={`${who.name}, back to top`}>
+    <span class="brand-name">CRONOUS</span>
+    <span class="brand-sub">{who.tagline}</span>
+  </a>
+
+  <span class="radial-strip-name" aria-hidden="true">{epochs[0].name}</span>
+
+  <div class="radial-dial" role="list">
+    <svg class="radial-lattice" viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+      {edges.slice(0, -1).map((_, i) => (
+        <path class="radial-wedge" data-wedge={i} d={wedgePath(edges[i], edges[i + 1])}></path>
+      ))}
+    </svg>
+
+    {epochs.map((e, i) => {
+      const deg = instrumentAngle(i);
+      const [x, y] = pt(deg, R_ST);
+      const numrot = deg + 90 - tangent(deg);
+      return (
+        <div
+          class="radial-slot"
+          role="listitem"
+          data-index={i}
+          style={`--x:${x.toFixed(1)};--y:${y.toFixed(1)};--i:${i};--deg:${deg};--rot:${tangent(deg)};--numrot:${numrot};--radial:${deg}`}
+        >
+          <a
+            href={e.href}
+            data-nav={e.href}
+            class="epoch radial-node"
+            aria-label={e.name}
+            aria-current={e.name.toLowerCase() === active ? 'true' : 'false'}
+            data-label={e.name}
+          >
+            <span class="radial-tick" aria-hidden="true"></span>
+            <span class="epoch-numeral" aria-hidden="true">{e.numeral}</span>
+          </a>
+        </div>
+      );
+    })}
+
+    {epochs.map((e, i) => (
+      <span class="radial-title" data-title={e.name} data-index={i} aria-hidden="true">
+        {e.name}
+      </span>
+    ))}
+  </div>
+
+  <svg class="radial-engine" viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="radial-hub" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#1B2231"></stop>
+        <stop offset="100%" stop-color="#0D111C"></stop>
+      </radialGradient>
+    </defs>
+
+    <circle cx={CX} cy={CY} r={R_RING} class="radial-arc"></circle>
+
+    {(() => {
+      const band = [];
+      const STEPS = 25;
+      const stationDegs = epochs.map((_, i) => instrumentAngle(i));
+      const isStation = (d: number) => stationDegs.some((sd) => Math.abs(sd - d) < 0.5);
+      let between = 0;
+      for (let k = 0; k < STEPS; k++) {
+        const deg = -90 + k * (180 / (STEPS - 1));
+        if (isStation(deg)) { between = 0; continue; }
+        const long = between % 2 === 0;
+        between += 1;
+        const [tx1, ty1] = pt(deg, R_RING - 2);
+        const [tx2, ty2] = pt(deg, R_RING - (long ? 18 : 12));
+        band.push(<line x1={tx1.toFixed(1)} y1={ty1.toFixed(1)} x2={tx2.toFixed(1)} y2={ty2.toFixed(1)} class="radial-tooth"></line>);
+        const [gx1, gy1] = pt(deg, R_RING - 22);
+        const [gx2, gy2] = pt(deg, R_RING - 22 - (long ? 14 : 9));
+        band.push(<line x1={gx1.toFixed(1)} y1={gy1.toFixed(1)} x2={gx2.toFixed(1)} y2={gy2.toFixed(1)} class="radial-grad"></line>);
+      }
+      return band;
+    })()}
+
+    <circle cx={CX} cy={CY} r="30" class="radial-hub-rim"></circle>
+    <circle cx={CX} cy={CY} r="20" fill="url(#radial-hub)" class="radial-hub-face"></circle>
+    <circle cx={CX} cy={CY} r="20" class="radial-hub-rim"></circle>
+    <line x1={CX} y1={CY - 24} x2={CX} y2={CY - 40} class="radial-spoke"></line>
+    <line x1={CX} y1={CY + 24} x2={CX} y2={CY + 40} class="radial-spoke"></line>
+    <line x1={CX + 24} y1={CY} x2={CX + 40} y2={CY} class="radial-spoke"></line>
+    <line x1={CX - 24} y1={CY} x2={CX - 40} y2={CY} class="radial-spoke"></line>
+    <circle cx={CX} cy={CY} r="5" class="radial-pivot"></circle>
+    <circle cx={CX} cy={CY} r="1.8" class="radial-pivot-core"></circle>
+    <line x1={CX} y1={CY} x2={CX + R_RING - 18} y2={CY} class="radial-needle"></line>
+    <circle cx={CX + R_RING - 18} cy={CY} r="4" class="radial-needle-tip"></circle>
+  </svg>
+
+  <div class="meridian-foot">
+    {isHome ? (
+      <button class="kbd-btn" type="button" id="palette-open" aria-haspopup="dialog">
+        <span class="kbd-label">Jump</span><kbd>⌘K</kbd>
+      </button>
+    ) : (
+      <a class="kbd-btn" href="/#catalogue" aria-label="Jump to the constellation">
+        <span class="kbd-label">Jump</span><kbd>⌘K</kbd>
+      </a>
+    )}
+  </div>
+</nav>

@@ -754,8 +754,8 @@
 
     ctx.restore();
 
-    const numerals = ['XXIV','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI',
-                      'XII','XIII','XIIII','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII'];
+    const numerals = ['XXIV','I','II','III','IV','V','VI','VII','VIII','IX','X','XI',
+                      'XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII'];
     const ringR = R * 1.005, ringW = R * 0.125;
     const hoursNow = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
 
@@ -795,8 +795,9 @@
       ctx.strokeStyle = 'rgba(4,7,15,0.92)';
       ctx.save();
       ctx.translate(nx, ny);
+      /* Centre-facing: the glyph's top points away from the hub on every hour,
+         matching the reference dial (no upright-bottom flip). */
       ctx.rotate(a);
-      if (a > Math.PI / 2 && a < Math.PI * 1.5) ctx.rotate(Math.PI);
       ctx.strokeText(numerals[hh], 0, 0);
       ctx.fillStyle = isNow ? `rgba(241,198,107,1)` : `rgba(${INK_IVORY},0.95)`;
       ctx.fillText(numerals[hh], 0, 0);
