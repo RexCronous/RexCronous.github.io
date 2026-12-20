@@ -1943,6 +1943,11 @@
     return max + 1;
   }
 
+  /* Loki-style sacred timeline: one continuous undulating main line, with
+     projects branching off it as curved amber threads. Journey events whose
+     kind is a project leave the main line; education and systems stay on it as
+     nodes. The main line is cool blue-white, branches amber — the two palettes
+     the design brief asked for. */
   function renderBranchGraph(graph, panels, current, geom) {
     var w = geom.w;
     var h = geom.h;
@@ -1950,8 +1955,8 @@
     graph.setAttribute('preserveAspectRatio', 'none');
 
     var NODE_INSET = 26;
-    var NODE_HALF = NODE_INSET / 2;
-    var NODE_QUARTER = NODE_INSET / 4;
+    var NODE_QUARTER = 6.5;
+    var NODE_HALF = 13;
     var NODE_RING_R = 9;
     var PRUNE_MARK = 5;
     var BRANCH_MIN_SPAN = 6;
@@ -1964,7 +1969,10 @@
     var gap = Math.min(LANE_GAP_MAX, (h * LANE_GAP_RATIO) / n);
     var top = h / 2 - ((n - 1) * gap) / 2;
 
-    var yOf = function (lane) { return top + lane * gap; };
+    /* Lanes are signed: negative above the main line, positive below. This is
+       what makes the composition read like the reference instead of a stack
+       of rows all hanging under the spine. */
+    var yOf = function (lane) { return top + (lane + (n - 1) / 2) * gap; };
 
     var o0 = panels.length ? panels[0].offsetLeft : 0;
     var contentW = 0;
@@ -1972,18 +1980,47 @@
       contentW = Math.max(contentW, p.offsetLeft - o0 + p.offsetWidth);
     });
 
+    var trunkY = yOf(0);
+
+    /* Gentle undulation so the main line is a living waveform rather than a
+       ruler. Deterministic, so re-renders do not make it twitch. */
+    var AMP = Math.min(26, h * 0.055);
+    var WAVES = 2.2;
+    var trunkAt = function (x) {
+      var t = contentW > 0 ? x / contentW : 0;
+      return trunkY + Math.sin(t * Math.PI * 2 * WAVES) * AMP;
+    };
+    var trunkPath = (function () {
+      var d = 'M 0 ' + trunkAt(0).toFixed(2);
+      var step = Math.max(8, contentW / 160);
+      for (var x = step; x <= contentW + step; x += step) {
+        d += ' L ' + Math.min(x, contentW).toFixed(2) + ' ' + trunkAt(Math.min(x, contentW)).toFixed(2);
+      }
+      return d;
+    })();
+
     var out = '';
 
-    var trunkY = yOf(0);
-    out += '<line x1="0" y1="' + trunkY + '" x2="' + contentW + '" y2="' + trunkY +
-           '" style="stroke:var(--vellum-brass)" stroke-width="3" opacity="0.75"/>';
-
+    /* Halo layers behind the main line. A wide low-alpha stroke plus a
+       mid stroke reads as bloom without an SVG filter (which is expensive on
+       a scrolling panel). */
+    out += '<path d="' + trunkPath + '" fill="none" stroke="var(--tl-trunk-glow)" ' +
+           'stroke-width="14" stroke-linecap="round" opacity="0.30"/>';
+    out += '<path d="' + trunkPath + '" fill="none" stroke="var(--tl-trunk-glow)" ' +
+           'stroke-width="6" stroke-linecap="round" opacity="0.45"/>';
+    out += '<path d="' + trunkPath + '" fill="none" stroke="var(--tl-trunk)" ' +
+           'stroke-width="2.6" stroke-linecap="round"/>';
 
     var rightEdge = contentW - RIGHT_EDGE_PAD;
+    /* Group by thread. Named branches keep their panels together; a journey
+       event that leaves the main line is its own short thread, so it must NOT
+       be merged into the shared 'main' group — that merged every project into
+       one lane and drew a single branch for all of them. */
     var byBranch = {};
     panels.forEach(function (p) {
       var b = p.dataset.branch || 'main';
-      (byBranch[b] = byBranch[b] || []).push(p);
+      var key = b === 'main' ? 'main-lane-' + panelLane(p) : b;
+      (byBranch[key] = byBranch[key] || []).push(p);
     });
 
     Object.keys(byBranch).forEach(function (b) {
@@ -1992,50 +2029,77 @@
       });
       var lane = panelLane(group[0]);
       var y = yOf(lane);
-      var trunk = yOf(0);
 
       var opened = group[0].offsetLeft - o0 - NODE_INSET;
       var isPruned = group[0].classList.contains('pq-panel--pruned');
       var last = group[group.length - 1];
       var closed = last.offsetLeft - o0 - NODE_INSET;
 
-      var end = isPruned ? closed : rightEdge;
-      if (end - opened < BRANCH_MIN_SPAN) end = opened + BRANCH_FALLBACK;
-
-      out += '<line x1="' + opened + '" y1="' + y + '" x2="' + end + '" y2="' + y +
-             '" stroke="' + (isPruned ? 'var(--vellum-signal)' : 'var(--vellum-line)') +
-             '" stroke-width="2.4"' +
-             (isPruned ? ' stroke-dasharray="5 5"' : '') + '/>';
-
-      if (lane !== 0) {
-        out += '<path d="M ' + (opened - NODE_INSET) + ' ' + trunk +
-               ' C ' + (opened - NODE_HALF) + ' ' + trunk + ', ' + (opened - NODE_HALF) + ' ' + y +
-               ', ' + opened + ' ' + y + '" fill="none" style="stroke:var(--vellum-line)" stroke-width="2"/>';
+      var isNamedThread = group[0].dataset.branch !== 'main';
+      var end;
+      if (isNamedThread) {
+        end = isPruned ? closed : rightEdge;
+        if (end - opened < BRANCH_MIN_SPAN) end = opened + BRANCH_FALLBACK;
+      } else {
+        /* Journey event: a short arc around its own node only. */
+        end = opened + BRANCH_FALLBACK;
       }
 
+      var baseY = trunkAt(opened);
+      var dir = lane < 0 ? -1 : 1;
+      var span = Math.max(18, Math.abs(y - baseY));
+
+      /* S-curve leaving the main line, concave toward it: control points push
+         the tangent vertical first, then flatten into the branch lane. */
+      var lift = '<path d="M ' + opened + ' ' + baseY.toFixed(2) +
+        ' C ' + opened + ' ' + (baseY + dir * span * 0.55).toFixed(2) +
+        ', ' + (opened + span * 0.35).toFixed(2) + ' ' + y +
+        ', ' + (opened + span * 0.85).toFixed(2) + ' ' + y + '" ' +
+        'fill="none" stroke="' + (isPruned ? 'var(--tl-branch-pruned)' : 'var(--tl-branch)') + '" ' +
+        'stroke-width="2.2" stroke-linecap="round"/>';
+      out += lift;
+
+      out += '<line x1="' + opened + '" y1="' + y + '" x2="' + end + '" y2="' + y +
+             '" stroke="' + (isPruned ? 'var(--tl-branch-pruned)' : 'var(--tl-branch)') +
+             '" stroke-width="2.2" stroke-linecap="round"' +
+             (isPruned ? ' stroke-dasharray="5 5" opacity="0.8"' : '') + '/>';
+
       if (isPruned) {
-        out += '<line x1="' + (end - PRUNE_MARK) + '" y1="' + (y - PRUNE_MARK) + '" x2="' + (end + PRUNE_MARK) + '" y2="' + (y + PRUNE_MARK) + '" style="stroke:var(--vellum-signal)" stroke-width="2.6"/>';
-        out += '<line x1="' + (end - PRUNE_MARK) + '" y1="' + (y + PRUNE_MARK) + '" x2="' + (end + PRUNE_MARK) + '" y2="' + (y - PRUNE_MARK) + '" style="stroke:var(--vellum-signal)" stroke-width="2.6"/>';
-      } else if (lane !== 0) {
-        out += '<path d="M ' + end + ' ' + y + ' C ' + (end + NODE_HALF) + ' ' + y +
-               ', ' + (end + NODE_HALF) + ' ' + trunk + ', ' + (end + NODE_INSET) + ' ' + trunk +
-               '" fill="none" style="stroke:var(--vellum-line)" stroke-width="2"/>';
+        out += '<line x1="' + (end - PRUNE_MARK) + '" y1="' + (y - PRUNE_MARK) +
+               '" x2="' + (end + PRUNE_MARK) + '" y2="' + (y + PRUNE_MARK) +
+               '" stroke="var(--tl-branch-pruned)" stroke-width="2.4"/>';
+        out += '<line x1="' + (end - PRUNE_MARK) + '" y1="' + (y + PRUNE_MARK) +
+               '" x2="' + (end + PRUNE_MARK) + '" y2="' + (y - PRUNE_MARK) +
+               '" stroke="var(--tl-branch-pruned)" stroke-width="2.4"/>';
+      } else {
+        /* A running thread curves back into the main line, closing the loop. */
+        out += '<path d="M ' + end + ' ' + y +
+          ' C ' + (end + span * 0.35).toFixed(2) + ' ' + y +
+          ', ' + end + ' ' + trunkAt(end) + ', ' + end + ' ' + trunkAt(end).toFixed(2) + '" ' +
+          'fill="none" stroke="var(--tl-branch)" stroke-width="2.2" stroke-linecap="round"/>';
       }
     });
 
     panels.forEach(function (p, i) {
       var x = p.offsetLeft - o0 - NODE_INSET;
-      var y = yOf(panelLane(p));
+      var lane = panelLane(p);
+      var y = lane === 0 ? trunkAt(x) : yOf(lane);
       var isCur = i === current;
       var closed = p.classList.contains('pq-panel--pruned');
+      var onTrunk = lane === 0;
 
       out += '<g class="pq-node' + (isCur ? ' is-cur' : '') + '" data-node="' + i + '">';
+      if (onTrunk) {
+        /* On the main line the node is a bright ring on the waveform. */
+        out += '<circle cx="' + x + '" cy="' + y.toFixed(2) + '" r="' + (NODE_RING_R + 3) +
+               '" fill="var(--tl-trunk-halo)" opacity="0.55"/>';
+      }
       out += '<rect x="' + (x - NODE_QUARTER) + '" y="' + (y - NODE_QUARTER) +
              '" width="' + NODE_HALF + '" height="' + NODE_HALF + '" ' +
-             'transform="rotate(45 ' + x + ' ' + y + ')" ' +
-             'style="fill:' + (closed ? 'var(--vellum-signal)' : 'var(--vellum-brass)') + '"/>';
-      out += '<circle cx="' + x + '" cy="' + y + '" r="' + NODE_RING_R + '" fill="none" ' +
-             'style="stroke:var(--vellum-brass)" stroke-width="1"/>';
+             'transform="rotate(45 ' + x + ' ' + y.toFixed(2) + ')" ' +
+             'fill="' + (closed ? 'var(--tl-branch-pruned)' : (onTrunk ? 'var(--tl-trunk)' : 'var(--tl-branch)')) + '"/>';
+      out += '<circle cx="' + x + '" cy="' + y.toFixed(2) + '" r="' + NODE_RING_R + '" fill="none" ' +
+             'stroke="' + (onTrunk ? 'var(--tl-trunk)' : 'var(--tl-branch)') + '" stroke-width="1"/>';
       out += '</g>';
     });
 
@@ -2044,8 +2108,6 @@
 
     return { init: initTimeline };
   }
-
-
 
   function createPalette() {
   function initPalette() {

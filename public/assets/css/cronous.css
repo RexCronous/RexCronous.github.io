@@ -54,6 +54,14 @@
   --vellum-brass:  #7A5A1F;
   --vellum-signal: #2E5F8A;
   --vellum-line:   #C9BFA6;
+  /* Journey timeline. The main line is cool blue-white and branches amber,
+     per the brief: on the cream chapter the "glow" has to read as ink bleed
+     rather than bloom, so the halo layers are low-alpha steel, not light. */
+  --tl-trunk:        #2C4C6B;
+  --tl-trunk-glow:   #7FA3C4;
+  --tl-trunk-halo:   #A8C4DC;
+  --tl-branch:       #A9761C;
+  --tl-branch-pruned:#7C3A2E;
 
   --display: 'Instrument', Georgia, 'Times New Roman', serif;
   --body: 'Inter', -apple-system, system-ui, sans-serif;
