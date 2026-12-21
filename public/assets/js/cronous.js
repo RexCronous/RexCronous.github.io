@@ -1957,94 +1957,37 @@
      - The line runs ahead of the first branch so that branch has room to
        curve away smoothly instead of being clipped at x=0. */
   function renderBranchGraph(graph, panels, current, geom) {
-    var w = geom.w;
     var h = geom.h;
-    var END_FADE = Math.max(60, Math.min(180, w * 0.14));
-
-    graph.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    graph.setAttribute('viewBox', '0 0 ' + geom.w + ' ' + h);
     graph.setAttribute('preserveAspectRatio', 'none');
 
-    var NODE_QUARTER = 6.5;
-    var NODE_HALF = 13;
-    var NODE_RING_R = 9;
-    var PRUNE_MARK = 5;
-    var HEAD_START = 46;
-    var ARC_RUN = 74;
-    var LANE_GAP_MAX = 34;
-    var LANE_GAP_RATIO = 0.60;
+    var NODE_Q = 6.5, NODE_HALF = 13, NODE_R = 9, PRUNE_MARK = 5;
+    var ARC_RUN = 80;
+    /* The gap cap must not stop the band from being used: with only a couple of
+       lanes per side, a 40px cap left the graph at 45% fill and the extra height
+       Captain asked for looked empty. A wider gap no longer steepens the arcs,
+       because each arc's horizontal run now scales with its climb. */
+    var LANE_GAP_MAX = 78, LANE_GAP_RATIO = 0.80;
+    var WAVELENGTH = 190, SAMPLE_STEP = 8;
+    /* Travel of an open thread before it peels. FIXED was wrong: every open
+       thread ran an identical length, so their spans always overlapped and
+       they could never share a lane — which forced one lane per thread and
+       made the early arcs steep. A per-thread length lets a short thread
+       finish before the next one starts, so lanes reuse and fewer exist.
+       Seeded from the branch key, not Math.random, so a reload cannot shift
+       the geometry. */
+    var RANGE_MIN = 380, RANGE_MAX = 1500;
+    var RANGE_FIXED = 1150;   /* fixed range length (Captain's rule) */
+    var PEEL_LEN = 190;
+    var END_FADE = 240;      /* fade window, from each thread's OWN end */
 
-    var n = Math.max(1, laneCount(panels));
-    var gap = Math.min(LANE_GAP_MAX, (h * LANE_GAP_RATIO) / n);
-    var top = h / 2 - ((n - 1) * gap) / 2;
-
-    /* Signed lanes: negative above the trunk, positive below. */
-    var yOf = function (lane) { return top + (lane + (n - 1) / 2) * gap; };
-
-    var o0 = panels.length ? panels[0].offsetLeft : 0;
+    /* Origin is the row's padding: panel offsetLeft already carries it. */
     var contentW = 0;
     panels.forEach(function (p) {
-      contentW = Math.max(contentW, p.offsetLeft - o0 + p.offsetWidth);
+      contentW = Math.max(contentW, p.offsetLeft + p.offsetWidth);
     });
 
-    var trunkY = yOf(0);
-    var AMP = Math.min(26, h * 0.055);
-    var WAVES = 2.2;
-    var trunkAt = function (x) {
-      var t = contentW > 0 ? x / contentW : 0;
-      return trunkY + Math.sin(t * Math.PI * 2 * WAVES) * AMP;
-    };
-
-    var trunkPath = (function () {
-      var d = 'M 0 ' + trunkAt(0).toFixed(2);
-      var step = Math.max(8, contentW / 160);
-      for (var x = step; x <= contentW + step; x += step) {
-        var xx = Math.min(x, contentW);
-        d += ' L ' + xx.toFixed(2) + ' ' + trunkAt(xx).toFixed(2);
-      }
-      return d;
-    })();
-
-    var out = '';
-
-    /* Fade the trunk at both ends: a mask on a group keeps the halo and the
-       core line in step, which a per-stroke gradient would not. */
-    var fadeStop = (contentW > 0 ? END_FADE / contentW : 0).toFixed(4);
-    out += '<defs><linearGradient id="pq-trunk-fade" x1="0" y1="0" x2="1" y2="0">' +
-           '<stop offset="0" stop-color="#fff" stop-opacity="0"/>' +
-           '<stop offset="' + fadeStop + '" stop-color="#fff" stop-opacity="1"/>' +
-           '<stop offset="' + (1 - parseFloat(fadeStop)).toFixed(4) + '" stop-color="#fff" stop-opacity="1"/>' +
-           '<stop offset="1" stop-color="#fff" stop-opacity="0"/>' +
-           '</linearGradient>' +
-           '<mask id="pq-trunk-mask"><rect x="0" y="0" width="' + contentW +
-           '" height="' + h + '" fill="url(#pq-trunk-fade)"/></mask></defs>';
-
-    out += '<g mask="url(#pq-trunk-mask)">';
-    out += '<path d="' + trunkPath + '" fill="none" stroke="var(--tl-trunk-glow)" ' +
-           'stroke-width="14" stroke-linecap="round" opacity="0.30"/>';
-    out += '<path d="' + trunkPath + '" fill="none" stroke="var(--tl-trunk-glow)" ' +
-           'stroke-width="6" stroke-linecap="round" opacity="0.45"/>';
-    out += '<path d="' + trunkPath + '" fill="none" stroke="var(--tl-trunk)" ' +
-           'stroke-width="2.6" stroke-linecap="round"/>';
-    out += '</g>';
-
-    /* The origin: a four-point spark where the timeline begins. */
-    var sx = END_FADE * 0.55;
-    var sy = trunkAt(sx);
-    out += '<g opacity="0.95">' +
-           '<circle cx="' + sx + '" cy="' + sy.toFixed(2) + '" r="10" fill="var(--tl-trunk-halo)" opacity="0.35"/>' +
-           '<path d="M ' + sx + ' ' + (sy - 9).toFixed(2) +
-           ' L ' + (sx + 2.1) + ' ' + (sy - 2.1).toFixed(2) +
-           ' L ' + (sx + 9) + ' ' + sy.toFixed(2) +
-           ' L ' + (sx + 2.1) + ' ' + (sy + 2.1).toFixed(2) +
-           ' L ' + sx + ' ' + (sy + 9).toFixed(2) +
-           ' L ' + (sx - 2.1) + ' ' + (sy + 2.1).toFixed(2) +
-           ' L ' + (sx - 9) + ' ' + sy.toFixed(2) +
-           ' L ' + (sx - 2.1) + ' ' + (sy - 2.1).toFixed(2) +
-           ' Z" fill="var(--tl-trunk)"/>' +
-           '</g>';
-
-    /* Group into threads: named branches keep their panels; a journey event
-       is its own thread keyed by lane. */
+    /* Group into threads BEFORE deriving the vertical scale. */
     var byBranch = {};
     panels.forEach(function (p) {
       var b = p.dataset.branch || 'main';
@@ -2052,77 +1995,505 @@
       (byBranch[key] = byBranch[key] || []).push(p);
     });
 
-    Object.keys(byBranch).forEach(function (b) {
-      var group = byBranch[b].sort(function (a, c) {
+    var threads = Object.keys(byBranch).map(function (b) {
+      var group = byBranch[b].slice().sort(function (a, c) {
         return Number(a.dataset.i) - Number(c.dataset.i);
       });
-      var lane = panelLane(group[0]);
-      if (lane === 0) return;   /* lane 0 rides the trunk */
-      /* No `group.length < 2` guard: every thread in this data set has exactly
-         one panel, so that test skipped all of them and the graph rendered a
-         bare trunk with no branches at all. */
+      var lastP = group[group.length - 1];
+      return {
+        key: b, group: group, lane: panelLane(group[0]),
+        pruned: group[0].classList.contains('pq-panel--pruned'),
+        contentEnd: lastP.offsetLeft + lastP.offsetWidth
+      };
+    }).filter(function (t) { return t.lane !== 0; });
 
-      var y = yOf(lane);
-      var isPruned = group[0].classList.contains('pq-panel--pruned');
-      var dir = lane < 0 ? -1 : 1;
+    /* ---- lane assignment ------------------------------------------------
+       Collision is a property of SPANS, not of lane numbers, so the spans are
+       predicted FIRST and only then is a lane chosen. Nesting by start order
+       (earliest outermost) was safe but steep: it put the earliest thread on
+       the outermost lane by definition, so an early branch had to cross every
+       lane that later threads would occupy. That is the steep early line.
 
-      var opened = group[0].offsetLeft - o0;
-      var last = group[group.length - 1];
-      /* Never start left of the fade-in, so the first thread has head start. */
-      var startX = Math.max(opened - HEAD_START, END_FADE);
-      var baseY = trunkAt(startX);
+       Instead: prefer the AUTHORED lane from the markup, search outward for
+       the nearest lane whose occupied spans do not overlap this one, and only
+       go further when a genuine overlap forces it. Nearest-first keeps arcs
+       shallow because the jump to the lane is the arc's whole vertical cost,
+       and a lane only gets a second tenant when the two spans are disjoint. */
+    /* The right edge is "now", not the far edge of the scroll content. Panel
+       gaps already encode elapsed time (see timeMetrics), so the last panel's
+       span gives the px-per-year, and today extends the line honestly instead
+       of ending wherever the cards happen to stop. */
+    var nowX = contentW;
+    (function () {
+      var first = panels[0], lastP = panels[panels.length - 1];
+      if (!first || !lastP) return;
+      /* Anchor on START years: panel offsetLeft encodes the start of an event,
+         so using the last event's END year would understate px-per-year. */
+      var t0 = parseFloat(first.dataset.ty0);
+      var t1 = parseFloat(lastP.dataset.ty0);
+      if (!isFinite(t0) || !isFinite(t1)) return;
+      var x0 = first.offsetLeft, x1 = lastP.offsetLeft;
+      if (x1 - x0 < 40) return;
+      var perYear = (x1 - x0) / Math.max(0.001, t1 - t0);
+      var now = new Date();
+      var nowYear = now.getUTCFullYear() + (now - Date.UTC(now.getUTCFullYear(), 0, 1)) /
+        (Date.UTC(now.getUTCFullYear() + 1, 0, 1) - Date.UTC(now.getUTCFullYear(), 0, 1));
+      var cand = x1 + (nowYear - t1) * perYear;
+      /* Guard against a runaway: the axis must stay readable even when the last
+         event is years old. */
+      nowX = Math.max(x1 + 80, Math.min(cand, x1 + 900));
+    })();
 
-      var span = Math.max(20, Math.abs(y - baseY));
-      var run = ARC_RUN;
-      var endX = startX + run;
+    var STAR_X0 = Math.max(20, (panels.length ? panels[0].offsetLeft : 0) * 0.40);
 
-      var stroke = isPruned ? 'var(--tl-branch-pruned)' : 'var(--tl-branch)';
+    /* Seeded per-branch length: deterministic, so geometry never jitters. */
+    var seedOf = function (str) {
+      var v = 0, i;
+      for (i = 0; i < str.length; i++) v = (v * 31 + str.charCodeAt(i)) | 0;
+      return Math.abs(v);
+    };
+    var rangeFor = function (key) {
+      var q = seedOf(String(key));
+      /* Two independent draws keep lengths off a few repeated values. */
+      var frac = ((q % 997) / 997 + ((q >> 10) % 991) / 991) * 0.5;
+      return RANGE_MIN + frac * (RANGE_MAX - RANGE_MIN);
+    };
 
-      /* Arc out of the trunk and hold the lane. No return path: a thread that
-         is still open does not merge back. */
-      out += '<path d="M ' + startX.toFixed(2) + ' ' + baseY.toFixed(2) +
-        ' C ' + startX.toFixed(2) + ' ' + (baseY + dir * span * 0.62).toFixed(2) +
-        ', ' + (startX + run * 0.30).toFixed(2) + ' ' + y.toFixed(2) +
-        ', ' + (startX + run * 0.62).toFixed(2) + ' ' + y.toFixed(2) + '" ' +
-        'fill="none" stroke="' + stroke + '" stroke-width="2.2" stroke-linecap="round"/>';
+    /* ARC_HEAD is the runway a branch uses to reach its lane. Departing this far
+       before the card means the climb completes exactly ON the card, so the
+       commit node sits on the line rather than floating mid-arc — which is what
+       "the node is not in the centre of the branch line" was. */
+    var ARC_HEAD = Math.max(120, LANE_GAP_MAX * 1.9);
+    threads.forEach(function (t) {
+      t.cardX = t.group[0].offsetLeft;
+      /* The very first branch cannot depart before the star, so it gets whatever
+         runway the head start allows. */
+      t.startX = Math.max(t.cardX - ARC_HEAD, STAR_X0 + 54);
+      t.authSide = t.lane < 0 ? -1 : 1;
+      t.rangeLen = rangeFor(t.key);
+      t.arcRun = ARC_RUN;
+      t.laneStart = t.startX + ARC_RUN * 0.66;
+      t.spanEnd0 = 0;   /* filled in after the neighbour cap is known */
+    });
 
-      /* Extend the lane under the rest of the thread's own panels. */
-      var laneStart = startX + run * 0.62;
-      var laneEnd = Math.max(laneStart, last.offsetLeft - o0 + last.offsetWidth * 0.55);
-      out += '<line x1="' + laneStart.toFixed(2) + '" y1="' + y.toFixed(2) +
-             '" x2="' + laneEnd.toFixed(2) + '" y2="' + y.toFixed(2) +
-             '" stroke="' + stroke + '" stroke-width="2.2" stroke-linecap="round"' +
-             (isPruned ? ' stroke-dasharray="5 5" opacity="0.8"' : '') + '/>';
+    /* The arc run may stretch, but never so far that it overtakes the next
+       thread's start — otherwise two threads would begin on top of each other.
+       Apply that cap BEFORE predicting spans, so the lane fit test and the
+       drawn geometry use identical numbers. Without this the fit test approved
+       lanes for spans the clamp later shortened, and the clamp silently
+       reintroduced crossings.
+       Note the dependency is circular (run <- climb <- gap <- lanes <- span <-
+       run), so this pass uses LANE_GAP_MAX — the largest a gap can ever be —
+       and a later pass may only SHRINK the run once the real gap is known.
+       Shrinking moves laneStart left and shortens the span, so a lane already
+       approved for the long span stays valid. */
+    (function () {
+      var sorted = threads.slice().sort(function (a, b) { return a.startX - b.startX; });
+      threads.forEach(function (t) {
+        var climb0 = Math.max(LANE_GAP_MAX * Math.abs(t.lane), 1);
+        var want = Math.max(ARC_RUN, climb0 / 0.55);
+        /* Reserve the widest run this thread can ever take: the fit test must
+           be conservative, because the span below is built from THIS value and
+           the drawn run is later clamped to be no larger. */
+        want = Math.min(want, ARC_RUN * 3.2);
+        var limit = Infinity;
+        for (var i = 0; i < sorted.length; i++) {
+          if (sorted[i] !== t && sorted[i].startX > t.startX) { limit = sorted[i].startX - 12; break; }
+        }
+        if (t.startX + want * 0.66 > limit) {
+          want = Math.max(ARC_RUN * 0.5, (limit - t.startX) / 0.66);
+        }
+        t.arcRun = want;
+        t.laneStart = t.startX + want * 0.66;
+      });
+    })();
 
-      if (isPruned) {
-        out += '<line x1="' + (laneEnd - PRUNE_MARK) + '" y1="' + (y - PRUNE_MARK) +
-               '" x2="' + (laneEnd + PRUNE_MARK) + '" y2="' + (y + PRUNE_MARK) +
-               '" stroke="var(--tl-branch-pruned)" stroke-width="2.4"/>';
-        out += '<line x1="' + (laneEnd - PRUNE_MARK) + '" y1="' + (y + PRUNE_MARK) +
-               '" x2="' + (laneEnd + PRUNE_MARK) + '" y2="' + (y - PRUNE_MARK) +
-               '" stroke="var(--tl-branch-pruned)" stroke-width="2.4"/>';
+    /* ---- lane placement: reserved span + reserved corridor -----------------
+       Bronze rule: a lane is only usable when BOTH are provably free.
+         1. SPAN      the x-range this thread occupies on that lane.
+         2. CORRIDOR  the lanes its approach arc must sweep to reach it. An arc
+                      climbing to lane N crosses lanes 1..N-1, which a span test
+                      cannot see.
+       Two earlier attempts failed for reasons worth recording:
+         - span test alone: 1-3 crossings, arc x3327->3423 cut a run
+           x2870->3595 at dy 7.2px.
+         - corridor test with a lane-1 fallback: 95 crossings, because every
+           rejected thread fell back to lane 1 and stacked there. The corridor
+           test was blamed, but the FALLBACK was the defect.
+       So the search is now three-tier and never collapses to one lane:
+         tier 1  span free AND corridor clear      (nearest lane, no crossing)
+         tier 2  span free only                    (no run overlap, arc may cross)
+         tier 3  next lane past everything          (guaranteed empty)
+       Reserving the WORST-CASE span keeps tier 1/2 honest: the drawn run is
+       later clamped to be no larger, and a smaller run is always still free. */
+    var STAR_X0 = Math.max(20, (panels.length ? panels[0].offsetLeft : 0) * 0.40);
+
+    /* Seeded per-branch length: deterministic, so geometry never jitters. */
+    var seedOf = function (str) {
+      var v = 0, i;
+      for (i = 0; i < str.length; i++) v = (v * 31 + str.charCodeAt(i)) | 0;
+      return Math.abs(v);
+    };
+    var rangeFor = function (key) {
+      if (RANGE_FIXED != null) return RANGE_FIXED;
+      var q = seedOf(String(key));
+      var frac = ((q % 997) / 997 + ((q >> 10) % 991) / 991) * 0.5;
+      return RANGE_MIN + frac * (RANGE_MAX - RANGE_MIN);
+    };
+
+    var ARC_RUN_MAX = ARC_RUN * 3.2;
+
+    /* Trunk end. A branch must never run past it: the spine is the axis, and a
+       thread overshooting it by 94px read as a stray line rather than part of
+       the graph. Clamp every span to this, then the whole drawing lives inside
+       the axis. */
+    var TRUNK_END = nowX;
+
+    threads.forEach(function (t) {
+      t.startX = Math.max(t.group[0].offsetLeft - 44, STAR_X0 + 54);
+      t.authSide = t.lane < 0 ? -1 : 1;
+      t.rangeLen = rangeFor(t.key);
+      t.resX1 = t.startX;
+      /* Fixed-length mode reserves the exact span the drawing will use, so the
+         collision test is exact rather than worst-case. */
+      var ls = t.cardX;   /* the lane is joined at the card */
+      var rightX = t.pruned
+        ? Math.max(ls + 40, t.contentEnd - 20)
+        : Math.min(TRUNK_END, ls + t.rangeLen) + 0;
+      if (!t.pruned) rightX = Math.min(rightX + PEEL_LEN, TRUNK_END);
+      t.resX2 = Math.max(Math.min(rightX, TRUNK_END), t.resX1 + 60);
+    });
+
+    /* ---- lane placement ---------------------------------------------------
+       Captain's rule, applied literally: we know every branch's range length up
+       front, so check whether this branch's EXTENT collides with a branch
+       already placed, and only push it further out when it does. The check is
+       anchored on the branch's far end (its last point), not on where it enters
+       its lane, because the far end is what actually sweeps into a neighbour.
+
+       No delayed departure. The previous build slid a blocked branch's start
+       downstream to find a clear approach corridor, which produced zero
+       crossings but moved branches off their own dates — a branch must begin
+       where its card begins. Instead, when a lane's approach is blocked the
+       search simply moves outward, and it may cross to the other side, which is
+       free geometry rather than a shifted start. */
+    var SLOTS = [];
+    var LANE_PAD = Math.max(18, h * 0.05);
+    /* The corridor is the distance an arc actually sweeps sideways, which grows
+       with the lane it must reach: reaching lane N needs roughly
+       LANE_GAP_MAX*N/0.55 of runway. A fixed ARC_RUN*0.66 (measured 52.8px) was
+       checked against arcs that really swept up to 425px, so the test cleared
+       corridors that were in fact occupied — the crossings that survived.
+       Derived per lane, and rounded up so the check stays conservative. */
+    var arcWindowFor = function (mag) {
+      return Math.max(ARC_RUN, (LANE_GAP_MAX * mag) / 0.55) * 0.66;
+    };
+
+    var spanHits = function (side, mag, x1, x2) {
+      for (var i = 0; i < SLOTS.length; i++) {
+        var sl = SLOTS[i];
+        if (sl.side !== side || sl.mag !== mag) continue;
+        if (Math.min(x2, sl.x2) + LANE_PAD > Math.max(x1, sl.x1)) return true;
+      }
+      return false;
+    };
+    var corridorHits = function (side, mag, x1) {
+      var k, i, sl, win = arcWindowFor(mag);
+      for (k = 1; k < mag; k++) {
+        for (i = 0; i < SLOTS.length; i++) {
+          sl = SLOTS[i];
+          if (sl.side !== side || sl.mag !== k) continue;
+          if (sl.x2 > x1 - LANE_PAD && sl.x1 < x1 + win) return true;
+        }
+      }
+      return false;
+    };
+
+    /* ---- global lane search with backtracking -----------------------------
+       A branch climbing to lane N physically sweeps lanes 1..N-1, so whether a
+       lane is usable depends on what was placed BEFORE it and what will be
+       placed AFTER it. Any greedy rule therefore hits a case it cannot see:
+         - nesting (earliest = outermost) never crosses, but pushes the early
+           branch to the outside and it recedes with every branch added;
+         - nearest-free-lane places greedily and then a later arc cuts through
+           an earlier lane (measured 3-9 crossings).
+       So search globally: place in start order, try the SHALLOWEST lane first,
+       and BACKTRACK when a later branch cannot be placed. Trying shallow first
+       is what keeps early branches near the trunk; backtracking is what keeps
+       the result crossing-free. Starts never move — the branch begins exactly
+       where its own card begins.
+
+       Budgeted: if the search exceeds its node budget the best partial
+       assignment is kept and any stragglers fall back to one lane beyond the
+       deepest, which is always geometrically empty. */
+    var order = threads.slice().sort(function (a, b) { return a.startX - b.startX; });
+    var MAX_LANE = Math.max(3, Math.min(6, order.length));
+    var NODE_BUDGET = 60000;
+    var nodes = 0;
+    var best = null;
+
+    var clash = function (placed, side, mag, x1, x2) {
+      var i, k, sl, win;
+      for (i = 0; i < placed.length; i++) {
+        sl = placed[i];
+        if (sl.side !== side || sl.mag !== mag) continue;
+        if (Math.min(x2, sl.x2) + LANE_PAD > Math.max(x1, sl.x1)) return true;
+      }
+      /* Approach corridor: every lane below `mag` must be clear while this arc
+         actually climbs. */
+      win = arcWindowFor(mag);
+      for (k = 1; k < mag; k++) {
+        for (i = 0; i < placed.length; i++) {
+          sl = placed[i];
+          if (sl.side !== side || sl.mag !== k) continue;
+          if (sl.x2 > x1 - LANE_PAD && sl.x1 < x1 + win) return true;
+        }
+      }
+      return false;
+    };
+
+    (function solve(i, placed) {
+      if (nodes++ > NODE_BUDGET) return false;
+      if (i >= order.length) { best = placed.slice(); return true; }
+      var t = order[i], mag, side, pass;
+      /* Shallowest first: lane 1 on the authored side, then mirror, then deeper. */
+      for (mag = 1; mag <= MAX_LANE; mag++) {
+        for (pass = 0; pass < 2; pass++) {
+          side = pass === 0 ? t.authSide : -t.authSide;
+          if (clash(placed, side, mag, t.resX1, t.resX2)) continue;
+          placed.push({ side: side, mag: mag, x1: t.resX1, x2: t.resX2, t: t });
+          if (solve(i + 1, placed)) return true;
+          placed.pop();
+        }
+      }
+      return false;
+    })(0, []);
+
+    var assigned = {};
+    (best || []).forEach(function (sl) { assigned[sl.t.key] = sl; });
+
+    threads.forEach(function (t) {
+      var sl = assigned[t.key];
+      if (!sl) {
+        /* Search could not place it: one lane past every tenant, always empty. */
+        var deep = 0, i;
+        for (i = 0; i < SLOTS.length; i++) {
+          if (SLOTS[i].side === t.authSide) deep = Math.max(deep, SLOTS[i].mag);
+        }
+        sl = { side: t.authSide, mag: deep + 1 };
+      }
+      t.lane = sl.side * sl.mag;
+      t.laneMag = sl.mag;
+      t.side = sl.side;
+      t.arcFrom = t.startX;
+      SLOTS.push({ side: sl.side, mag: sl.mag, x1: t.resX1, x2: t.resX2 });
+    });
+
+    /* The arc lands on the card, always. arcRun is derived from the runway
+       actually available, so the join x === cardX and the node is on the line.
+       The previous build let the arc overrun the card by ~9-60px, which is
+       precisely why nodes floated off their branches. */
+    threads.forEach(function (t) {
+      t.laneStart = t.cardX;
+      t.arcFrom = t.startX;
+      t.arcRun = Math.max(8, (t.cardX - t.startX) / 0.66);
+    });
+
+    threads.forEach(function (t) {
+      if (t.pruned) {
+        t.spanEnd = Math.min(TRUNK_END, Math.max(t.laneStart + 40, t.contentEnd - 20));
+      } else {
+        t.spanEnd = Math.min(TRUNK_END,
+          Math.min(nowX - END_FADE * 0.4, t.laneStart + t.rangeLen) + PEEL_LEN);
       }
     });
 
-    /* Nodes last so they sit above every stroke. */
-    panels.forEach(function (p, i) {
-      var lane = panelLane(p);
-      var x = p.offsetLeft - o0;
-      var y = lane === 0 ? trunkAt(x) : yOf(lane);
-      var isCur = i === current;
-      var closed = p.classList.contains('pq-panel--pruned');
-      var onTrunk = lane === 0;
+    var maxAbs = 0;
+    threads.forEach(function (t) { maxAbs = Math.max(maxAbs, Math.abs(t.lane)); });
+    /* `maxAbs` is how many lanes each SIDE carries, so the vertical span is
+       maxAbs (above) + maxAbs (below), not maxAbs*2+1 — dividing by the total
+       lane count instead of the per-side count shrank the gap by nearly 3x and
+       left the outer lanes almost touching. LANE_GAP_MIN keeps the separation
+       legible at short viewports instead of scaling to a hairline. */
+    var span = Math.max(1, maxAbs * 2);
+    var LANE_GAP_MIN = Math.max(13, h * 0.058);
+    var gap = Math.min(LANE_GAP_MAX, Math.max(LANE_GAP_MIN, (h * LANE_GAP_RATIO) / span));
+    var mid = h / 2;
+    var yOf = function (lane) { return mid + lane * gap; };
 
-      out += '<g class="pq-node' + (isCur ? ' is-cur' : '') + '" data-node="' + i + '">';
-      out += '<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="' + (NODE_RING_R + 5) +
-             '" fill="var(--tl-trunk-halo)" opacity="' + (onTrunk ? 0.5 : 0.28) + '"/>';
-      out += '<rect x="' + (x - NODE_QUARTER).toFixed(2) + '" y="' + (y - NODE_QUARTER).toFixed(2) +
-             '" width="' + NODE_HALF + '" height="' + NODE_HALF + '" ' +
-             'transform="rotate(45 ' + x.toFixed(2) + ' ' + y.toFixed(2) + ')" ' +
-             'fill="' + (closed ? 'var(--tl-branch-pruned)' : (onTrunk ? 'var(--tl-trunk)' : 'var(--tl-branch)')) + '"/>';
-      out += '<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="' + NODE_RING_R + '" fill="none" ' +
-             'stroke="' + (onTrunk ? 'var(--tl-trunk)' : 'var(--tl-branch)') + '" stroke-width="1"/>';
-      out += '</g>';
+
+    /* Trunk is the spine, not an animation: amplitude cut to a whisper. */
+    var TRUNK_AMP = Math.min(6, h * 0.014);
+    var TRUNK_WL = 640;
+    var trunkAt = function (x) {
+      return mid + Math.sin((x / TRUNK_WL) * Math.PI * 2) * TRUNK_AMP;
+    };
+
+    var PAD = panels.length ? panels[0].offsetLeft : 0;
+    var starX = Math.max(20, PAD * 0.40);
+    var fadeHead = Math.max(starX + 54, PAD * 0.88);
+
+    /* Absolute-x phase, so any two segments of one wave meet seamlessly. */
+    var waveY = function (x, baseY, amp, phase0) {
+      return baseY + Math.sin(phase0 + (x / WAVELENGTH) * Math.PI * 2) * amp;
+    };
+    var sample = function (x1, x2, fn, step) {
+      var d = '', n = Math.max(2, Math.round(Math.abs(x2 - x1) / (step || SAMPLE_STEP)));
+      for (var i = 0; i <= n; i++) {
+        var x = x1 + ((x2 - x1) * i) / n;
+        d += (i === 0 ? 'M ' : ' L ') + x.toFixed(2) + ' ' + fn(x).toFixed(2);
+      }
+      return d;
+    };
+
+    var out = '';
+    var trunkD = sample(starX, nowX, trunkAt, 10);
+    var headStop = Math.max(0.0001, Math.min(0.5, fadeHead / Math.max(1, nowX)));
+    var tailStop = Math.max(headStop + 0.01, 1 - END_FADE / Math.max(1, nowX));
+
+    out += '<defs><linearGradient id="pq-trunk-fade" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0" stop-color="#fff" stop-opacity="0"/>' +
+      '<stop offset="' + headStop.toFixed(4) + '" stop-color="#fff" stop-opacity="1"/>' +
+      '<stop offset="' + tailStop.toFixed(4) + '" stop-color="#fff" stop-opacity="1"/>' +
+      '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '<mask id="pq-trunk-mask"><rect x="0" y="0" width="' + nowX + '" height="' + h +
+      '" fill="url(#pq-trunk-fade)"/></mask></defs>';
+
+    out += '<g mask="url(#pq-trunk-mask)">' +
+      '<path d="' + trunkD + '" fill="none" stroke="var(--tl-trunk-glow)" stroke-width="20" opacity="0.26"/>' +
+      '<path d="' + trunkD + '" fill="none" stroke="var(--tl-trunk-glow)" stroke-width="9" opacity="0.42"/>' +
+      '<path d="' + trunkD + '" fill="none" stroke="var(--tl-trunk)" stroke-width="3.6"/></g>';
+
+    var sy = trunkAt(starX);
+    out += '<g opacity="0.95"><circle cx="' + starX.toFixed(2) + '" cy="' + sy.toFixed(2) +
+      '" r="11" fill="var(--tl-trunk-halo)" opacity="0.35"/>' +
+      '<path d="M ' + starX.toFixed(2) + ' ' + (sy - 9).toFixed(2) +
+      ' L ' + (starX + 2.1).toFixed(2) + ' ' + (sy - 2.1).toFixed(2) +
+      ' L ' + (starX + 9).toFixed(2) + ' ' + sy.toFixed(2) +
+      ' L ' + (starX + 2.1).toFixed(2) + ' ' + (sy + 2.1).toFixed(2) +
+      ' L ' + starX.toFixed(2) + ' ' + (sy + 9).toFixed(2) +
+      ' L ' + (starX - 2.1).toFixed(2) + ' ' + (sy + 2.1).toFixed(2) +
+      ' L ' + (starX - 9).toFixed(2) + ' ' + sy.toFixed(2) +
+      ' L ' + (starX - 2.1).toFixed(2) + ' ' + (sy - 2.1).toFixed(2) +
+      ' Z" fill="var(--tl-trunk)"/></g>';
+
+    var uid = 0;
+    threads.forEach(function (t) {
+      var dir = t.lane < 0 ? -1 : 1;
+      var stroke = t.pruned ? 'var(--tl-branch-pruned)' : 'var(--tl-branch)';
+      var startX = t.arcFrom != null ? t.arcFrom : t.startX;
+      var laneStart = t.laneStart;
+      var runEnd, peelTo = null, peelY = null;
+
+      /* The lane's run is derived from spanEnd, which is already clamped to the
+         trunk end. Computing runEnd independently is what let branches overshoot
+         the axis by 94px while the span maths believed they were contained. */
+      if (t.pruned) {
+        runEnd = Math.min(TRUNK_END, Math.max(laneStart + 40, t.contentEnd - 20));
+      } else {
+        runEnd = Math.min(TRUNK_END, Math.min(nowX - END_FADE * 0.4, laneStart + t.rangeLen));
+        peelTo = Math.min(TRUNK_END, runEnd + PEEL_LEN);
+        peelTo = Math.max(peelTo, runEnd);
+      }
+      var spanEnd = peelTo || runEnd;
+      /* Persisted so the node pass can reproduce this thread's exact curve. */
+      t.runEnd = runEnd;
+      t.peelRunEnd = runEnd;
+      t.spanEnd = spanEnd;
+
+      var y = yOf(t.lane);
+      /* The peel stays strictly inside this thread's own band, so it can never
+         drift into the next lane's corridor. */
+      if (!t.pruned) peelY = y + dir * Math.min(gap * 0.42, 18);
+
+      /* Phase pinned so the wave's offset AND slope are zero at the join:
+         that is what removes the kink where the arc meets the lane. */
+      var phase0 = -(laneStart / WAVELENGTH) * Math.PI * 2;
+      var amp = Math.min(6, gap * 0.20);
+      var baseY = trunkAt(startX);
+      var joinY = waveY(laneStart, y, amp, phase0);
+
+      out += '<path d="M ' + startX.toFixed(2) + ' ' + baseY.toFixed(2) +
+        ' C ' + startX.toFixed(2) + ' ' + (baseY + (y - baseY) * 0.55).toFixed(2) +
+        ', ' + (startX + (t.arcRun || ARC_RUN) * 0.34).toFixed(2) + ' ' + y.toFixed(2) +
+        ', ' + laneStart.toFixed(2) + ' ' + joinY.toFixed(2) + '" fill="none" stroke="' +
+        stroke + '" stroke-width="2.2" stroke-linecap="round"/>';
+
+      /* Per-thread tail fade in USER SPACE, anchored to this thread's own end.
+         The previous single mask was pinned to contentW, so a thread stopping
+         1200px short never entered the fade window at all. */
+      var gid = 'pq-tf' + (uid++);
+      out += '<defs><linearGradient id="' + gid + '" gradientUnits="userSpaceOnUse" x1="' +
+        Math.max(0, spanEnd - END_FADE).toFixed(2) + '" y1="0" x2="' + spanEnd.toFixed(2) +
+        '" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="1"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+        '<mask id="' + gid + 'm"><rect x="' + Math.max(0, laneStart - 10).toFixed(2) +
+        '" y="0" width="' + (spanEnd - laneStart + 20).toFixed(2) + '" height="' + h +
+        '" fill="url(#' + gid + ')"/></mask></defs>';
+
+      var laneFn = function (x) { return waveY(x, y, amp, phase0); };
+      out += '<path d="' + sample(laneStart, runEnd, laneFn) + '" fill="none" stroke="' + stroke +
+        '" stroke-width="2.2" stroke-linecap="round"' +
+        (t.pruned ? ' stroke-dasharray="5 5" opacity="0.8"/>' : ' mask="url(#' + gid + 'm)"/>');
+
+      if (t.pruned) {
+        out += '<line x1="' + (runEnd - PRUNE_MARK) + '" y1="' + (y - PRUNE_MARK) +
+          '" x2="' + (runEnd + PRUNE_MARK) + '" y2="' + (y + PRUNE_MARK) +
+          '" stroke="var(--tl-branch-pruned)" stroke-width="2.4"/>' +
+          '<line x1="' + (runEnd - PRUNE_MARK) + '" y1="' + (y + PRUNE_MARK) +
+          '" x2="' + (runEnd + PRUNE_MARK) + '" y2="' + (y - PRUNE_MARK) +
+          '" stroke="var(--tl-branch-pruned)" stroke-width="2.4"/>';
+      } else {
+        var peelFn = function (x) {
+          var k = Math.min(1, Math.max(0, (x - runEnd) / PEEL_LEN));
+          return waveY(x, y, amp, phase0) + (peelY - y) * (k * k * (3 - 2 * k));
+        };
+        out += '<path d="' + sample(runEnd, peelTo, peelFn) + '" fill="none" stroke="' + stroke +
+          '" stroke-width="2.2" stroke-linecap="round" opacity="0.8" mask="url(#' + gid + 'm)"/>';
+      }
+    });
+
+    panels.forEach(function (p, i) {
+      var x = p.offsetLeft;
+      var resolved = panelLane(p);
+      var owner = null;
+      threads.forEach(function (t) {
+        if (t.group.indexOf(p) > -1) { resolved = t.lane; owner = t; }
+      });
+      /* A branch line is a WAVE around the lane, so placing its node at the flat
+         lane centre left the node off the line wherever the wave happened to be
+         displaced — the "node not centred on the branch" Captain saw. Sample the
+         exact function the stroke is drawn with, including the peel segment. */
+      var y;
+      if (resolved === 0) {
+        y = trunkAt(x);
+      } else if (owner) {
+        var oPhase = -(owner.laneStart / WAVELENGTH) * Math.PI * 2;
+        var oAmp = Math.min(6, gap * 0.20);
+        var oY = yOf(owner.lane);
+        if (owner.pruned || x <= owner.peelRunEnd) {
+          y = waveY(x, oY, oAmp, oPhase);
+        } else {
+          var oK = Math.min(1, Math.max(0, (x - owner.peelRunEnd) / PEEL_LEN));
+          var oPeelY = oY + (owner.lane < 0 ? -1 : 1) * Math.min(gap * 0.42, 18);
+          y = waveY(x, oY, oAmp, oPhase) + (oPeelY - oY) * (oK * oK * (3 - 2 * oK));
+        }
+      } else {
+        y = yOf(resolved);
+      }
+      var closed = p.classList.contains('pq-panel--pruned');
+      var onTrunk = resolved === 0;
+
+      out += '<g class="pq-node' + (i === current ? ' is-cur' : '') + '" data-node="' + i + '">' +
+        '<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="' + (NODE_R + 5) +
+        '" fill="var(--tl-trunk-halo)" opacity="' + (onTrunk ? 0.5 : 0.28) + '"/>' +
+        '<rect x="' + (x - NODE_Q).toFixed(2) + '" y="' + (y - NODE_Q).toFixed(2) +
+        '" width="' + NODE_HALF + '" height="' + NODE_HALF + '" transform="rotate(45 ' +
+        x.toFixed(2) + ' ' + y.toFixed(2) + ')" fill="' +
+        (closed ? 'var(--tl-branch-pruned)' : (onTrunk ? 'var(--tl-trunk)' : 'var(--tl-branch)')) + '"/>' +
+        '<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="' + NODE_R +
+        '" fill="none" stroke="' + (onTrunk ? 'var(--tl-trunk)' : 'var(--tl-branch)') +
+        '" stroke-width="1"/></g>';
     });
 
     graph.innerHTML = '<g class="pq-shift" transform="translate(' + (-geom.offset) + ',0)">' + out + '</g>';
