@@ -3777,6 +3777,9 @@ html.js.skip-intro .hero-grid > .hero-col {
     width: var(--rail-w);
     padding-inline: clamp(0px, calc(var(--rail-w) * 0.07), 20px);
     padding-block: clamp(16px, 1.4vh, 26px) 18px;
+    background: linear-gradient(180deg, #121826 0%, #0C1019 100%);
+    border-right: 1px solid rgba(200, 164, 92, 0.30);
+    box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.55), 18px 0 46px rgba(0, 0, 0, 0.42);
   }
   .meridian.radial .radial-dial,
   .meridian.radial .radial-engine {
@@ -3807,8 +3810,9 @@ html.js.skip-intro .hero-grid > .hero-col {
   .meridian.radial {
     width: var(--handle-w);
     padding: 0;
-    background: transparent;
-    border-right: 0;
+    background: linear-gradient(180deg, #121826 0%, #0C1019 100%);
+    border-right: 1px solid rgba(200, 164, 92, 0.30);
+    box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.55), 18px 0 46px rgba(0, 0, 0, 0.42);
     pointer-events: none;
     overflow: visible;
   }
