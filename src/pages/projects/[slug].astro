@@ -62,9 +62,39 @@ const sec = () => String(n++).padStart(2, '0');
 ---
 
 <Base
-  title={`${r.name} — CRONOUS`}
+  title={`${r.name} — ${r.category} by Renza Syamdia Naufal`}
   description={r.thesis}
   active="catalogue"
+  ogType="article"
+  structuredData={{
+    '@context': 'https://schema.org',
+    '@type': 'CreativeWork',
+    name: r.name,
+    headline: `${r.name} — ${r.category}`,
+    description: r.thesis,
+    abstract: r.thesis,
+    about: r.category,
+    url: `https://cronous.my.id/projects/${slugOf(entry)}/`,
+    mainEntityOfPage: `https://cronous.my.id/projects/${slugOf(entry)}/`,
+    image: 'https://cronous.my.id/assets/img/og-card.jpg',
+    creativeWorkStatus:
+      r.status === 'live' ? 'Published' : r.status === 'dev' ? 'In development' : r.status === 'experimental' ? 'Experimental' : 'Planned',
+    author: {
+      '@type': 'Person',
+      name: 'Renza Syamdia Naufal',
+      url: 'https://cronous.my.id/',
+    },
+    creator: {
+      '@type': 'Person',
+      name: 'Renza Syamdia Naufal',
+      url: 'https://cronous.my.id/',
+    },
+    keywords: Object.values(r.technology)
+      .flatMap((v) => (Array.isArray(v) ? v.map((t) => t.name) : []))
+      .join(', '),
+    dateCreated: String(r.epoch),
+    inLanguage: 'en',
+  }}
 >
   <main class="dossier" id="main">
     <article class="wrap dossier-wrap">

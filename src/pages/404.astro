@@ -1,0 +1,36 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+
+const profileEntry = (await getCollection('profile')).find((p) => p.data.id === 'identity');
+const who = profileEntry.data.identity;
+---
+
+<Base
+  title={`Page not found — ${who.name}`}
+  description={`That address does not exist on ${who.system}. Back to the constellation.`}
+  noindex={true}
+>
+  <main class="dossier" id="main">
+    <article class="wrap dossier-wrap about-page">
+      <nav class="dossier-back" aria-label="Breadcrumb">
+        <a href="/">← Constellation</a>
+        <span class="dossier-back-sep" aria-hidden="true">/</span>
+        <span aria-current="page">Not found</span>
+      </nav>
+
+      <header class="dossier-head about-head">
+        <p class="dossier-kicker">Error 404</p>
+        <h1 class="dossier-title">This coordinate holds no star.</h1>
+        <p class="dossier-lede">
+          The address you followed is not on this map. It may have been renamed,
+          or it may never have existed. The constellation is still where it was.
+        </p>
+      </header>
+
+      <section class="dossier-section">
+        <a class="dossier-link" href="/">Return to the constellation →</a>
+      </section>
+    </article>
+  </main>
+</Base>

@@ -20,4 +20,4 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-Sitemap: https://cronous.my.id/sitemap.xml
+Sitemap: https://cronous.my.id/sitemap-index.xml

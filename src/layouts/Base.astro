@@ -12,7 +12,18 @@ const {
   active = '',
   image = 'https://cronous.my.id/assets/img/og-card.jpg',
   imageAlt = `${who.name} — ${who.system}`,
+  ogType = 'website',
+  structuredData = null,
+  noindex = false,
 } = Astro.props;
+
+// Canonical is derived from the build's own `site` plus the current pathname so
+// every page declares exactly one preferred URL. `trailingSlash: 'always'` in the
+// Astro config already guarantees the pathname arrives in the form the server
+// redirects to, so no normalisation is needed here. The 404 page is served from
+// arbitrary paths, so it has no canonical of its own: pointing one at /404/ would
+// advertise a URL that does not exist.
+const canonical = noindex ? null : new URL(Astro.url.pathname, Astro.site).href;
 
 const epochs = [
   { numeral: 'I',   name: 'Catalogue', href: '/#catalogue' },
@@ -38,12 +49,16 @@ const tangent = (deg) => {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{title}</title>
   <meta name="description" content={description} />
+  {canonical && <link rel="canonical" href={canonical} />}
+  {noindex && <meta name="robots" content="noindex, follow" />}
   <meta name="theme-color" content="#070A12" />
   <meta name="color-scheme" content="dark" />
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
-  <meta property="og:type" content="article" />
+  <meta property="og:type" content={ogType} />
+  <meta property="og:url" content={canonical} />
   <meta property="og:site_name" content={who.system} />
+  <meta property="og:locale" content="en_US" />
   <meta property="og:image" content={image} />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -52,6 +67,9 @@ const tangent = (deg) => {
   <meta name="twitter:title" content={title} />
   <meta name="twitter:description" content={description} />
   <meta name="twitter:image" content={image} />
+  {structuredData && (
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  )}
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="/assets/fonts/instrument-serif-roman.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />

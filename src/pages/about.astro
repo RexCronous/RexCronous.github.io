@@ -10,8 +10,34 @@ const edu = meta.education;
 ---
 
 <Base
-  title={`About — ${who.name}`}
-  description={`${who.name} — the person behind ${who.system}. Backend systems, persistent game worlds, and self-hosted infrastructure.`}
+  title={`About — ${who.name}, Fullstack Developer`}
+  description={`${who.name} — the person behind ${who.system}. Fullstack developer in Surabaya, Indonesia: backend systems, persistent game worlds, and self-hosted infrastructure.`}
+  ogType="profile"
+  structuredData={{
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: who.name,
+    alternateName: who.alias,
+    jobTitle: 'Fullstack Developer',
+    description: `${who.name} is a fullstack developer in Indonesia building payroll systems, persistent game worlds, and self-hosted infrastructure.`,
+    url: 'https://cronous.my.id/about/',
+    mainEntityOfPage: 'https://cronous.my.id/about/',
+    image: 'https://cronous.my.id/assets/img/og-card.jpg',
+    email: `mailto:${who.email}`,
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Surabaya',
+      addressRegion: 'East Java',
+      addressCountry: 'ID',
+    },
+    sameAs: [who.github],
+    knowsAbout: who.roles,
+    alumniOf: {
+      '@type': 'CollegeOrUniversity',
+      name: edu.institution,
+      alternateName: edu.institutionShort,
+    },
+  }}
 >
   <main class="dossier" id="main">
     <article class="wrap dossier-wrap about-page">
