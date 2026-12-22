@@ -179,6 +179,41 @@ const paletteData = paletteSections.concat(recordList.map((r) => ({
   href: recordHref(r),
 })));
 
+const serviceList = (await getCollection('services', ({ data }) => data.order))
+  .sort((a, b) => a.data.order - b.data.order);
+
+// Services occupy their own ring inside the constellation, because they are not
+// case files: no thesis, no challenge, no evidence. Placing them on a second
+// ring keeps the six project stars where NODE_POS puts them while making the
+// shape of the thing being run visible in the same view.
+// Services are scattered rather than ringed. A ring looks tidy but reads as one
+// object, and the pan gesture has nothing to discover. These offsets are
+// deliberately uneven and pushed well past the stage width, so reaching each
+// service means moving the field. The order is stable, so a star does not jump
+// between builds.
+const SVC_OFFSETS = [
+  { x:  -880, y:  -340 },  // Anti-Entropy
+  { x:   760, y:  -620 },  // Music
+  { x:  -980, y:   240 },  // Share
+  { x:   900, y:   140 },  // Dash
+  { x:  -520, y:  -780 },  // Mindmap
+  { x:  1040, y:  -260 },  // Stream
+  { x:   560, y:   560 },  // Sonar
+  { x:  -760, y:   600 },  // slskd
+  { x:   860, y:   660 },  // Portainer
+  { x:   -40, y:  -940 },  // Kokoro TTS
+];
+const serviceAt = (i) => {
+  const o = SVC_OFFSETS[i % SVC_OFFSETS.length];
+  return { x: o.x, y: o.y };
+};
+const ACCESS_LABEL = { public: 'Public', sso: 'Sign-in', internal: 'Internal' };
+
+// The stage is a pannable field, not a viewport that must contain everything.
+// Positions are therefore set for a world far larger than the visible stage:
+// the interesting part of the map only appears once you drag. Keeping the old
+// tight cluster would leave the pan gesture with nothing to reveal.
+const WORLD_SCALE = 2.35;
 const NODE_POS = {
   'PayRo':           { cx: 232, cy:  78, centre: false },
   'RexServer':       { cx: 500, cy: 604, centre: false },
@@ -195,7 +230,14 @@ const WORLD = {
 
 const nodeAt = (name) => {
   const n = NODE_POS[name];
-  return { x: n.cx + WORLD.shiftX, y: n.cy + WORLD.shiftY, centre: n.centre };
+  return {
+    // Halfway between "old tight cluster" (no drag needed) and "scaled to fill"
+    // (unreadable at 1x). At 1.55 the six projects span roughly 980 x 815, so
+    // the centre star is in view and the outer four require a short drag.
+    x: (n.cx - 500) * 1.55,
+    y: (n.cy - 322) * 1.55,
+    centre: n.centre,
+  };
 };
 
 const instrumentAngle = (i, n = 5) => -90 + i * (180 / (n - 1));
@@ -300,9 +342,14 @@ const structuredData = {
 <body>
 <a class="skip" href="#catalogue">Skip to the catalogue</a><canvas class="starry-night" id="starryNight" aria-hidden="true"></canvas><canvas class="starry-foreground" id="starryForeground" aria-hidden="true"></canvas><canvas class="comet-night" id="cometNight" aria-hidden="true"></canvas><canvas class="cursor-comet" id="cursorComet" aria-hidden="true"></canvas>
 <div class="shell"><MeridianNav epochs={epochs} who={who} />
-<main id="top"><section class="section section--first meridian-hero" id="hero" aria-labelledby="hero-name"><div class="wrap hero-inner"><div class="hero-stage"><p class="hero-wordmark"><span class="sr-only">CRONOUS</span><svg class="hero-wordmark-svg" aria-hidden="true" viewBox="0 0 1000 223" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="wm-ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F5EEDD"></stop><stop offset="58%" stop-color="#C8A45C"></stop><stop offset="100%" stop-color="#6b5730"></stop></linearGradient></defs><text class="hero-wordmark-text" x="0" y="187" textLength="1000" lengthAdjust="spacing" fill="none" stroke="url(#wm-ink)">CRONOUS</text></svg></p></div><div class="hero-grid"><div class="hero-col hero-col--left"><h1 class="hero-name" id="hero-name">Systems that <em>hold together</em>.</h1><p class="hero-thesis">I am <strong>{who.name}</strong>, a software developer in {who.location}. I build backend systems, persistent game worlds, and the infrastructure that keeps them running — then I keep them running.</p></div><div class="chrono-stage" id="chrono-stage"><canvas id="chronoCanvas" role="img" aria-label={`An astronomical clock, cut for ${LAT.toFixed(1)}° latitude, showing the current time in ${who.timezone}`}></canvas><p class="sr-only" id="loader" role="progressbar" aria-label="Loading CRONOUS" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0"><span id="loader-count">0</span><span id="loader-tail"> · cutting gear teeth</span></p></div><div class="hero-col hero-col--right"><dl class="readout" id="readout"><div><dt>JD</dt><dd id="jd-value">2461387.85621</dd></div><div><dt>LST</dt><dd id="lst-value">21h 32m</dd></div><div><dt>Meridian</dt><dd>{LAT.toFixed(1)}° · {LON.toFixed(1)}°</dd></div><div><dt>Clock</dt><dd><b id="chrono-time">--:--:--</b> <span class="readout-zone">{who.timezone}</span></dd></div></dl><p class="hero-status"><span class="status status--live">available for work</span><span class="hero-place">{who.location} · UTC{who.utcOffset}</span></p></div></div><a class="hero-cue" href="#catalogue" aria-label="Scroll to the catalogue"><span class="hero-cue-line" aria-hidden="true"></span><span class="hero-cue-text">The catalogue</span></a></div></section><section class="section section--tall" id="catalogue" aria-labelledby="catalogue-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="catalogue-title">A constellation of the work.</h2></div><div class="constellation" id="constellation"><div class="constellation-stage" role="group" tabindex="0" aria-label="A constellation of 6 records around CRONOUS. Drag or use arrow keys to pan. Select a star to open its case file."><div class="con-cluster" role="group" aria-label="Six project stars">{recordList.map((r) => (() => { const n = nodeAt(r.data.name); return (
+<main id="top"><section class="section section--first meridian-hero" id="hero" aria-labelledby="hero-name"><div class="wrap hero-inner"><div class="hero-stage"><p class="hero-wordmark"><span class="sr-only">CRONOUS</span><svg class="hero-wordmark-svg" aria-hidden="true" viewBox="0 0 1000 223" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="wm-ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F5EEDD"></stop><stop offset="58%" stop-color="#C8A45C"></stop><stop offset="100%" stop-color="#6b5730"></stop></linearGradient></defs><text class="hero-wordmark-text" x="0" y="187" textLength="1000" lengthAdjust="spacing" fill="none" stroke="url(#wm-ink)">CRONOUS</text></svg></p></div><div class="hero-grid"><div class="hero-col hero-col--left"><h1 class="hero-name" id="hero-name">Systems that <em>hold together</em>.</h1><p class="hero-thesis">I am <strong>{who.name}</strong>, a software developer in {who.location}. I build backend systems, persistent game worlds, and the infrastructure that keeps them running — then I keep them running.</p></div><div class="chrono-stage" id="chrono-stage"><canvas id="chronoCanvas" role="img" aria-label={`An astronomical clock, cut for ${LAT.toFixed(1)}° latitude, showing the current time in ${who.timezone}`}></canvas><p class="sr-only" id="loader" role="progressbar" aria-label="Loading CRONOUS" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0"><span id="loader-count">0</span><span id="loader-tail"> · cutting gear teeth</span></p></div><div class="hero-col hero-col--right"><dl class="readout" id="readout"><div><dt>JD</dt><dd id="jd-value">2461387.85621</dd></div><div><dt>LST</dt><dd id="lst-value">21h 32m</dd></div><div><dt>Meridian</dt><dd>{LAT.toFixed(1)}° · {LON.toFixed(1)}°</dd></div><div><dt>Clock</dt><dd><b id="chrono-time">--:--:--</b> <span class="readout-zone">{who.timezone}</span></dd></div></dl><p class="hero-status"><span class="status status--live">available for work</span><span class="hero-place">{who.location} · UTC{who.utcOffset}</span><span class="hero-since">as of {who.availableSince}</span></p></div></div><a class="hero-cue" href="#catalogue" aria-label="Scroll to the catalogue"><span class="hero-cue-line" aria-hidden="true"></span><span class="hero-cue-text">The catalogue</span></a></div></section><section class="section section--tall" id="catalogue" aria-labelledby="catalogue-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="catalogue-title">A constellation of the work.</h2></div><div class="constellation" id="constellation"><div class="constellation-stage" role="group" tabindex="0" aria-label={`A constellation of ${recordList.length} project records and ${serviceList.length} services around CRONOUS. Drag or use arrow keys to pan. Select a star to open it.`}><div class="con-cluster" role="group" aria-label="Project stars">{recordList.map((r) => (() => { const n = nodeAt(r.data.name); return (
             <button type="button" class:list={['con-star', NODE_POS[r.data.name].centre && 'is-centre', `con-star--${r.data.status}`]} data-star={r.data.name} data-wx={n.x} data-wy={n.y} data-href={recordHref(r)} aria-expanded="false" aria-controls="star-popup" style={`--i:${recordList.indexOf(r)}`} aria-label={`${r.data.name}. ${r.data.category}. ${STATUS_LABEL[r.data.status]}. Epoch ${epochOf(r)}. Opens the ${r.data.name} case file.`}><span class="con-core" aria-hidden="true"></span><span class="con-glow" aria-hidden="true"></span><span class="con-name" aria-hidden="true">{r.data.name}</span></button>
-          ); })())}</div><p class="con-tip" id="con-tip" aria-hidden="true">Six records · select a star to open its case file</p></div><div class="star-popup" id="star-popup" role="dialog" aria-modal="false" aria-label="Record preview" hidden>
+          ); })())}{serviceList.map((sv, i) => {
+            const p = serviceAt(i);
+            return (
+            <button type="button" class:list={['con-star', 'con-star--service', `con-star--svc-${sv.data.access}`]} data-star={sv.data.name} data-wx={p.x} data-wy={p.y} data-href={sv.data.host ? `https://${sv.data.host}` : ''} data-service="1" aria-expanded="false" aria-controls="star-popup" style={`--i:${recordList.length + i}`} aria-label={`${sv.data.name}. A service. ${ACCESS_LABEL[sv.data.access]}. ${sv.data.purpose}`}><span class="con-core" aria-hidden="true"></span><span class="con-glow" aria-hidden="true"></span><span class="con-name" aria-hidden="true">{sv.data.name}</span></button>
+            );
+          })}</div><p class="con-tip" id="con-tip" aria-hidden="true">{recordList.length} records and {serviceList.length} services · select a star to open it</p></div><div class="star-popup" id="star-popup" role="dialog" aria-modal="false" aria-label="Record preview" hidden>
   <button class="star-popup-close" type="button" id="star-popup-close" aria-label="Close record">×</button>
   {recordList.map((r) => (
     <div class="star-card" data-card={r.data.name} hidden>
@@ -314,9 +361,33 @@ const structuredData = {
       <p class="star-card-meta">{r.data.category} · <span class="star-card-epoch">{epochOf(r)}</span> · {r.data.role}</p>
       <p class="star-card-thesis">{r.data.thesis}</p>
       <p class="star-card-stack">{techLine(r.data.technology)}</p>
+      {r.data.host && (
+        <p class="star-card-host">
+          <span class={`status status--svc-${r.data.access}`}>{ACCESS_LABEL[r.data.access]}</span>
+          <span class="star-card-host-name">{r.data.host}</span>
+        </p>
+      )}
       <div class="star-card-body"><p><b>The hard part.</b> {r.data.challenge}</p></div>
+      {r.data.serviceNote && <p class="star-card-svcnote">{r.data.serviceNote}</p>}
       <p class="star-card-links">{r.data.links.length > 0 ? r.data.links.map((l) => (<a href={l.href} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>)) : (<span class="star-card-private">{r.data.linkNote}</span>)}</p>
       <a class="star-card-open" href={recordHref(r)}>Open case file <span aria-hidden="true">→</span></a>
+    </div>  ))}
+  {serviceList.map((sv) => (
+    <div class="star-card star-card--service" data-card={sv.data.name} hidden>
+      <div class="star-card-head">
+        <span class="star-card-num" aria-hidden="true">◦</span>
+        <h3 class="star-card-name">{sv.data.name}</h3>
+        <span class={`status status--svc-${sv.data.access}`}>{ACCESS_LABEL[sv.data.access]}</span>
+      </div>
+      <p class="star-card-meta">Service{sv.data.host ? ` · ${sv.data.host}` : ' · no public host'}</p>
+      <p class="star-card-thesis">{sv.data.purpose}</p>
+      <p class="star-card-stack">Licence: {sv.data.licence}</p>
+      {sv.data.note && <div class="star-card-body"><p>{sv.data.note}</p></div>}
+      {sv.data.invite
+        ? <a class="star-card-open" href={sv.data.invite} target="_blank" rel="noopener noreferrer">Add to a server <span aria-hidden="true">↗</span></a>
+        : sv.data.host
+          ? <a class="star-card-open" href={`https://${sv.data.host}`} target="_blank" rel="noopener noreferrer">Open <span aria-hidden="true">↗</span></a>
+          : <span class="star-card-private">No public address — reachable only from the host or the mesh.</span>}
     </div>
   ))}
 </div><noscript><ul class="con-fallback">{recordList.map((r) => (

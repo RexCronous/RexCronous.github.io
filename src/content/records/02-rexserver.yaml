@@ -62,7 +62,7 @@ facts:
   - - Host
     - Arch Linux, kernel 6.18 LTS
   - - Runtime
-    - Docker, 23 containers
+    - Docker, 19 containers
   - - Edge
     - Caddy, automatic TLS
   - - Mesh

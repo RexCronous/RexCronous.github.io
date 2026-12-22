@@ -1,0 +1,8 @@
+order: 8
+name: "slskd"
+purpose: "Soulseek daemon with a browser client, for music acquisition."
+host: "slskd.cronous.my.id"
+access: sso
+licence: "AGPL-3.0"
+note: null
+invite: null

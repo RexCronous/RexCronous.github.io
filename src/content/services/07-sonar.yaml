@@ -1,0 +1,8 @@
+order: 7
+name: "Sonar"
+purpose: "Static analysis for the projects on this host."
+host: "sonar.cronous.my.id"
+access: sso
+licence: "LGPL-3.0 core"
+note: "Bundled language analyzers are source-available (SSALv1), not OSI-approved."
+invite: null

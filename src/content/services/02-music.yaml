@@ -1,0 +1,8 @@
+order: 2
+name: "Music"
+purpose: "Navidrome library served to the browser, and the Cronicle Wave bot that plays it on demand in Discord."
+host: "music.cronous.my.id"
+access: sso
+licence: "GPL-3.0"
+note: "The bot is installable by invite only — there is no web front end to visit."
+invite: "https://discord.com/oauth2/authorize?client_id=1510384264456441957"

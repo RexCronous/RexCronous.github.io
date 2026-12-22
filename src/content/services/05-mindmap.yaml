@@ -1,0 +1,8 @@
+order: 5
+name: "Mindmap"
+purpose: "WiseMapping instance for notes and planning."
+host: "mindmap.cronous.my.id"
+access: sso
+licence: "WPL 1.0"
+note: "Stock interface keeps the required powered-by-WiseMapping attribution."
+invite: null

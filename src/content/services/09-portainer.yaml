@@ -1,0 +1,8 @@
+order: 9
+name: "Portainer"
+purpose: "Container management for the host."
+host: "portainer.cronous.my.id"
+access: sso
+licence: "Zlib"
+note: "Community Edition is end-of-life at 2.45 LTS."
+invite: null

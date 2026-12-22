@@ -1,0 +1,8 @@
+order: 6
+name: "Stream"
+purpose: "Moonlight Web game stream client for the headless node."
+host: "stream.cronous.my.id"
+access: sso
+licence: "GPL-3.0 (unconfirmed)"
+note: "Local fork; upstream licence could not be confirmed from the image."
+invite: null

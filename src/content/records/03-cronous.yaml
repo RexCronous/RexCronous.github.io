@@ -70,6 +70,11 @@ facts:
 links: []
 linkNote: You are looking at it.
 
+host: cronous.my.id
+access: public
+licence: Own work
+serviceNote: A static build, served from disk — no application server and no database to keep alive.
+
 evidence:
   kind: emblem
   src: /assets/plates/planisphaerium.webp

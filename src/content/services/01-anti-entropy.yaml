@@ -1,0 +1,8 @@
+order: 1
+name: "Anti-Entropy"
+purpose: "Landing site and policy pages for the Anti-Entropy OAuth application."
+host: "ae.cronous.my.id"
+access: public
+licence: "Own work"
+note: null
+invite: null

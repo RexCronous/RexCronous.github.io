@@ -1,0 +1,8 @@
+order: 4
+name: "Dash"
+purpose: "Operator dashboard: fleet state, service matrix, automation status."
+host: "dash.cronous.my.id"
+access: sso
+licence: "Own work"
+note: null
+invite: null

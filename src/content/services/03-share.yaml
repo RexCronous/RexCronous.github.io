@@ -1,0 +1,8 @@
+order: 3
+name: "Share"
+purpose: "File and short-link sharing for the Cronous domains."
+host: "share.cronous.my.id"
+access: sso
+licence: "Own work"
+note: null
+invite: null

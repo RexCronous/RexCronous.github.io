@@ -1016,6 +1016,10 @@
     var camRaf = 0;
     var MAXV = 1.7;
 
+    // Half-extent of the authored star field, in stage pixels. Measured by
+    // layoutStars from the world coordinates it is about to draw.
+    var fieldHalf = { x: 0, y: 0 };
+
     var OPT_INNER = 0.62;
     var OPT_END = 0.99;
 
@@ -1031,8 +1035,22 @@
       return 0.96 * (1 - e);
     }
 
+    // Panning is bounded by the field itself. A star drawn at world offset wx
+    // reaches the centre when the camera has travelled exactly wx, so clamping
+    // the camera at the field's own half-extent is both the tightest useful
+    // limit and the one that guarantees every edge star can be brought to the
+    // middle. Past that point there is nothing left to uncover.
     function camMove(dx, dy) {
-      cam.x += dx; cam.y += dy;
+      cam.x += dx;
+      cam.y += dy;
+      if (fieldHalf.x > 0) {
+        if (cam.x > fieldHalf.x) cam.x = fieldHalf.x;
+        else if (cam.x < -fieldHalf.x) cam.x = -fieldHalf.x;
+      }
+      if (fieldHalf.y > 0) {
+        if (cam.y > fieldHalf.y) cam.y = fieldHalf.y;
+        else if (cam.y < -fieldHalf.y) cam.y = -fieldHalf.y;
+      }
     }
 
     function stopCam() {
@@ -1100,6 +1118,7 @@
       cy -= cam.y;
       var ex = 0, ey = 0, i;
       var data = [];
+      var maxWX = 0, maxWY = 0;
       for (i = 0; i < stars.length; i++) {
         var s = stars[i];
         var wx = parseFloat(s.getAttribute('data-wx')) || 0;
@@ -1110,12 +1129,35 @@
         data.push({ el: s, wx: wx, wy: wy, lw: lw });
         ex = Math.max(ex, Math.abs(wx) + lw / 2 + 12);
         ey = Math.max(ey, Math.abs(wy) + lh + 34);
+        if (Math.abs(wx) > maxWX) maxWX = Math.abs(wx);
+        if (Math.abs(wy) > maxWY) maxWY = Math.abs(wy);
       }
       var pad = w < 520 ? 26 : 44;
 
-      var roomX = Math.max(10, w - pad * 2);
-      var roomY = Math.max(10, h - pad * 2);
-      var scale = Math.min(1, roomX / (ex * 2 || 1), roomY / (ey * 2 || 1));
+      // The field is a map, not an illustration. Scaling it down to fit every
+      // star defeats the pan gesture entirely: everything would always be on
+      // screen and dragging would reveal nothing. Stars that fall outside the
+      // stage are simply off-map until dragged into view, which is the point.
+      // The floor keeps a pathological coordinate list from shrinking the whole
+      // map into an unreadable knot.
+      // No auto-fit at all. Any fit factor — even floored — rescales the whole
+      // map so that it still lands inside the stage, which is exactly the
+      // behaviour that made dragging pointless. The map is authored at the size
+      // it should appear at 1x, and whatever falls outside the stage is reached
+      // by panning. Small screens get a modest downscale so the field is not
+      // just one star per screen.
+      var scale = w < 700 ? 0.72 : 1;
+
+      // The drag limit is the field's own half-extent, plus a small margin. The
+      // margin exists so the outermost star can be dragged PAST the centre rather
+      // than arriving exactly as the camera hits its stop — at a bare maxWX the
+      // edge star lands on the centre pixel at the same instant the drag locks,
+      // which reads as hitting a wall. Overshoot is capped so the camera still
+      // never wanders into empty space.
+      var DRAG_MARGIN = 1.12;
+      fieldHalf.x = maxWX * scale * DRAG_MARGIN;
+      fieldHalf.y = maxWY * scale * DRAG_MARGIN;
+
       for (i = 0; i < data.length; i++) {
         var d = data[i];
         var x = cx + d.wx * scale;
@@ -1123,11 +1165,173 @@
         d.el.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px)';
 
         d.el.style.setProperty('--falloff', optical(y, x, w, h).toFixed(3));
-        var half = d.lw / 2;
-        var shift = 0;
-        if (x - half < 8) shift = 8 - (x - half);
-        else if (x + half > w - 8) shift = (w - 8) - (x + half);
-        d.el.style.setProperty('--lab-shift', shift.toFixed(1) + 'px');
+        // No --lab-shift clamp here. Pinning a label to the stage edge made the
+        // name detach from its star and ride the container wall while the star
+        // panned away. The label is a child of the star, so it simply leaves the
+        // frame with it.
+        d.sx = x;
+        d.sy = y;
+      }
+      drawLinks(data, w, h);
+    }
+
+    // ── Connections ────────────────────────────────────────────────────────
+    // Each star links to at most LINKS_PER_STAR others. A candidate is rejected
+    // when it sits within MIN_SEPARATION degrees of an already-chosen one, so
+    // the lines radiate instead of bunching into a single bright direction.
+    // Opacity falls off toward the middle of the field: the centre is where the
+    // eye already is, and a bright web there would compete with the stars.
+    var LINKS_PER_STAR = 6;
+    var MIN_SEPARATION = 60;
+
+    var lineSvg = null;
+    var lineGroup = null;
+    var lineDefs = null;
+
+    // Along-line opacity profile. Each connection is brightest at the two stars
+    // and dimmest where it crosses the middle of the field, so the web reads as
+    // depth rather than as a uniform net. Fixed by design, not computed.
+    var LINK_STOPS = [
+      { off: '0%', op: 1 },
+      { off: '25%', op: 0.5 },
+      { off: '50%', op: 0.3 },
+      { off: '75%', op: 0.5 },
+      { off: '100%', op: 1 }
+    ];
+    var LINK_OPACITY = 0.5;
+
+    function ensureLines(w, h) {
+      if (!lineSvg) {
+        var NS0 = 'http://www.w3.org/2000/svg';
+        lineSvg = document.createElementNS(NS0, 'svg');
+        lineSvg.setAttribute('class', 'con-lines');
+        lineSvg.setAttribute('aria-hidden', 'true');
+        lineDefs = document.createElementNS(NS0, 'defs');
+        lineSvg.appendChild(lineDefs);
+        lineGroup = document.createElementNS(NS0, 'g');
+        lineSvg.appendChild(lineGroup);
+        // Must hang off the stage, not the cluster: .con-cluster is a 0x0
+        // anchor, so any child of it inherits a zero-width containing block and
+        // the SVG collapses even when its width attribute is set.
+        stageEl.insertBefore(lineSvg, stageEl.firstChild);
+      }
+      // An absolutely-positioned SVG with percentage sizing has no intrinsic
+      // size to resolve against and lays out 0x0, so the viewport box is set in
+      // real pixels on every pass.
+      lineSvg.setAttribute('width', w);
+      lineSvg.setAttribute('height', h);
+      lineSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      return;
+    }
+
+    function drawLinks(data, w, h) {
+      ensureLines(w, h);
+      if (!lineGroup) return;
+
+      var n = data.length;
+      if (!n) return;
+
+      // Every candidate pair, nearest first.
+      var pairs = [];
+      var i, j;
+      for (i = 0; i < n; i++) {
+        for (j = i + 1; j < n; j++) {
+          var dx = data[j].sx - data[i].sx;
+          var dy = data[j].sy - data[i].sy;
+          var d2 = dx * dx + dy * dy;
+          if (d2 > 0) pairs.push({ a: i, b: j, d: d2 });
+        }
+      }
+      pairs.sort(function (p, q) { return p.d - q.d; });
+
+      // Greedy global acceptance. An edge is only taken when the angle it would
+      // make at BOTH ends clears MIN_SEPARATION against every edge already
+      // accepted there, and neither end has reached LINKS_PER_STAR. Checking one
+      // side only is what let a 26.9-degree pair through: star A would honour the
+      // rule among its own picks while B silently accumulated edges from several
+      // different neighbours that were never compared with each other.
+      var adj = [];
+      for (i = 0; i < n; i++) adj.push([]);
+
+      for (i = 0; i < pairs.length; i++) {
+        var p = pairs[i];
+        if (adj[p.a].length >= LINKS_PER_STAR || adj[p.b].length >= LINKS_PER_STAR) continue;
+
+        var angA = Math.atan2(data[p.b].sy - data[p.a].sy, data[p.b].sx - data[p.a].sx);
+        var angB = Math.atan2(data[p.a].sy - data[p.b].sy, data[p.a].sx - data[p.b].sx);
+
+        if (!clears(adj[p.a], angA) || !clears(adj[p.b], angB)) continue;
+        adj[p.a].push({ to: p.b, ang: angA, d: data[p.a] });
+        adj[p.b].push({ to: p.a, ang: angB, d: data[p.b] });
+      }
+
+      function clears(list, ang) {
+        for (var k = 0; k < list.length; k++) {
+          var diff = Math.abs(ang - list[k].ang);
+          if (diff > Math.PI) diff = Math.PI * 2 - diff;
+          if (diff < MIN_SEPARATION * Math.PI / 180) return false;
+        }
+        return true;
+      }
+
+      var out = [];
+      for (i = 0; i < n; i++) {
+        for (j = 0; j < adj[i].length; j++) {
+          if (adj[i][j].to > i) out.push([i, adj[i][j].to]);
+        }
+      }
+
+      // Nodes are reused across frames; only the overflow is trimmed, at the end.
+      var NS = 'http://www.w3.org/2000/svg';
+
+      for (i = 0; i < out.length; i++) {
+        var pa = data[out[i][0]], pb = data[out[i][1]];
+        var node = lineGroup.childNodes[i];
+        if (!node) {
+          node = document.createElementNS(NS, 'line');
+          node.setAttribute('class', 'con-link');
+          lineGroup.appendChild(node);
+        }
+        // sx/sy are already stage-space pixels, and the SVG box is the stage.
+        node.setAttribute('x1', pa.sx.toFixed(1));
+        node.setAttribute('y1', pa.sy.toFixed(1));
+        node.setAttribute('x2', pb.sx.toFixed(1));
+        node.setAttribute('y2', pb.sy.toFixed(1));
+
+        // A gradient cannot be shared between two lines, so each connection
+        // carries its own, pinned to the line's own endpoints in user space.
+        // objectBoundingBox units are unusable here: a perfectly horizontal or
+        // vertical line has a zero-area bounding box, and the spec says such an
+        // element is not rendered at all, so those connections would vanish.
+        var gid = 'con-grad-' + i;
+        var grad = lineDefs.childNodes[i];
+        if (!grad) {
+          grad = document.createElementNS(NS, 'linearGradient');
+          grad.setAttribute('id', gid);
+          grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+          for (var q = 0; q < LINK_STOPS.length; q++) {
+            var st = document.createElementNS(NS, 'stop');
+            st.setAttribute('offset', LINK_STOPS[q].off);
+            // Presentation attributes are not CSS declarations, so var() does
+            // not resolve here. The token's literal value is used instead.
+            st.setAttribute('stop-color', '#7E9CC0');
+            st.setAttribute('stop-opacity', String(LINK_STOPS[q].op));
+            grad.appendChild(st);
+          }
+          lineDefs.appendChild(grad);
+        }
+        grad.setAttribute('x1', pa.sx.toFixed(1));
+        grad.setAttribute('y1', pa.sy.toFixed(1));
+        grad.setAttribute('x2', pb.sx.toFixed(1));
+        grad.setAttribute('y2', pb.sy.toFixed(1));
+        node.setAttribute('stroke', 'url(#' + gid + ')');
+        node.setAttribute('stroke-opacity', String(LINK_OPACITY));
+      }
+      while (lineDefs.childNodes.length > out.length) {
+        lineDefs.removeChild(lineDefs.lastChild);
+      }
+      while (lineGroup.childNodes.length > out.length) {
+        lineGroup.removeChild(lineGroup.lastChild);
       }
     }
 

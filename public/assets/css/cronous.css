@@ -46,6 +46,8 @@
   --brass:     #C8A45C;
   --brass-dim: #7A5A1F;
   --stellar:   #8FB8DE;
+  --record-blue: #6FA8DC;
+  --constellation-link: #7E9CC0;
 
   --vellum-ground: #EFE6D2;
   --vellum-ink:    #12161F;
@@ -387,15 +389,20 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 .meridian {
   opacity: 0;
-
+  /* Opacity alone leaves every rail link in the tab order, so the first
+     five keypresses land on numerals nobody can see. visibility takes the
+     whole subtree out of the tab order; the delay lets the 520ms fade
+     finish before the element stops painting. */
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 520ms var(--ease);
+  transition: opacity 520ms var(--ease), visibility 0s linear 520ms;
 }
 
 .meridian:focus-within {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
-  transition: opacity 200ms var(--ease);
+  transition: opacity 200ms var(--ease), visibility 0s;
 }
 
 .meridian.radial::after {
@@ -650,6 +657,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   color: var(--dim);
 }
 .hero-place { color: var(--dim); }
+.hero-since { color: var(--dim); font-variant-numeric: tabular-nums; }
 
 .hero-cue {
   position: absolute;
@@ -1855,7 +1863,7 @@ section[id] { scroll-margin-top: 0; }
   position: absolute;
   top: 100%;
   left: 50%;
-  transform: translateX(calc(-50% + var(--lab-shift, 0px)));
+  transform: translate(-50%, 10px);
   white-space: nowrap;
   font-size: 13px;
   letter-spacing: 0.06em;
@@ -1943,6 +1951,65 @@ section[id] { scroll-margin-top: 0; }
 }
 .con-star--experimental .con-core { fill: var(--stellar); }
 .con-star--dev .con-core { fill: var(--brass); }
+
+/* Hierarchy by scale, not by shrinking services: a project is a bigger star.
+   Records read blue so they separate from the brass chrome around them, and the
+   size difference alone is what marks rank — the service cores stay at the
+   base diameter. */
+.con-star:not(.con-star--service) .con-core {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--record-blue);
+  box-shadow: 0 0 12px rgba(111, 168, 220, 0.55);
+}
+.con-star:not(.con-star--service) .con-core,
+.con-star:not(.con-star--service).con-star--experimental .con-core,
+.con-star:not(.con-star--service).con-star--dev .con-core { fill: var(--record-blue); }
+
+/* Service cores keep the base geometry. Access is shown by stroke, not by size. */
+.con-star--service .con-core {
+  /* Base diameter is 8px; services sit 20% above that at 9.6px so their rings
+     read at a glance while still staying clearly below a 13px record star. */
+  width: 9.6px;
+  height: 9.6px;
+  fill: none;
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+.con-star--service .con-glow { width: 18px; height: 18px; }
+.con-star--svc-public .con-core { stroke: var(--stellar); }
+.con-star--svc-public .con-glow { stroke: var(--stellar); }
+.con-star--svc-sso .con-core { stroke: var(--dim); }
+.con-star--svc-sso .con-glow { stroke: var(--dim); opacity: 0.5; }
+.con-star--svc-internal .con-core { stroke: var(--brass-dim); stroke-dasharray: 2 2; }
+.con-star--svc-internal .con-glow { opacity: 0; }
+.con-star--service .con-name {
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  /* Labels are visible: with the ledger gone these names are the only place the
+     services are written down. 0.62 read at 2.97:1 on the night ground — legible
+     only if you already knew the word. 0.85 gives 4.68:1, still visibly quieter
+     than a project label at full strength. */
+  opacity: 0.85;
+  transition: opacity 160ms var(--ease-out);
+}
+/* Service stars are context, not case files: same position, half the presence. */
+
+.con-star--service:hover .con-name,
+.con-star--service:focus-visible .con-name,
+.con-star--service.is-active .con-name { opacity: 0.95; }
+
+/* Access badges reuse the status pill shape so the two systems read as one. */
+.star-card-host { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
+.star-card-host-name { font-size: var(--t-small); color: var(--dim); letter-spacing: 0.02em; }
+.star-card-svcnote { font-size: var(--t-small); color: var(--dim); margin: 8px 0 0; line-height: 1.55; }
+
+.status--svc-public { color: var(--stellar); border-color: rgba(143, 184, 222, 0.45); }
+.status--svc-sso { color: var(--dim); border-color: rgba(140, 143, 153, 0.45); }
+.status--svc-internal { color: var(--brass-dim); border-color: rgba(122, 90, 31, 0.55); }
+
+
 
 .con-star.is-centre .con-core {
   fill: var(--brass);
@@ -2109,6 +2176,11 @@ section[id] { scroll-margin-top: 0; }
   --pq-graph-h: calc(var(--pq-track-h) - clamp(250px, 30vh, 320px) - var(--pq-copy-gap));
   margin-top: 18px;
   cursor: grab;
+  /* The track advances on horizontal drag, so it must claim horizontal
+     gestures and release vertical ones. Without this the browser reads
+     every swipe as a scroll and the panels cannot be reached by touch.
+     Arrow keys already drive goTo(); this is the touch equivalent. */
+  touch-action: pan-y;
 }
 .pq-track.is-dragging { cursor: grabbing; }
 
@@ -2129,13 +2201,18 @@ section[id] { scroll-margin-top: 0; }
   width: clamp(268px, 30vw, 372px);
   padding-left: 34px;
   margin-right: max(28px, var(--gap, 96px));
-  opacity: 0.28;
+  /* Off-centre panels dim by colour, not by opacity, so the accessible
+     ratio stays above AA. Multiplied opacity was the problem: at 0.28 the
+     vellum-soft ink fell to 1.61:1 against the vellum ground and the
+     panel read as blank. 0.76 is the floor (4.57:1); the resting value
+     sits above it. */
+  opacity: 0.76;
   transition: opacity var(--dur-ui) var(--ease-out);
   position: relative;
   z-index: 1;
 }
 .pq-panel.is-cur { opacity: 1; }
-.pq-panel.is-near { opacity: 0.54; }
+.pq-panel.is-near { opacity: 0.82; }
 
 .pq-meta {
   display: flex;
@@ -4246,4 +4323,47 @@ html.js.skip-intro .hero-grid > .hero-col {
 }
 @media (prefers-reduced-motion: reduce) {
   .orbit-camera { transition: none; }
+}
+
+
+/* ── Constellation connections ───────────────────────────────────────────────
+   One SVG under the stars. Coordinates are written in world space by layoutStars
+   so the lines pan with the field instead of being recomputed per frame. */
+/* The stage-sized box is set on the element from JS (an absolutely-positioned
+   SVG resolves percentage sizing to 0x0). Here it only needs to sit at the
+   stage origin and accept coordinates as drawn. */
+.con-lines {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+/* Stroke is set per-line to a gradient reference, so it is deliberately not
+   declared here — a CSS stroke would beat the presentation attribute. */
+.con-link {
+  stroke-width: 1.2;
+  stroke-dasharray: 4 7;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+
+/* The label belongs to its star, not to the viewport. It used to be nudged back
+   inside the stage edge (--lab-shift), which made a name detach from its star and
+   stick to the container wall while the star kept panning. Labels now hang
+   directly beneath the core and simply leave the frame with it. */
+.con-star:not(.con-star--service) .con-name {
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, 10px);
+  letter-spacing: 0.06em;
+  color: var(--paper, #EFE6D2);
+}
+.con-star--service .con-name {
+  transform: translate(-50%, 8px);
+}
+@media (max-width: 640px) {
+  .con-star:not(.con-star--service) .con-name { transform: translate(-50%, 8px); }
 }

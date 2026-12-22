@@ -72,6 +72,11 @@ links:
     href: https://play.cronous.my.id/
 linkNote: null
 
+host: play.cronous.my.id
+access: public
+licence: Apache-2.0 wrapper
+serviceNote: The server jar itself is proprietary Mojang/Microsoft; only the containerisation is licensed. The world runs inside Minecraft, headless, on the host.
+
 evidence:
   kind: screenshot
   src: /assets/shots/play.webp

@@ -74,6 +74,11 @@ facts:
 links: []
 linkNote: Source is private while the payroll rules are still moving.
 
+host: app.payro.web.id
+access: public
+licence: Own work
+serviceNote: A paid per-tenant product, so the API and database behind it are not listed separately.
+
 evidence:
   kind: screenshot
   src: /assets/shots/payro.webp
