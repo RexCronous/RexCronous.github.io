@@ -1,17 +1,4 @@
-/*
- * Client-side navigation for the two CRONOUS page types.
- *
- * This is deliberately a small, dependency-free AJAX router, not a framework.
- * The persistent chrome (the three sky canvases, the cursor comet, the warp
- * canvas and the meridian nav) never leaves the document. Only <main> and the
- * dossier-only dialogs swap.
- *
- * The home document is cached in a detached node while a dossier is open, so
- * cronous.js keeps its listeners and the astronomical clock keeps its canvas.
- * Returning home is a re-attach, not a rebuild. A cold dossier load has no
- * cached home, so it fetches the home document once and loads the home-only
- * scripts on demand.
- */
+
 (function () {
   'use strict';
 
@@ -173,11 +160,6 @@
     document.body.insertBefore(copy, document.body.firstChild);
   }
 
-  /*
-   * A cold dossier load only has the compact dossier navbar. When the first
-   * return-to-home happens, bring the full home meridian across as well so the
-   * palette button and the section epochs are present on the restored page.
-   */
   function insertHomeNav(doc) {
     if ($('#palette-open')) return;
     var incoming = doc.getElementById('meridian');
@@ -188,12 +170,6 @@
     else document.body.appendChild(copy);
   }
 
-  /*
-   * A route change is not a reader scroll. Use an instant write even when the
-   * page stylesheet has `scroll-behavior: smooth`; otherwise a star click from
-   * a deep home position visibly rides the old scroll offset down the new
-   * dossier before the arrival leg begins.
-   */
   function setScroll(y) {
     var root = document.documentElement;
     var prev = root.style.scrollBehavior;
@@ -237,12 +213,6 @@
     });
   }
 
-  /*
-   * A direct dossier load has no home DOM and no cronous.js. Load the clock and
-   * the home controller only when the reader actually returns home. The return
-   * intent marker makes the loader skip its opening assembly and land on the
-   * requested section immediately.
-   */
   function ensureHomeAssets(hash) {
     window.__cronousHash = hash || '';
     try { window.sessionStorage.setItem('cronous:return', String(Date.now())); } catch (e) {}
@@ -264,7 +234,7 @@
         }
       })
       .catch(function () {
-        /* The content is already usable; controls can retry on the next visit. */
+
         state.assetsPromise = null;
       });
     return state.assetsPromise;
@@ -308,8 +278,7 @@
 
     resetTransientUI();
     closeDialogs();
-    /* Cancel the home rail's guidance glide before the route changes, so it
-       cannot keep writing scrollTop over the incoming dossier. */
+
     try { document.dispatchEvent(new Event('cronous:jump')); } catch (e) {}
 
     if (targetHome) {
@@ -467,8 +436,6 @@
     var target = event.target;
     if (!target || !target.closest) return;
 
-    /* The home nav uses a palette button; on a dossier it should act as the
-       same "jump to the constellation" control as the project nav link. */
     var paletteButton = target.closest('#palette-open');
     if (paletteButton && document.body.classList.contains('dossier-body')) {
       event.preventDefault();
@@ -484,8 +451,6 @@
     var href = anchor.getAttribute('href');
     if (!href || href.indexOf('mailto:') === 0 || href.indexOf('tel:') === 0) return;
 
-    /* A dossier still shows the home meridian. Its local hash links must route
-       back to the home document, not die as an unmatched hash on the dossier. */
     if (href.charAt(0) === '#' && document.body.classList.contains('dossier-body')) {
       event.preventDefault();
       event.stopPropagation();
@@ -511,8 +476,7 @@
       return;
     }
     if (state.busy) {
-      /* A history move wins over an in-flight fetch: abort it so the URL and
-         the rendered document cannot disagree. */
+
       state.token++;
       if (state.controller) {
         try { state.controller.abort(); } catch (e) {}

@@ -1,27 +1,4 @@
-/*
- * CronousHoverIntent
- * Five-point hover path + 50 ms grace check.
- *
- * API:
- *   var hover = CronousHoverIntent.mount({
- *     triggers: [el, ...],   // or `trigger: el`
- *     panel: el,
- *     openDelay: 170,        // number or function; 0 opens immediately
- *     checkMs: 50,
- *     bleed: 5,
- *     rectPad: 2,
- *     closeOnPointerDown: true,
- *     onOpen: function (trigger) {},
- *     onClose: function (trigger, reason) {}
- *   });
- *
- * Returns { cancel, close, destroy, isActive }.
- *
- * The path is rebuilt when the pointer leaves a trigger or the panel:
- * the last point inside that element plus the four corners of the
- * destination. It is checked every 50 ms; leaving that polygon closes
- * the menu. No arbitrary close delay is used.
- */
+
 (function (window, document) {
   'use strict';
 
@@ -107,7 +84,6 @@
     var dx = cx - point.x;
     var dy = cy - point.y;
 
-    /* Move the apex away from the destination, widening the corridor. */
     if (Math.abs(dx) >= Math.abs(dy)) {
       return { x: point.x + (dx > 0 ? -amount : amount), y: point.y };
     }
@@ -253,8 +229,7 @@
         beginGrace(trigger, panel, event, pathPoint);
         return;
       }
-      /* Leaving a non-active trigger: keep the active card readable only
-         while the pointer is still moving toward its panel. */
+
       if (active) beginGrace(active, panel, event, pathPoint);
     }
 

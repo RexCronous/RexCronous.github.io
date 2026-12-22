@@ -1,11 +1,4 @@
-/*
- * Cross-document warp transition.
- *
- * A compact canvas flourish for real page navigation: the current page is
- * accelerated into the star field, then the next page decelerates out of it.
- * It deliberately uses a short-lived fixed canvas so it cannot affect layout
- * or the page's own scripts. No dependency, no View Transition API required.
- */
+
 (function () {
   'use strict';
 
@@ -48,12 +41,6 @@
     return value < min ? min : value > max ? max : value;
   }
 
-  /*
-   * The warp doubles as a tiny loading screen. A slow link gets a longer
-   * departure, and the destination keeps its veil up longer when the document
-   * itself took a while to arrive. The Network Information API is advisory;
-   * when it is absent we stay with the original timing.
-   */
   function connectionFactor() {
     var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     var factor = 1;
@@ -162,10 +149,7 @@
   }
 
   function show() {
-    /* Paint before the class toggle so the first visible frame is already dark.
-       Departure starts as a light veil; arrival starts with the destination
-       already behind a veil and a faint star field, so there is no black gap
-       before the deceleration becomes readable. */
+
     draw(0, 1, mode === 'arrive' ? 0.72 : 0, mode === 'arrive' ? 1 : 0);
     canvas.style.transition = 'none';
     canvas.style.opacity = '1';
@@ -191,13 +175,10 @@
     if (!running) return;
     var duration = mode === 'depart' ? departMs : arriveMs;
     var t = Math.max(0, Math.min(1, (now - started) / duration));
-    /* Both legs travel outward: the destination is not a rewind. */
+
     var progress = t;
     var visibility = mode === 'depart' ? 1 : Math.max(0, 1 - t * 1.12);
-    /* No hard star-pattern swap at the document boundary: both sides go dark.
-       The arrival opens with a faint field already present, then brightens as
-       the stars decelerate outward; a pure sin() would make the first frames
-       of the destination look black. */
+
     var starVisibility = visibility * (mode === 'arrive'
       ? 0.55 + 0.45 * Math.sin(Math.PI * t)
       : 0.15 + 0.85 * Math.sin(Math.PI * t));
@@ -219,9 +200,7 @@
       var raw = window.sessionStorage.getItem(KEY);
       if (!raw) return false;
       if (raw === '1') {
-        /* Pre-fix releases wrote a bare flag. It cannot prove that the
-           navigation is recent, so retire it instead of letting it suppress
-           a later ctrl+r preload. */
+
         window.sessionStorage.removeItem(KEY);
         return false;
       }
@@ -258,7 +237,7 @@
     show();
     raf = requestAnimationFrame(frame);
     if (nextMode === 'arrive') {
-      /* Belt-and-braces cleanup: never leave a dark overlay if rAF is throttled. */
+
       finishTimer = window.setTimeout(function () {
         var cb = legDone;
         legDone = null;
@@ -313,9 +292,7 @@
     if (!anchor) return;
     var href = internalHref(anchor);
     if (!href) return;
-    /* Subpage navigation is intentionally immediate: the navbar is a map, not
-       a loading screen. Mark the destination so its arrival leg still fires,
-       but let the browser navigate now instead of waiting for departMs. */
+
     if (anchor.closest('[data-warp-skip]')) {
       writeMarker();
       return;
@@ -343,11 +320,6 @@
     }
   });
 
-  /*
-   * Programmatic legs for the AJAX router. Unlike the click fallback below,
-   * these never write a cross-document marker and never navigate: the router
-   * swaps the page while the curtain is down, then asks for the arrival leg.
-   */
   window.cronousPageWarp = {
     reduced: !!reduced.matches,
     depart: function (done) {

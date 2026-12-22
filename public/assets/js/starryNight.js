@@ -4,15 +4,9 @@
   let canvas = document.getElementById('starryNight');
   const cometCanvas = document.getElementById('cometNight');
   const foregroundCanvas = document.getElementById('starryForeground');
-  if (!canvas || !cometCanvas || !foregroundCanvas) return;
 
-  /*
-   * The main star field is GPU-accelerated when a WebGL context is available.
-   * A few hundred twinkling discs are cheap on a GPU, but they are expensive
-   * when Canvas 2D has to rebuild and rasterise every path at 2× DPR. The
-   * foreground depth layer and comets stay on Canvas 2D: they are small,
-   * sparse, and benefit from its gradients and line joins.
-   */
+  if (!canvas || !cometCanvas) return;
+
   const starRenderer = createStarRenderer(canvas);
   let ctx = null;
   if (starRenderer) {
@@ -24,8 +18,7 @@
       ctx = null;
     }
     if (!ctx) {
-      /* A failed WebGL setup can leave the original canvas permanently unable
-         to provide a 2D context. Replace it so the fallback still works. */
+
       const replacement = canvas.cloneNode(false);
       replacement.removeAttribute('data-renderer');
       canvas.replaceWith(replacement);
@@ -41,9 +34,9 @@
   }
 
   const cometCtx = cometCanvas.getContext('2d');
-  const foregroundCtx = foregroundCanvas.getContext('2d');
+  const foregroundCtx = foregroundCanvas ? foregroundCanvas.getContext('2d') : null;
   cometCanvas.setAttribute('data-renderer', 'canvas2d');
-  foregroundCanvas.setAttribute('data-renderer', 'canvas2d');
+  if (foregroundCtx) foregroundCanvas.setAttribute('data-renderer', 'canvas2d');
 
   const DEPTH_STARS = [[], []];
   const DEPTH_COUNTS = [15, 9];
@@ -83,11 +76,7 @@
   const STAR_ALPHA_MIN = 0.45;
   const STAR_ALPHA_MAX = 0.9;
   const STAR_ALPHA_BASE = 0.68;
-  const STAR_HALO_ABOVE = 0.7;
-  const STAR_HALO_RADIUS = 2.8;
-  const STAR_HALO_GAIN = 0.35;
 
-  /* Scroll velocity drives trail length only; star heads keep their base size. */
   const SCROLL_WARP_START = 80;
   const SCROLL_WARP_FULL = 12000;
   const SCROLL_WARP_SMOOTH = 12;
@@ -105,8 +94,6 @@
   const DEPTH_PULSE_BASE = 0.7;
   const DEPTH_PULSE_AMP = 0.3;
   const DEPTH_PULSE_SPEED = 0.0018;
-  const DEPTH_HALO_RADIUS = 1.9;
-  const DEPTH_HALO_ALPHA = 0.18;
 
   const COMET_OFFSCREEN_MARGIN = 120;
   const COMET_TAIL_WIDTH = 1.6;
@@ -157,9 +144,11 @@
     else if (ctx) fitCanvas(canvas, ctx);
 
     fitCanvas(cometCanvas, cometCtx);
-    fitCanvas(foregroundCanvas, foregroundCtx);
     cometCtx.lineCap = 'round';
-    foregroundCtx.lineCap = 'round';
+    if (foregroundCtx) {
+      fitCanvas(foregroundCanvas, foregroundCtx);
+      foregroundCtx.lineCap = 'round';
+    }
     if (ctx) {
       ctx.lineCap = 'round';
     }
@@ -289,12 +278,6 @@
       circlePath(ctx, s.x, drawY, s.baseRadius);
       ctx.fill();
 
-      if (s.layer === 2 && alpha > STAR_HALO_ABOVE) {
-        ctx.fillStyle = s.color;
-        ctx.globalAlpha = (alpha - STAR_HALO_ABOVE) * STAR_HALO_GAIN;
-        circlePath(ctx, s.x, drawY, s.baseRadius * STAR_HALO_RADIUS);
-        ctx.fill();
-      }
     }
     ctx.globalAlpha = 1;
   }
@@ -325,39 +308,39 @@
     if (starRenderer) starRenderer.render(time, scrollY, warp, warpSign);
     else if (ctx) drawMain2D(time, scrollY, warp, warpSign);
 
-    foregroundCtx.clearRect(0, 0, width, height);
-    for (let layerIndex = 0; layerIndex < DEPTH_STARS.length; layerIndex++) {
-      const stars = DEPTH_STARS[layerIndex];
-      const factor = DEPTH_PARALLAX[layerIndex];
-      foregroundCtx.fillStyle = DEPTH_COLORS[layerIndex];
-      for (let i = 0; i < stars.length; i++) {
-        const s = stars[i];
-        const currentY = (s.y - scrollY * factor) % height;
-        const drawY = currentY < 0 ? currentY + height : currentY;
-        const alpha = DEPTH_ALPHA_BASE + DEPTH_ALPHA_AMP
-          * (DEPTH_PULSE_BASE + DEPTH_PULSE_AMP * Math.sin(time * DEPTH_PULSE_SPEED + s.phase));
-        const streak = warp * (SCROLL_DEPTH_STREAK_MIN + s.r * SCROLL_DEPTH_STREAK_RADIUS)
-          * (SCROLL_STREAK_FLOOR + (factor / DEPTH_PARALLAX[1]) * SCROLL_STREAK_GAIN);
+    if (foregroundCtx) {
+      foregroundCtx.clearRect(0, 0, width, height);
+      for (let layerIndex = 0; layerIndex < DEPTH_STARS.length; layerIndex++) {
+        const stars = DEPTH_STARS[layerIndex];
+        const factor = DEPTH_PARALLAX[layerIndex];
+        foregroundCtx.fillStyle = DEPTH_COLORS[layerIndex];
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const currentY = (s.y - scrollY * factor) % height;
+          const drawY = currentY < 0 ? currentY + height : currentY;
+          const alpha = DEPTH_ALPHA_BASE + DEPTH_ALPHA_AMP
+            * (DEPTH_PULSE_BASE + DEPTH_PULSE_AMP * Math.sin(time * DEPTH_PULSE_SPEED + s.phase));
+          const streak = warp * (SCROLL_DEPTH_STREAK_MIN + s.r * SCROLL_DEPTH_STREAK_RADIUS)
+            * (SCROLL_STREAK_FLOOR + (factor / DEPTH_PARALLAX[1]) * SCROLL_STREAK_GAIN);
 
-        if (streak > 0) {
-          foregroundCtx.strokeStyle = DEPTH_COLORS[layerIndex];
-          foregroundCtx.globalAlpha = alpha * SCROLL_STREAK_ALPHA;
-          foregroundCtx.lineWidth = SCROLL_STREAK_WIDTH + s.r * SCROLL_STREAK_WIDTH;
-          foregroundCtx.beginPath();
-          foregroundCtx.moveTo(s.x, drawY + warpSign * streak);
-          foregroundCtx.lineTo(s.x, drawY);
-          foregroundCtx.stroke();
+          if (streak > 0) {
+            foregroundCtx.strokeStyle = DEPTH_COLORS[layerIndex];
+            foregroundCtx.globalAlpha = alpha * SCROLL_STREAK_ALPHA;
+            foregroundCtx.lineWidth = SCROLL_STREAK_WIDTH + s.r * SCROLL_STREAK_WIDTH;
+            foregroundCtx.beginPath();
+            foregroundCtx.moveTo(s.x, drawY + warpSign * streak);
+            foregroundCtx.lineTo(s.x, drawY);
+            foregroundCtx.stroke();
+          }
+
+          foregroundCtx.globalAlpha = alpha;
+          circlePath(foregroundCtx, s.x, drawY, s.r);
+          foregroundCtx.fill();
+
         }
-
-        foregroundCtx.globalAlpha = alpha;
-        circlePath(foregroundCtx, s.x, drawY, s.r);
-        foregroundCtx.fill();
-        foregroundCtx.globalAlpha = alpha * DEPTH_HALO_ALPHA;
-        circlePath(foregroundCtx, s.x, drawY, s.r * DEPTH_HALO_RADIUS);
-        foregroundCtx.fill();
       }
+      foregroundCtx.globalAlpha = 1;
     }
-    foregroundCtx.globalAlpha = 1;
 
     cometCtx.clearRect(0, 0, width, height);
     for (let i = COMETS.length - 1; i >= 0; i--) {
@@ -454,15 +437,6 @@
 
   start();
 
-  /*
-   * Minimal WebGL renderer for the main star field.
-   *
-   * The GPU does the per-pixel part: a flat anti-aliased disc for each star,
-   * a larger low-alpha disc for the rare foreground stars, and alpha-blended
-   * vertical quads for the scroll streaks. The static haze is uploaded as a
-   * texture once per resize. Geometry is rebuilt on the CPU only because these
-   * are a few hundred sprites; the expensive path/raster work is gone.
-   */
   function createStarRenderer(element) {
     let gl = null;
     try {
@@ -479,15 +453,15 @@
     }
     if (!gl) return null;
 
-    /* Software WebGL is slower than Canvas 2D for a handful of sprites on
-       several machines, so keep the fallback when the browser is clearly
-       using a software rasteriser. Hardware drivers are not affected. */
     let rendererName = '';
     try {
-      const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-      rendererName = debugInfo
-        ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || '')
-        : '';
+
+      let rendererEnum = (typeof gl.RENDERER === 'number') ? gl.RENDERER : null;
+      if (rendererEnum === null) {
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        rendererEnum = dbg ? dbg.UNMASKED_RENDERER_WEBGL : null;
+      }
+      rendererName = rendererEnum === null ? '' : String(gl.getParameter(rendererEnum) || '');
     } catch (e) {
       rendererName = '';
     }
@@ -556,7 +530,9 @@
       'void main() {',
       '  vec2 uv = gl_PointCoord * 2.0 - 1.0;',
       '  float d = length(uv);',
-      '  float edge = 1.0 - smoothstep(0.82, 1.0, d);',
+
+      '  float edge = 1.0 - smoothstep(0.30, 1.0, d);',
+      '  edge *= edge;',
       '  if (edge <= 0.001) discard;',
       '  float alpha = v_color.a * edge;',
       '  gl_FragColor = vec4(v_color.rgb * alpha, alpha);',
@@ -825,19 +801,8 @@
 
         pushPoint(s.x, drawY, s.baseRadius * 2, rgb, alpha);
 
-        if (s.layer === 2 && alpha > STAR_HALO_ABOVE) {
-          pushPoint(
-            s.x,
-            drawY,
-            s.baseRadius * 2 * STAR_HALO_RADIUS,
-            rgb,
-            (alpha - STAR_HALO_ABOVE) * STAR_HALO_GAIN
-          );
-        }
       }
 
-      /* Haze first; it is opaque only in the middle and therefore blends over
-         the page background without hiding the stars. */
       gl.useProgram(hazeProgram);
       gl.bindBuffer(gl.ARRAY_BUFFER, hazeBuffer);
       gl.enableVertexAttribArray(hazeAttribs.pos);

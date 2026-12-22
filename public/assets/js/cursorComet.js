@@ -1,22 +1,4 @@
-/*
- * WebGL comet pointer trail.
- *
- * The visual target is the original CRONOUS comet, not a field of dots: a
- * Catmull-Rom smoothed, tapered ribbon with a warm white-blue head, a thin
- * centre line, a few frozen spark comets, and a soft halo. The geometry is
- * still built on the CPU because a cursor trail is tiny; the GPU does the
- * expensive part — the per-pixel falloff, gradient and additive bloom.
- *
- * Renderer order: WebGL2 (matching Canvas UI's WebGL build), WebGL1 fallback,
- * then the original Canvas 2D ribbon for machines with no usable GL context.
- * The effect remains dependency-free. It is an overlay, not Canvas UI's
- * html-in-canvas capture path, so it does not need a DOM texture or WebGPU.
- *
- * Pointer speed is measured in CSS pixels per millisecond. Slow movement does
- * not ignite the comet; once lit it has hysteresis so it does not flicker at
- * the threshold. The tail is frozen after emission and, when the pointer
- * stops, loses light from the far tail back toward the head.
- */
+
 (function () {
   'use strict';
 
@@ -35,8 +17,6 @@
   var DPR = 1;
   var MAX_DPR = 1.6;
 
-  /* The trail is spatially capped, but stores enough points for high-refresh
-     pointers so the old 360 px ribbon still looks smooth at 120–240 Hz. */
   var TRAIL_MAX = 96;
   var TRAIL_MAX_DISTANCE = 360;
   var TRAIL_STEP = 4;
@@ -366,8 +346,6 @@
     pointCount++;
   }
 
-  /* Same four-stop ramp as the original comet: transparent deep blue at the
-     tail, brighter blue in the body, white-blue at the head. */
   function rampColor(t) {
     var stops = [
       [0.00, 0.063, 0.180, 0.569, 0.00],
@@ -500,7 +478,6 @@
     var life = clamp(s.life, 0, 1);
     if (life <= 0.01) return;
 
-    /* The old comet used a wide translucent glow plus a narrow gradient core. */
     pushSparkQuad(s.x, s.y, tailX, tailY, s.size * 3.2,
       [0.25, 0.54, 1.0], life * 0.16,
       [0.08, 0.22, 0.72], 0);
@@ -567,7 +544,6 @@
     var vx = dx / (elapsed / 1000);
     var vy = dy / (elapsed / 1000);
 
-    /* A pointer jump is not a stroke. Do not bridge it with a ribbon. */
     if (distance > 420) {
       head.active = false;
       head.alpha = 0;
@@ -707,7 +683,7 @@
         var layer = RIBBON_LAYERS[i];
         buildRibbon(points, layer.scale, layer.alpha, null);
       }
-      /* Crisp old centre line: 1.15 px total width. */
+
       buildRibbon(points, 0, 0.88, 0.575);
       buildTrailPoints(points);
 

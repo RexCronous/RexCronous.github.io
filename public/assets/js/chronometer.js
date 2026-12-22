@@ -132,8 +132,6 @@
     ];
   }
 
-  // Each band is baked once per size; animating the plate is then two transformed
-  // blits per frame instead of ~13k trig calls plus ~13k path segments.
   function ensureGuilloche(R) {
     const side = Math.ceil(2 * R + 2 * GUILLOCHE_PAD);
     const key = side + '@' + dpr;
@@ -250,9 +248,6 @@
     }
     ctx.closePath();
 
-    // z grows with distance from the viewer, so zMax is the far/back edge and
-    // zMin is the near/front edge. Put the ramp on that axis so the front half
-    // is brightest and the back half is dimmest.
     if (zMinPt && zMaxPt && zMax - zMin > 1e-6) {
       const grad = ctx.createLinearGradient(zMaxPt[0], zMaxPt[1], zMinPt[0], zMinPt[1]);
       const stops = [
@@ -270,7 +265,6 @@
     ctx.stroke();
     ctx.restore();
   }
-
 
   const LAT = -7.2575;
   const LON = 112.7521;
@@ -392,8 +386,6 @@
     ctx.stroke();
     ctx.restore();
   }
-
-
 
   function drawKnurl(cx, cy, r, count, alpha) {
     ctx.save();
@@ -795,8 +787,7 @@
       ctx.strokeStyle = 'rgba(4,7,15,0.92)';
       ctx.save();
       ctx.translate(nx, ny);
-      /* Centre-facing: the glyph's top points away from the hub on every hour,
-         matching the reference dial (no upright-bottom flip). */
+
       ctx.rotate(a);
       ctx.strokeText(numerals[hh], 0, 0);
       ctx.fillStyle = isNow ? `rgba(241,198,107,1)` : `rgba(${INK_IVORY},0.95)`;
@@ -804,7 +795,6 @@
       ctx.restore();
     }
     ctx.restore();
-
 
     const pDrum = ease(seg(0.26, 0.46));
     if (pDrum > 0) {

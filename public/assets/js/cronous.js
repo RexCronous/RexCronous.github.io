@@ -29,8 +29,6 @@
     return 0;
   }
 
-
-
   function createPreloader() {
   function initLoader() {
     var el = $('#loader');
@@ -57,10 +55,7 @@
     var pendingHash = window.__cronousHash || '';
     var NAV_ARRIVAL = readWarpIntent();
     if (pendingHash === '#top') pendingHash = '';
-    /* Hash deep links are not navbar bypasses. A cold load of /#catalogue
-       (including a ctrl+r reload) must still run the opening assembly; the
-       destination jump is applied after the loader. Only a cross-document
-       warp marker or a catalogue return intent may skip the intro. */
+
     var PLAY = !(RETURNING || REPLAY || NAV_ARRIVAL);
 
     var WARP_DELAY_MS = 1400;
@@ -118,9 +113,7 @@
       var prev = document.documentElement.style.scrollBehavior;
       document.documentElement.style.scrollBehavior = 'auto';
       if (t) {
-        /* Scroll to layout position, never to the transformed rect: during
-           the warp the section carries a scale/rotate, and scrollIntoView
-           would land at the warped edge and leave a permanent offset. */
+
         var top = 0;
         var n = t;
         while (n) { top += n.offsetTop; n = n.offsetParent; }
@@ -131,8 +124,7 @@
       }
       document.documentElement.style.scrollBehavior = prev;
       if (hash) { try { history.replaceState(null, '', hash); } catch (e) {} }
-      /* A hash jump is navigation, not a reader scroll. Tell the section
-         guide so it does not "correct" a programmatic landing. */
+
       document.dispatchEvent(new CustomEvent('cronous:jump'));
       nudgeScroll();
     }
@@ -367,9 +359,7 @@
         try {
           var routerUrl = new URL(href, window.location.href);
           if (routerUrl.origin === window.location.origin) {
-            /* The router owns same-origin navigation, even if it is busy or
-               has already applied an in-page hash jump. Never fall back to a
-               document load for a route it is handling. */
+
             window.cronousPageNav.navigate(routerHref);
             return;
           }
@@ -383,9 +373,7 @@
       }
       warpEl.classList.add('is-flying');
       warp.play();
-      /* Mark the destination too: pageWarp.js owns the arrival leg, and this
-         path bypasses its own click delegate. Tag it as cross-document so an
-         in-page hash warp never leaves a stale arrival marker behind. */
+
       document.dispatchEvent(new CustomEvent('cronous:warp-start', { detail: { crossDocument: true } }));
       window.setTimeout(function () { window.location.assign(href); }, WARP_NAV_MS);
     }
@@ -399,7 +387,6 @@
       warpEl.classList.remove('is-flying');
       warp.stop();
     });
-
 
     if (!PLAY) {
       if (RETURNING) consumeReturnIntent();
@@ -529,7 +516,6 @@
     return { init: initLoader };
   }
 
-
   function createNavReveal() {
   function initNavReveal() {
     var rail = document.querySelector('.meridian');
@@ -548,8 +534,7 @@
       }
       var threshold = heroEl.offsetHeight * 0.55;
       var past = window.scrollY > threshold;
-      /* Read the class as the source of truth: an AJAX swap may have changed it
-         between scroll events. */
+
       if (past) {
         shown = true;
         rail.classList.add('is-shown');
@@ -564,8 +549,6 @@
 
     return { init: initNavReveal };
   }
-
-
 
   function createClock() {
   function initClock() {
@@ -615,8 +598,6 @@
     return { init: initClock };
   }
 
-
-
   function createDisclosure() {
   function initDisclosure() {
     $$('[data-toggle]').forEach(function (btn) {
@@ -635,8 +616,6 @@
 
     return { init: initDisclosure };
   }
-
-
 
   function createReveals() {
   function initReveals() {
@@ -740,8 +719,6 @@
     return { init: initReveals };
   }
 
-
-
   function createNavState() {
   function initNavState() {
     var links = $$('.epoch[data-nav]');
@@ -783,8 +760,6 @@
     var current = null;
     var ticking = false;
 
-    /* An anchor hash write on this document should glide, not teleport. The
-       router owns dossier hash links; this only covers the home meridian. */
     function smoothHashNav(ev, href) {
       if (ev.defaultPrevented) return false;
       if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return false;
@@ -809,7 +784,7 @@
       return true;
     }
 
-    function measure() {
+  function measure() {
       ticking = false;
       if (document.body.classList.contains('dossier-body')) return;
       var line = window.innerHeight * LINE;
@@ -831,14 +806,10 @@
       }
       var chosen = sections[idx];
 
-
-      /* Keep the clicked station selected while the smooth anchor scroll is in
-         flight; the old-position scroll event must not repaint the needle. */
       if (navLock != null) return;
 
       if (chosen === current) {
-        /* An AJAX swap removes the theme class while the home DOM is detached;
-           re-apply it even when the active section itself did not change. */
+
         document.body.classList.toggle('is-vellum', chosen.id === 'journey');
         return;
       }
@@ -881,9 +852,6 @@
       });
     }
 
-    /* The hero cue is a plain hash link, so the browser would jump to the
-       catalogue while pageNav's same-document popstate handler rewrites the
-       scroll instantly. Route it through the same smooth anchor path. */
     var heroCue = document.querySelector('.hero-cue');
     if (heroCue) {
       heroCue.addEventListener('click', function (ev) {
@@ -924,12 +892,6 @@
       return Math.atan2(dy, dx) * RAD2DEG;
     }
 
-    var previewId = '';
-
-    /* Smooth anchor navigation fires a scroll event at the old position before
-       the glide starts. Without a lock the scroll-spy repaints the needle to
-       every section passed on the way, so a single nav click looks like the
-       needle is thrashing. Hold the clicked station until the glide ends. */
     var navLock = null;
     var navLockTimer = 0;
 
@@ -955,9 +917,6 @@
       pointerEl.style.setProperty('--needle-angle', ang.toFixed(2) + 'deg');
     }
 
-    var VELLUM_BAND = 88;
-
-
     function syncNeedle() {
       paintNeedle(activeName ? slugOf(activeName) : '');
     }
@@ -970,7 +929,6 @@
     }
 
     function preview(id) {
-      previewId = id || '';
       if (navEl) {
         if (id) navEl.setAttribute('data-reveal', labelOfId(id));
         else navEl.removeAttribute('data-reveal');
@@ -1025,8 +983,6 @@
     return { init: initNavState };
   }
 
-
-
   function createConstellation() {
   function initConstellation() {
     var root = $('#constellation');
@@ -1049,25 +1005,17 @@
     var GUTTER = 10;
     var SHEET_GAP = 14;
     var canHover = !window.matchMedia || window.matchMedia('(hover: hover)').matches;
-    /* A route change can leave the pointer over the same star. Keep the
-       restored home quiet until the pointer actually moves again. */
+
     var suppressHover = false;
     var hoverIntent = null;
     var lastPointerX = 0;
     var lastPointerY = 0;
 
-    /* Camera pan, ported from the celestial field. `cam` is the world point
-       under the stage centre, so stars translate as the camera moves and the
-       constellation keeps its shape. `vel` gives the throw its inertia. */
     var cam = { x: 0, y: 0 };
     var vel = { x: 0, y: 0 };
     var camRaf = 0;
-    var HOME_THRESHOLD = 420;
     var MAXV = 1.7;
 
-    /* Fade to transparent toward the nearest edge: r is the star's normalised
-       elliptical radius from the stage centre, so the falloff is symmetric and
-       travels with the camera. 1 at the centre, 0 at the rim. */
     var OPT_INNER = 0.62;
     var OPT_END = 0.99;
 
@@ -1114,8 +1062,7 @@
         cam.x = 0; cam.y = 0; stopCam(); layoutStars(); return;
       }
       stopCam();
-      /* Ease home over frames, then snap exactly to centre so Home always
-         returns the field to its starting geometry. */
+
       cam.x *= 0.8; cam.y *= 0.8;
       layoutStars();
       if (Math.abs(cam.x) > 0.5 || Math.abs(cam.y) > 0.5) {
@@ -1139,8 +1086,7 @@
       var scrollY = window.scrollY || 0;
       var cx = w / 2;
       var cy = h / 2;
-      /* Landscape: when the catalogue is first brought into view, CRONOUS
-         should sit on the viewport's horizontal axis — the clock's rule. */
+
       if (window.innerWidth > vh) {
         var sec = root.closest('section');
         var secTop = sec ? sec.getBoundingClientRect().top + scrollY : box.top + scrollY;
@@ -1149,8 +1095,7 @@
         var viewCentre = vh / 2 + anchor - (box.top + scrollY);
         if (viewCentre > h * 0.34 && viewCentre < h * 0.66) cy = viewCentre;
       }
-      /* Camera offset applies AFTER the landscape rule, otherwise that rule
-         would overwrite the vertical pan and Y dragging would do nothing. */
+
       cx -= cam.x;
       cy -= cam.y;
       var ex = 0, ey = 0, i;
@@ -1167,10 +1112,7 @@
         ey = Math.max(ey, Math.abs(wy) + lh + 34);
       }
       var pad = w < 520 ? 26 : 44;
-      /* Fit the whole field inside the stage. Deliberately independent of the
-         camera: if the scale moved with cam.y, dragging vertically would
-         rescale the constellation and its star spacing instead of just
-         translating it. */
+
       var roomX = Math.max(10, w - pad * 2);
       var roomY = Math.max(10, h - pad * 2);
       var scale = Math.min(1, roomX / (ex * 2 || 1), roomY / (ey * 2 || 1));
@@ -1179,7 +1121,7 @@
         var x = cx + d.wx * scale;
         var y = cy + d.wy * scale;
         d.el.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px)';
-        /* Fade to transparent toward the container edges. */
+
         d.el.style.setProperty('--falloff', optical(y, x, w, h).toFixed(3));
         var half = d.lw / 2;
         var shift = 0;
@@ -1257,7 +1199,6 @@
       var y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       return x > 0 && y > 0 ? x * y : 0;
     }
-
 
     function isSheet() {
       return !!window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
@@ -1348,7 +1289,6 @@
       var limRight = Math.min(stageBox.right, vw) - GUTTER;
       var limTop = Math.max(stageBox.top, 0) + GUTTER;
       var limBottom = Math.min(stageBox.bottom, vh) - GUTTER;
-
 
       var midY = star.top + (star.bottom - star.top) / 2 - ph / 2;
       var midX = star.left + (star.right - star.left) / 2 - pw / 2;
@@ -1514,9 +1454,7 @@
           var clearMoveOpen = function () {
             if (moveOpen) { window.clearTimeout(moveOpen); moveOpen = 0; }
           };
-          /* After a route return the pointer can already be resting on the
-             same star, so no pointerenter will fire. Treat a move over the
-             star as a fresh hover once the post-route suppression clears. */
+
           s.addEventListener('pointermove', function () {
             if (suppressHover || current || !hoverIntent || hoverIntent.isActive()) { clearMoveOpen(); return; }
             if (!s.matches(':hover')) return;
@@ -1632,8 +1570,7 @@
       function onDown(ev) {
         if (ev.button !== undefined && ev.button !== 0) return;
         try { stageEl.focus({ preventScroll: true }); } catch (e) { stageEl.focus(); }
-        /* A press that starts on a star is a click, not a drag — except on
-           touch, where the whole field must stay draggable. */
+
         var startedOnStar = isStar(ev.target);
         if (startedOnStar && ev.pointerType !== 'touch') return;
 
@@ -1657,10 +1594,10 @@
           try { stageEl.setPointerCapture(ev.pointerId); } catch (e) {}
         }
         if (!drag.captured) return;
-        /* Keep the popup from chasing the pointer mid-drag. */
+
         closeNow({ restore: false });
         camMove(-dx, -dy);
-        /* Remember the throw so release keeps gliding. */
+
         var sv = Math.hypot(dx, dy) * 0.55;
         var sc = sv > MAXV ? MAXV / sv : 1;
         vel.x = -dx * 0.55 * sc;
@@ -1676,7 +1613,7 @@
         dragging = false;
         drag = null;
         stageEl.classList.remove('is-panning');
-        /* A drag must not also open a star: swallow the click it produces. */
+
         if (travelled > 6) {
           var swallow = function (e) { e.stopPropagation(); e.preventDefault(); };
           stageEl.addEventListener('click', swallow, { capture: true, once: true });
@@ -1695,8 +1632,6 @@
       stageEl.addEventListener('pointerup', onUp);
       stageEl.addEventListener('pointercancel', onUp);
 
-      /* Home returns to centre from anywhere on the page, but never while a
-         text field or the palette owns the key. */
       document.addEventListener('keydown', function (ev) {
         if (ev.key !== 'Home' || ev.metaKey || ev.ctrlKey || ev.altKey || ev.shiftKey) return;
         var t = ev.target;
@@ -1754,10 +1689,7 @@
     }
 
     function geomNow() {
-      /* The graph occupies its own band at the top of the track (see
-         --pq-graph-h), so its coordinate space is the band, not the whole
-         track: using the track height pushed every lane below the visible
-         graph and stretched the viewBox. */
+
       var gh = graph ? graph.clientHeight : track.clientHeight;
       return { w: track.clientWidth, h: gh || track.clientHeight, offset: offset };
     }
@@ -1855,9 +1787,6 @@
       apply(target, i);
     }
 
-
-
-
     function wireWheel() {
       track.addEventListener('wheel', function (ev) {
         var d = Math.abs(ev.deltaY) > Math.abs(ev.deltaX) ? ev.deltaY : ev.deltaX;
@@ -1941,21 +1870,6 @@
 
   function panelLane(p) { return Number(p.dataset.lane || 0); }
 
-
-  function laneCount(panels) {
-    var max = 0;
-    panels.forEach(function (p) { max = Math.max(max, Math.abs(panelLane(p))); });
-    return max + 1;
-  }
-
-  /* Loki-style sacred timeline.
-     - One continuous undulating main line, fading in at both ends.
-     - A star marks where it begins.
-     - Projects leave the line as curved threads that arc out and STAY out;
-       nothing merges back into the trunk.
-     - A lane holding a single event is a dot on the line, not a thread.
-     - The line runs ahead of the first branch so that branch has room to
-       curve away smoothly instead of being clipped at x=0. */
   function renderBranchGraph(graph, panels, current, geom) {
     var h = geom.h;
     graph.setAttribute('viewBox', '0 0 ' + geom.w + ' ' + h);
@@ -1963,31 +1877,20 @@
 
     var NODE_Q = 6.5, NODE_HALF = 13, NODE_R = 9, PRUNE_MARK = 5;
     var ARC_RUN = 80;
-    /* The gap cap must not stop the band from being used: with only a couple of
-       lanes per side, a 40px cap left the graph at 45% fill and the extra height
-       Captain asked for looked empty. A wider gap no longer steepens the arcs,
-       because each arc's horizontal run now scales with its climb. */
+
     var LANE_GAP_MAX = 78, LANE_GAP_RATIO = 0.80;
     var WAVELENGTH = 190, SAMPLE_STEP = 8;
-    /* Travel of an open thread before it peels. FIXED was wrong: every open
-       thread ran an identical length, so their spans always overlapped and
-       they could never share a lane — which forced one lane per thread and
-       made the early arcs steep. A per-thread length lets a short thread
-       finish before the next one starts, so lanes reuse and fewer exist.
-       Seeded from the branch key, not Math.random, so a reload cannot shift
-       the geometry. */
-    var RANGE_MIN = 380, RANGE_MAX = 1500;
-    var RANGE_FIXED = 1150;   /* fixed range length (Captain's rule) */
-    var PEEL_LEN = 190;
-    var END_FADE = 240;      /* fade window, from each thread's OWN end */
 
-    /* Origin is the row's padding: panel offsetLeft already carries it. */
+    var RANGE_MIN = 380, RANGE_MAX = 1500;
+    var RANGE_FIXED = 1150;
+    var PEEL_LEN = 190;
+    var END_FADE = 240;
+
     var contentW = 0;
     panels.forEach(function (p) {
       contentW = Math.max(contentW, p.offsetLeft + p.offsetWidth);
     });
 
-    /* Group into threads BEFORE deriving the vertical scale. */
     var byBranch = {};
     panels.forEach(function (p) {
       var b = p.dataset.branch || 'main';
@@ -2007,28 +1910,11 @@
       };
     }).filter(function (t) { return t.lane !== 0; });
 
-    /* ---- lane assignment ------------------------------------------------
-       Collision is a property of SPANS, not of lane numbers, so the spans are
-       predicted FIRST and only then is a lane chosen. Nesting by start order
-       (earliest outermost) was safe but steep: it put the earliest thread on
-       the outermost lane by definition, so an early branch had to cross every
-       lane that later threads would occupy. That is the steep early line.
-
-       Instead: prefer the AUTHORED lane from the markup, search outward for
-       the nearest lane whose occupied spans do not overlap this one, and only
-       go further when a genuine overlap forces it. Nearest-first keeps arcs
-       shallow because the jump to the lane is the arc's whole vertical cost,
-       and a lane only gets a second tenant when the two spans are disjoint. */
-    /* The right edge is "now", not the far edge of the scroll content. Panel
-       gaps already encode elapsed time (see timeMetrics), so the last panel's
-       span gives the px-per-year, and today extends the line honestly instead
-       of ending wherever the cards happen to stop. */
     var nowX = contentW;
     (function () {
       var first = panels[0], lastP = panels[panels.length - 1];
       if (!first || !lastP) return;
-      /* Anchor on START years: panel offsetLeft encodes the start of an event,
-         so using the last event's END year would understate px-per-year. */
+
       var t0 = parseFloat(first.dataset.ty0);
       var t1 = parseFloat(lastP.dataset.ty0);
       if (!isFinite(t0) || !isFinite(t1)) return;
@@ -2039,14 +1925,12 @@
       var nowYear = now.getUTCFullYear() + (now - Date.UTC(now.getUTCFullYear(), 0, 1)) /
         (Date.UTC(now.getUTCFullYear() + 1, 0, 1) - Date.UTC(now.getUTCFullYear(), 0, 1));
       var cand = x1 + (nowYear - t1) * perYear;
-      /* Guard against a runaway: the axis must stay readable even when the last
-         event is years old. */
+
       nowX = Math.max(x1 + 80, Math.min(cand, x1 + 900));
     })();
 
     var STAR_X0 = Math.max(20, (panels.length ? panels[0].offsetLeft : 0) * 0.40);
 
-    /* Seeded per-branch length: deterministic, so geometry never jitters. */
     var seedOf = function (str) {
       var v = 0, i;
       for (i = 0; i < str.length; i++) v = (v * 31 + str.charCodeAt(i)) | 0;
@@ -2054,47 +1938,29 @@
     };
     var rangeFor = function (key) {
       var q = seedOf(String(key));
-      /* Two independent draws keep lengths off a few repeated values. */
+
       var frac = ((q % 997) / 997 + ((q >> 10) % 991) / 991) * 0.5;
       return RANGE_MIN + frac * (RANGE_MAX - RANGE_MIN);
     };
 
-    /* ARC_HEAD is the runway a branch uses to reach its lane. Departing this far
-       before the card means the climb completes exactly ON the card, so the
-       commit node sits on the line rather than floating mid-arc — which is what
-       "the node is not in the centre of the branch line" was. */
     var ARC_HEAD = Math.max(120, LANE_GAP_MAX * 1.9);
     threads.forEach(function (t) {
       t.cardX = t.group[0].offsetLeft;
-      /* The very first branch cannot depart before the star, so it gets whatever
-         runway the head start allows. */
+
       t.startX = Math.max(t.cardX - ARC_HEAD, STAR_X0 + 54);
       t.authSide = t.lane < 0 ? -1 : 1;
       t.rangeLen = rangeFor(t.key);
       t.arcRun = ARC_RUN;
       t.laneStart = t.startX + ARC_RUN * 0.66;
-      t.spanEnd0 = 0;   /* filled in after the neighbour cap is known */
+      t.spanEnd0 = 0;
     });
 
-    /* The arc run may stretch, but never so far that it overtakes the next
-       thread's start — otherwise two threads would begin on top of each other.
-       Apply that cap BEFORE predicting spans, so the lane fit test and the
-       drawn geometry use identical numbers. Without this the fit test approved
-       lanes for spans the clamp later shortened, and the clamp silently
-       reintroduced crossings.
-       Note the dependency is circular (run <- climb <- gap <- lanes <- span <-
-       run), so this pass uses LANE_GAP_MAX — the largest a gap can ever be —
-       and a later pass may only SHRINK the run once the real gap is known.
-       Shrinking moves laneStart left and shortens the span, so a lane already
-       approved for the long span stays valid. */
     (function () {
       var sorted = threads.slice().sort(function (a, b) { return a.startX - b.startX; });
       threads.forEach(function (t) {
         var climb0 = Math.max(LANE_GAP_MAX * Math.abs(t.lane), 1);
         var want = Math.max(ARC_RUN, climb0 / 0.55);
-        /* Reserve the widest run this thread can ever take: the fit test must
-           be conservative, because the span below is built from THIS value and
-           the drawn run is later clamped to be no larger. */
+
         want = Math.min(want, ARC_RUN * 3.2);
         var limit = Infinity;
         for (var i = 0; i < sorted.length; i++) {
@@ -2108,27 +1974,8 @@
       });
     })();
 
-    /* ---- lane placement: reserved span + reserved corridor -----------------
-       Bronze rule: a lane is only usable when BOTH are provably free.
-         1. SPAN      the x-range this thread occupies on that lane.
-         2. CORRIDOR  the lanes its approach arc must sweep to reach it. An arc
-                      climbing to lane N crosses lanes 1..N-1, which a span test
-                      cannot see.
-       Two earlier attempts failed for reasons worth recording:
-         - span test alone: 1-3 crossings, arc x3327->3423 cut a run
-           x2870->3595 at dy 7.2px.
-         - corridor test with a lane-1 fallback: 95 crossings, because every
-           rejected thread fell back to lane 1 and stacked there. The corridor
-           test was blamed, but the FALLBACK was the defect.
-       So the search is now three-tier and never collapses to one lane:
-         tier 1  span free AND corridor clear      (nearest lane, no crossing)
-         tier 2  span free only                    (no run overlap, arc may cross)
-         tier 3  next lane past everything          (guaranteed empty)
-       Reserving the WORST-CASE span keeps tier 1/2 honest: the drawn run is
-       later clamped to be no larger, and a smaller run is always still free. */
     var STAR_X0 = Math.max(20, (panels.length ? panels[0].offsetLeft : 0) * 0.40);
 
-    /* Seeded per-branch length: deterministic, so geometry never jitters. */
     var seedOf = function (str) {
       var v = 0, i;
       for (i = 0; i < str.length; i++) v = (v * 31 + str.charCodeAt(i)) | 0;
@@ -2141,12 +1988,6 @@
       return RANGE_MIN + frac * (RANGE_MAX - RANGE_MIN);
     };
 
-    var ARC_RUN_MAX = ARC_RUN * 3.2;
-
-    /* Trunk end. A branch must never run past it: the spine is the axis, and a
-       thread overshooting it by 94px read as a stray line rather than part of
-       the graph. Clamp every span to this, then the whole drawing lives inside
-       the axis. */
     var TRUNK_END = nowX;
 
     threads.forEach(function (t) {
@@ -2154,9 +1995,8 @@
       t.authSide = t.lane < 0 ? -1 : 1;
       t.rangeLen = rangeFor(t.key);
       t.resX1 = t.startX;
-      /* Fixed-length mode reserves the exact span the drawing will use, so the
-         collision test is exact rather than worst-case. */
-      var ls = t.cardX;   /* the lane is joined at the card */
+
+      var ls = t.cardX;
       var rightX = t.pruned
         ? Math.max(ls + 40, t.contentEnd - 20)
         : Math.min(TRUNK_END, ls + t.rangeLen) + 0;
@@ -2164,68 +2004,13 @@
       t.resX2 = Math.max(Math.min(rightX, TRUNK_END), t.resX1 + 60);
     });
 
-    /* ---- lane placement ---------------------------------------------------
-       Captain's rule, applied literally: we know every branch's range length up
-       front, so check whether this branch's EXTENT collides with a branch
-       already placed, and only push it further out when it does. The check is
-       anchored on the branch's far end (its last point), not on where it enters
-       its lane, because the far end is what actually sweeps into a neighbour.
-
-       No delayed departure. The previous build slid a blocked branch's start
-       downstream to find a clear approach corridor, which produced zero
-       crossings but moved branches off their own dates — a branch must begin
-       where its card begins. Instead, when a lane's approach is blocked the
-       search simply moves outward, and it may cross to the other side, which is
-       free geometry rather than a shifted start. */
     var SLOTS = [];
     var LANE_PAD = Math.max(18, h * 0.05);
-    /* The corridor is the distance an arc actually sweeps sideways, which grows
-       with the lane it must reach: reaching lane N needs roughly
-       LANE_GAP_MAX*N/0.55 of runway. A fixed ARC_RUN*0.66 (measured 52.8px) was
-       checked against arcs that really swept up to 425px, so the test cleared
-       corridors that were in fact occupied — the crossings that survived.
-       Derived per lane, and rounded up so the check stays conservative. */
+
     var arcWindowFor = function (mag) {
       return Math.max(ARC_RUN, (LANE_GAP_MAX * mag) / 0.55) * 0.66;
     };
 
-    var spanHits = function (side, mag, x1, x2) {
-      for (var i = 0; i < SLOTS.length; i++) {
-        var sl = SLOTS[i];
-        if (sl.side !== side || sl.mag !== mag) continue;
-        if (Math.min(x2, sl.x2) + LANE_PAD > Math.max(x1, sl.x1)) return true;
-      }
-      return false;
-    };
-    var corridorHits = function (side, mag, x1) {
-      var k, i, sl, win = arcWindowFor(mag);
-      for (k = 1; k < mag; k++) {
-        for (i = 0; i < SLOTS.length; i++) {
-          sl = SLOTS[i];
-          if (sl.side !== side || sl.mag !== k) continue;
-          if (sl.x2 > x1 - LANE_PAD && sl.x1 < x1 + win) return true;
-        }
-      }
-      return false;
-    };
-
-    /* ---- global lane search with backtracking -----------------------------
-       A branch climbing to lane N physically sweeps lanes 1..N-1, so whether a
-       lane is usable depends on what was placed BEFORE it and what will be
-       placed AFTER it. Any greedy rule therefore hits a case it cannot see:
-         - nesting (earliest = outermost) never crosses, but pushes the early
-           branch to the outside and it recedes with every branch added;
-         - nearest-free-lane places greedily and then a later arc cuts through
-           an earlier lane (measured 3-9 crossings).
-       So search globally: place in start order, try the SHALLOWEST lane first,
-       and BACKTRACK when a later branch cannot be placed. Trying shallow first
-       is what keeps early branches near the trunk; backtracking is what keeps
-       the result crossing-free. Starts never move — the branch begins exactly
-       where its own card begins.
-
-       Budgeted: if the search exceeds its node budget the best partial
-       assignment is kept and any stragglers fall back to one lane beyond the
-       deepest, which is always geometrically empty. */
     var order = threads.slice().sort(function (a, b) { return a.startX - b.startX; });
     var MAX_LANE = Math.max(3, Math.min(6, order.length));
     var NODE_BUDGET = 60000;
@@ -2239,8 +2024,7 @@
         if (sl.side !== side || sl.mag !== mag) continue;
         if (Math.min(x2, sl.x2) + LANE_PAD > Math.max(x1, sl.x1)) return true;
       }
-      /* Approach corridor: every lane below `mag` must be clear while this arc
-         actually climbs. */
+
       win = arcWindowFor(mag);
       for (k = 1; k < mag; k++) {
         for (i = 0; i < placed.length; i++) {
@@ -2256,7 +2040,7 @@
       if (nodes++ > NODE_BUDGET) return false;
       if (i >= order.length) { best = placed.slice(); return true; }
       var t = order[i], mag, side, pass;
-      /* Shallowest first: lane 1 on the authored side, then mirror, then deeper. */
+
       for (mag = 1; mag <= MAX_LANE; mag++) {
         for (pass = 0; pass < 2; pass++) {
           side = pass === 0 ? t.authSide : -t.authSide;
@@ -2275,7 +2059,7 @@
     threads.forEach(function (t) {
       var sl = assigned[t.key];
       if (!sl) {
-        /* Search could not place it: one lane past every tenant, always empty. */
+
         var deep = 0, i;
         for (i = 0; i < SLOTS.length; i++) {
           if (SLOTS[i].side === t.authSide) deep = Math.max(deep, SLOTS[i].mag);
@@ -2289,10 +2073,6 @@
       SLOTS.push({ side: sl.side, mag: sl.mag, x1: t.resX1, x2: t.resX2 });
     });
 
-    /* The arc lands on the card, always. arcRun is derived from the runway
-       actually available, so the join x === cardX and the node is on the line.
-       The previous build let the arc overrun the card by ~9-60px, which is
-       precisely why nodes floated off their branches. */
     threads.forEach(function (t) {
       t.laneStart = t.cardX;
       t.arcFrom = t.startX;
@@ -2310,19 +2090,13 @@
 
     var maxAbs = 0;
     threads.forEach(function (t) { maxAbs = Math.max(maxAbs, Math.abs(t.lane)); });
-    /* `maxAbs` is how many lanes each SIDE carries, so the vertical span is
-       maxAbs (above) + maxAbs (below), not maxAbs*2+1 — dividing by the total
-       lane count instead of the per-side count shrank the gap by nearly 3x and
-       left the outer lanes almost touching. LANE_GAP_MIN keeps the separation
-       legible at short viewports instead of scaling to a hairline. */
+
     var span = Math.max(1, maxAbs * 2);
     var LANE_GAP_MIN = Math.max(13, h * 0.058);
     var gap = Math.min(LANE_GAP_MAX, Math.max(LANE_GAP_MIN, (h * LANE_GAP_RATIO) / span));
     var mid = h / 2;
     var yOf = function (lane) { return mid + lane * gap; };
 
-
-    /* Trunk is the spine, not an animation: amplitude cut to a whisper. */
     var TRUNK_AMP = Math.min(6, h * 0.014);
     var TRUNK_WL = 640;
     var trunkAt = function (x) {
@@ -2333,7 +2107,6 @@
     var starX = Math.max(20, PAD * 0.40);
     var fadeHead = Math.max(starX + 54, PAD * 0.88);
 
-    /* Absolute-x phase, so any two segments of one wave meet seamlessly. */
     var waveY = function (x, baseY, amp, phase0) {
       return baseY + Math.sin(phase0 + (x / WAVELENGTH) * Math.PI * 2) * amp;
     };
@@ -2385,9 +2158,6 @@
       var laneStart = t.laneStart;
       var runEnd, peelTo = null, peelY = null;
 
-      /* The lane's run is derived from spanEnd, which is already clamped to the
-         trunk end. Computing runEnd independently is what let branches overshoot
-         the axis by 94px while the span maths believed they were contained. */
       if (t.pruned) {
         runEnd = Math.min(TRUNK_END, Math.max(laneStart + 40, t.contentEnd - 20));
       } else {
@@ -2396,18 +2166,15 @@
         peelTo = Math.max(peelTo, runEnd);
       }
       var spanEnd = peelTo || runEnd;
-      /* Persisted so the node pass can reproduce this thread's exact curve. */
+
       t.runEnd = runEnd;
       t.peelRunEnd = runEnd;
       t.spanEnd = spanEnd;
 
       var y = yOf(t.lane);
-      /* The peel stays strictly inside this thread's own band, so it can never
-         drift into the next lane's corridor. */
+
       if (!t.pruned) peelY = y + dir * Math.min(gap * 0.42, 18);
 
-      /* Phase pinned so the wave's offset AND slope are zero at the join:
-         that is what removes the kink where the arc meets the lane. */
       var phase0 = -(laneStart / WAVELENGTH) * Math.PI * 2;
       var amp = Math.min(6, gap * 0.20);
       var baseY = trunkAt(startX);
@@ -2419,9 +2186,6 @@
         ', ' + laneStart.toFixed(2) + ' ' + joinY.toFixed(2) + '" fill="none" stroke="' +
         stroke + '" stroke-width="2.2" stroke-linecap="round"/>';
 
-      /* Per-thread tail fade in USER SPACE, anchored to this thread's own end.
-         The previous single mask was pinned to contentW, so a thread stopping
-         1200px short never entered the fade window at all. */
       var gid = 'pq-tf' + (uid++);
       out += '<defs><linearGradient id="' + gid + '" gradientUnits="userSpaceOnUse" x1="' +
         Math.max(0, spanEnd - END_FADE).toFixed(2) + '" y1="0" x2="' + spanEnd.toFixed(2) +
@@ -2460,10 +2224,7 @@
       threads.forEach(function (t) {
         if (t.group.indexOf(p) > -1) { resolved = t.lane; owner = t; }
       });
-      /* A branch line is a WAVE around the lane, so placing its node at the flat
-         lane centre left the node off the line wherever the wave happened to be
-         displaced — the "node not centred on the branch" Captain saw. Sample the
-         exact function the stroke is drawn with, including the peel segment. */
+
       var y;
       if (resolved === 0) {
         y = trunkAt(x);
@@ -2688,7 +2449,6 @@
     return { init: initPalette };
   }
 
-
   function readReturnIntent() {
     var raw;
     try { raw = window.sessionStorage.getItem('cronous:return'); } catch (e) { return false; }
@@ -2698,16 +2458,12 @@
     return (Date.now() - at) < 8000;
   }
 
-  /* The page warp marker is written immediately before a cross-document
-     navigation. It is deliberately short-lived: a stale marker must not
-     suppress a later ctrl+r preload. */
   function readWarpIntent() {
     var raw;
     try { raw = window.sessionStorage.getItem('cronous:page-warp'); } catch (e) { return false; }
     if (!raw) return false;
     if (raw === '1') {
-      /* A bare flag from a pre-fix page cannot prove recency. Retire it so a
-         later ctrl+r is allowed to replay the assembly. */
+
       try { window.sessionStorage.removeItem('cronous:page-warp'); } catch (e) {}
       return false;
     }
@@ -2732,14 +2488,6 @@
     });
   }
 
-
-
-  /* Section guidance.
-     Scrolling is never intercepted. After the page settles, a stop that
-     lands just past a section edge — or just short of the next one — is
-     eased onto that edge. Anything farther away is left alone, and any new
-     wheel, touch or key input cancels the nudge, so the reader can always
-     keep moving. */
   function createSectionSnap() {
     function init() {
       if (document.body.classList.contains('dossier-body')) return;
@@ -2770,7 +2518,7 @@
           var top = r.top + y;
           var margin = parseFloat(window.getComputedStyle(s).scrollMarginTop) || 0;
           list.push(top - margin);
-          /* A section taller than the viewport also offers its end. */
+
           if (r.height > vh + 120) list.push(top + r.height - vh);
         });
         var foot = document.querySelector('footer');
@@ -2802,8 +2550,7 @@
         if (Math.abs(delta) < 2) return;
         guiding = true;
         cancelAnimationFrame(frame);
-        /* Own the easing: the page's smooth scroll would otherwise animate
-           every frame assignment and turn the guide into a late snap. */
+
         if (savedBehavior === null) {
           savedBehavior = scroller.style.scrollBehavior;
           scroller.style.scrollBehavior = 'auto';
@@ -2927,4 +2674,496 @@
   } else {
     autoBoot();
   }
+})();
+
+(function initOrbit() {
+  var stage = document.getElementById('orbit-stage');
+  var camera = document.getElementById('orbit-camera');
+  var deck = document.getElementById('orbit-deck');
+  var portrait = document.getElementById('orbit-portrait');
+  var block = document.getElementById('orbit');
+  var trackPath = document.getElementById('orbit-track-path');
+  var trackG = document.getElementById('orbit-track-g');
+  if (!stage || !camera || !deck) return;
+
+  var panels = [].slice.call(deck.querySelectorAll('.orbit-panel'));
+  var n = panels.length;
+  if (!n) return;
+
+  var reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;';
+  stage.appendChild(probe);
+  function px(prop, fallback) {
+    probe.style.width = 'var(' + prop + ')';
+    var v = parseFloat(getComputedStyle(probe).width);
+    return isNaN(v) ? fallback : v;
+  }
+
+  var TILT = (typeof innerWidth !== 'undefined' && innerWidth < 760) ? 30 : 24;
+  var AZ = 40;
+  var RADIUS = 520;
+
+  var DRIFT = reduceMotion ? 0 : 0.00109;
+  var DRAG_SENS = 0.006;
+  var FRICTION = 0.94;
+  var MAX_VEL = 0.075;
+
+  var BODY = panels.map(function (_, i) {
+    var f = ((i + 1) * 0.61803398875) % 1;
+    return {
+      phase: i / n * Math.PI * 2,
+      phaseJitter: (f - 0.5) * 0.016,
+      elev: (f - 0.5) * 5,
+
+      radiusScale: 1,
+      bob: (f - 0.5) * 0.02,
+      bobRate: 0.9 + f * 0.5
+    };
+  });
+
+  function project(t, radius) {
+    var R = radius || RADIUS;
+    var lx = Math.cos(t) * R;
+    var lz = Math.sin(t) * R;
+    var th = TILT * Math.PI / 180, ph = AZ * Math.PI / 180;
+
+    var y1 = lz * Math.sin(th);
+    var z1 = lz * Math.cos(th);
+
+    var x2 = lx * Math.cos(ph) - y1 * Math.sin(ph);
+    var y2 = lx * Math.sin(ph) + y1 * Math.cos(ph);
+    return { x: x2, y: y2, z: z1 };
+  }
+
+  var spin = 0, vel = 0;
+  var dragging = false, lastX = 0;
+  var PORT_OFF_X = 0;
+  var PORT_OFF_Y = 0;
+
+  var AR_FULL = 1800 / 655;
+  var PORTRAIT_AR = AR_FULL;
+  var PORTRAIT_W = 300;
+  var PORTRAIT_H = Math.round(PORTRAIT_W * PORTRAIT_AR);
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  function distributePhases() {
+    var SAMP = 360;
+    var pts = [], i, t, prev = null, total = 0;
+    for (i = 0; i <= SAMP; i++) {
+      t = (i / SAMP) * Math.PI * 2;
+      var p = project(t);
+      if (prev) total += Math.hypot(p.x - prev.x, p.y - prev.y);
+      pts.push({ t: t, s: total });
+      prev = p;
+    }
+    if (total <= 0) return;
+
+    var goals = [], k;
+    for (k = 0; k < n; k++) goals.push(total * (k / n));
+
+    var cursor = 0;
+    for (k = 0; k < n; k++) {
+      while (cursor < pts.length - 1 && pts[cursor].s < goals[k]) cursor++;
+      BODY[k].phase = pts[cursor].t;
+    }
+  }
+
+  function measure() {
+    var stageRect = stage.getBoundingClientRect();
+
+    deck.style.removeProperty('--panel-w');
+
+    var cardCap = Math.max(150, Math.min(Math.round(innerWidth * 0.155), 300));
+    var cardW = panels[0] ? Math.min(panels[0].offsetWidth, cardCap) : 236;
+    if (panels[0] && panels[0].offsetWidth > cardCap) {
+      deck.style.setProperty('--panel-w', cardW + 'px');
+    }
+    var maxCardH = 0, i;
+    for (i = 0; i < n; i++) {
+      maxCardH = Math.max(maxCardH, panels[i].firstElementChild.offsetHeight);
+    }
+
+    var th = TILT * Math.PI / 180, ph = AZ * Math.PI / 180;
+    var P = 1500;
+
+    var minR = (n * cardW) / (2 * Math.PI) * 1.55;
+
+    var hFactor = Math.abs(Math.cos(ph)) + Math.abs(Math.sin(ph) * Math.sin(th));
+
+    var blockRect = block ? block.getBoundingClientRect() : stageRect;
+    var centreX = blockRect.left + blockRect.width / 2;
+    var roomL = centreX;
+    var roomR = innerWidth - centreX;
+    var halfRoom = Math.max(110, Math.min(roomL, roomR) - 10);
+    var widthCap = (halfRoom - cardW / 2 - 8) / hFactor;
+
+    var vFactor = Math.sqrt(Math.sin(ph) * Math.sin(ph) +
+                            Math.cos(ph) * Math.cos(ph) * Math.sin(th) * Math.sin(th));
+
+    var vBudget = Math.round(innerHeight * 0.86);
+
+    function heightCapFor(r) {
+      var gain = 1 + (r / P) * 0.25;
+      return (vBudget / 2 - maxCardH * 0.5 * gain) / vFactor;
+    }
+
+    var desired = px('--orbit-rx', 520);
+    RADIUS = Math.min(desired, widthCap, heightCapFor(desired));
+    if (window.__orbitDebug) {
+      window.__orbitDebug = {desired: Math.round(desired), widthCap: Math.round(widthCap),
+        heightCap: Math.round(heightCapFor(desired)), RADIUS: Math.round(RADIUS),
+        halfRoom: Math.round(halfRoom), cardW: Math.round(cardW),
+        hFactor: +hFactor.toFixed(3), vFactor: +vFactor.toFixed(3),
+        maxCardH: Math.round(maxCardH), minR: Math.round(minR)};
+    }
+
+    var clearX = PORTRAIT_W * 0.5 + cardW * 0.42;
+
+    if (RADIUS < minR) {
+      var room = Math.min(widthCap, heightCapFor(minR));
+      if (room > 130) {
+        var shrink = room / minR;
+        var newW = Math.max(116, Math.round(cardW * shrink));
+        deck.style.setProperty('--panel-w', newW + 'px');
+        cardW = newW;
+        widthCap = (halfRoom - cardW / 2 - 8) / hFactor;
+        RADIUS = Math.min(desired, widthCap, heightCapFor(widthCap));
+      }
+    }
+
+    var ringHalfX = RADIUS * hFactor;
+    if (ringHalfX < clearX) {
+      RADIUS = Math.min(widthCap, clearX / hFactor);
+      ringHalfX = RADIUS * hFactor;
+    }
+
+    if (RADIUS > widthCap) RADIUS = widthCap;
+    if (RADIUS < 95) RADIUS = 95;
+
+    if (block) block.style.height = Math.round(vBudget) + 'px';
+    if (deck) deck.style.transform = '';
+
+    drawTrack();
+    fitRing();
+  }
+
+  function fitRing() {
+    if (!block || !deck) return;
+
+    deck.style.transform = '';
+    var deckOrigin = deck.getBoundingClientRect();
+    var originX = deckOrigin.left, originY = deckOrigin.top;
+
+    function setDeckAt(cx, cy) {
+      deck.style.transform =
+        'translate(' + (cx - originX).toFixed(1) + 'px,' +
+        (cy - originY).toFixed(1) + 'px) scale(' + fit.toFixed(4) + ')';
+    }
+
+    deck.style.transform = '';
+
+    var spinSaved = spin;
+    var i, s, minT, maxB, minL, maxR2;
+
+    function sweep() {
+      minT = Infinity; maxB = -Infinity; minL = Infinity; maxR2 = -Infinity;
+      for (s = 0; s < 10; s++) {
+        spin = spinSaved + (s / 10) * Math.PI * 2;
+        place(performance.now());
+        for (i = 0; i < n; i++) {
+          var r = panels[i].getBoundingClientRect();
+          if (r.top < minT) minT = r.top;
+          if (r.bottom > maxB) maxB = r.bottom;
+          if (r.left < minL) minL = r.left;
+          if (r.right > maxR2) maxR2 = r.right;
+        }
+      }
+      spin = spinSaved;
+    }
+
+    var blockH = Math.max(400, Math.round(innerHeight * 0.74));
+    block.style.height = Math.round(blockH) + 'px';
+
+    sweep();
+
+    var ringH = maxB - minT;
+    var ringW = maxR2 - minL;
+
+    var availH = Math.max(240, Math.round(innerHeight * 0.74) - 20);
+    var availW = innerWidth - 28;
+    var fit = 1;
+    if (ringH > availH) fit = Math.min(fit, availH / ringH);
+    if (ringW > availW) fit = Math.min(fit, availW / ringW);
+    fit = Math.max(0.35, fit * 0.99);
+
+    var bx0 = block.getBoundingClientRect();
+    var cy0 = bx0.top + bx0.height / 2;
+    var cx0 = bx0.left + bx0.width / 2;
+
+    var tx = cx0 - originX;
+    var ty = cy0 - originY;
+    setDeckAt(cx0, cy0);
+
+    var arcPerCardProj = (2 * Math.PI * RADIUS / n) * Math.min(1, RADIUS / Math.max(1, RADIUS));
+    arcPerCardProj = (2 * Math.PI * RADIUS / n) * 0.72;
+    var maxDiag = arcPerCardProj * 0.80;
+    var cardAspect = 1.34;
+    var wFromArc = maxDiag / Math.sqrt(1 + (1 / (cardAspect * cardAspect)));
+
+    var viewportCap = Math.round(innerWidth * 0.185);
+    var stageCap = Math.round(block.getBoundingClientRect().width * 0.215);
+    var hardCap = Math.max(132, Math.min(viewportCap, stageCap, 268));
+    var targetOnScreen = Math.max(120, Math.min(hardCap, wFromArc));
+    var cssW = Math.round(targetOnScreen / fit);
+    var curCssW = panels[0] ? parseFloat(getComputedStyle(panels[0]).width) : 236;
+    if (Math.abs(cssW - curCssW) > 3) {
+      deck.style.setProperty('--panel-w', cssW + 'px');
+      drawTrack();
+      sweep();
+      var ringH2 = maxB - minT, ringW2 = maxR2 - minL;
+      var fit2 = 1;
+      var availH2 = blockH - 58, availW2 = innerWidth - 28;
+      if (ringH2 > availH2) fit2 = Math.min(fit2, availH2 / ringH2);
+      if (ringW2 > availW2) fit2 = Math.min(fit2, availW2 / ringW2);
+      fit = Math.max(0.35, Math.min(fit, fit2) * 0.99);
+      var bx1 = block.getBoundingClientRect();
+      var cy1 = bx1.top + bx1.height / 2, cx1 = bx1.left + bx1.width / 2;
+      tx = cx1 - originX;
+      ty = cy1 - originY;
+      setDeckAt(cx1, cy1);
+    }
+
+    (function clampCardWidth() {
+      if (!panels.length) return;
+
+      place(performance.now());
+      var widest = 0;
+      for (var ci = 0; ci < panels.length; ci++) {
+        var rr = panels[ci].getBoundingClientRect().width;
+        if (rr > widest) widest = rr;
+      }
+      var ceiling = Math.max(150, Math.min(Math.round(innerWidth * 0.155), 300));
+      if (widest > ceiling + 2) {
+        var curW = parseFloat(getComputedStyle(panels[0]).width) || cssW;
+        var nextW = Math.max(120, Math.round(curW * (ceiling / widest)));
+        deck.style.setProperty('--panel-w', nextW + 'px');
+        drawTrack();
+        sweep();
+        place(performance.now());
+      }
+    })();
+
+    sweep();
+    var finalRingH = maxB - minT;
+
+    var viewBudget = Math.round(innerHeight - 168);
+    var ringNeedH = Math.round(Math.min(innerHeight * 0.74, finalRingH + 92));
+    var finalBlockH = Math.round(Math.min(Math.max(ringNeedH, 420), Math.max(420, viewBudget)));
+    block.style.height = finalBlockH + 'px';
+
+    (function publishClipBox() {
+      var figRect = portrait ? portrait.getBoundingClientRect() : null;
+      var figTop = figRect ? figRect.top : minT;
+      var figBot = figRect ? figRect.bottom : maxB;
+      var top = Math.min(minT, figTop);
+      var bot = Math.max(maxB, figBot);
+      var pad = 18;
+      var h = Math.round((bot - top) + pad * 2);
+      var cap = Math.round(innerHeight * 0.98);
+      if (h > cap) h = cap;
+      block.style.setProperty('--orbit-clip-h', Math.max(320, h) + 'px');
+    })();
+
+    var ringSpan = maxB - minT;
+    var roomBelow = innerHeight * 0.86;
+    var neededBelow = ringSpan + 24;
+    if (neededBelow > roomBelow && neededBelow > 0) {
+      var kShrink = roomBelow / neededBelow;
+      var newH = Math.round(Math.min(innerHeight * 0.86, ringSpan * kShrink + 92));
+      block.style.height = Math.max(400, newH) + 'px';
+      sweep();
+      var bxAdjust = block.getBoundingClientRect();
+      var cyA = bxAdjust.top + bxAdjust.height / 2;
+      var cxA = bxAdjust.left + bxAdjust.width / 2;
+      tx = cxA - originX;
+      ty = cyA - originY;
+      setDeckAt(cxA, cyA);
+    }
+
+    var bx3 = block.getBoundingClientRect();
+    var cy3 = bx3.top + bx3.height / 2;
+    var cx3 = bx3.left + bx3.width / 2;
+    tx = cx3 - originX;
+    ty = cy3 - originY;
+    setDeckAt(cx3, cy3);
+
+    if (trackG) {
+
+      trackG.setAttribute('transform',
+        'translate(' + tx.toFixed(2) + ',' + ty.toFixed(2) + ') scale(' + fit.toFixed(5) + ')');
+    }
+
+    var heroEl = block.closest('section') || block;
+    var heroNow = heroEl.getBoundingClientRect();
+
+    var wantOnScreen = Math.round(Math.min(heroNow.height * 0.85,
+                                           innerHeight * 0.88));
+
+    var blockCap = Math.max(240, block.getBoundingClientRect().height - 56);
+    var bodyTargetH = Math.min(wantOnScreen, blockCap);
+    var bodyDeckH = bodyTargetH / fit;
+
+    PORTRAIT_H = Math.round(bodyDeckH);
+    PORTRAIT_W = Math.round(PORTRAIT_H / PORTRAIT_AR);
+    if (portrait) {
+
+      portrait.style.setProperty('--portrait-w', PORTRAIT_W + 'px');
+    }
+
+    PORT_OFF_X = 0;
+    PORT_OFF_Y = 0;
+
+    if (portrait) {
+      place(performance.now());
+      var blkM = block.getBoundingClientRect();
+      var figM = portrait.getBoundingClientRect();
+      if (figM.height > 0) {
+        var wantTop = blkM.top + Math.max(4, (blkM.height - figM.height) / 2);
+        var corr = wantTop - figM.top;
+
+        var roomUp = figM.top - blkM.top - 4;
+        if (corr < -roomUp) corr = -Math.max(0, roomUp);
+        PORT_OFF_Y = corr;
+      }
+    }
+
+    distributePhases();
+    place(performance.now());
+  }
+
+  var trackEcho = document.getElementById('orbit-track-echo');
+
+  function drawTrack() {
+    if (!trackPath) return;
+
+    var P = 1100;
+    var d = '';
+    for (var i2 = 0; i2 <= 180; i2++) {
+      var q = project(i2 / 180 * Math.PI * 2);
+      var k = P / Math.max(1, P - q.z);
+      d += (i2 ? 'L' : 'M') + (q.x * k).toFixed(1) + ',' + (q.y * k).toFixed(1);
+    }
+    d += 'Z';
+    trackPath.setAttribute('d', d);
+
+    if (trackEcho) trackEcho.setAttribute('d', d);
+  }
+
+  measure();
+
+  var resizeTimer;
+  addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { measure(); place(performance.now()); }, 150);
+  });
+
+  stage.addEventListener('pointerdown', function (e) {
+    dragging = true; lastX = e.clientX; vel = 0;
+    stage.classList.add('is-dragging');
+    if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    var step = (e.clientX - lastX) * DRAG_SENS;
+    lastX = e.clientX;
+    spin += step;
+    vel = clamp(step, -MAX_VEL, MAX_VEL);
+  });
+  function release() {
+    if (!dragging) return;
+    dragging = false;
+    stage.classList.remove('is-dragging');
+  }
+  stage.addEventListener('pointerup', release);
+  stage.addEventListener('pointercancel', release);
+
+  stage.addEventListener('wheel', function (e) {
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      e.preventDefault();
+      vel = clamp(vel + e.deltaX * 0.0005, -MAX_VEL, MAX_VEL);
+    }
+  }, { passive: false });
+
+  stage.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') { spin -= 0.2; e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { spin += 0.2; e.preventDefault(); }
+  });
+
+  function place(now) {
+    for (var i = 0; i < n; i++) {
+      var b = BODY[i];
+      var t = spin + b.phase + b.phaseJitter;
+      var p = project(t, RADIUS * b.radiusScale);
+
+      var depth = (p.z / RADIUS + 1) / 2;
+
+      var bobY = 0;
+
+      var el = panels[i];
+
+      var norm = p.x / RADIUS;
+      var yaw = norm * 6.5 * (0.55 + depth * 0.45);
+      var pitch = (1 - depth) * -3.2;
+      el.style.transform =
+        'translate3d(' + p.x.toFixed(1) + 'px,' + (p.y + b.elev + bobY).toFixed(1) + 'px,' + p.z.toFixed(1) + 'px) ' +
+        'rotateY(' + yaw.toFixed(2) + 'deg) rotateX(' + pitch.toFixed(2) + 'deg) ' +
+        'translate(-50%,-50%)';
+      el.style.zIndex = String(Math.round(depth * 1000));
+      el.style.opacity = (0.8 + depth * 0.2).toFixed(3);
+
+      var behind = p.z < 0 ? Math.min(1, -p.z / (RADIUS * 0.55)) : 0;
+      if (behind > 0.02) {
+        var base = 0.8 + depth * 0.2;
+        el.style.opacity = Math.max(0.42, base * (0.78 - behind * 0.28)).toFixed(3);
+        el.style.filter = behind > 0.35 ? 'blur(' + (behind * 1.1).toFixed(2) + 'px)' : '';
+      } else {
+        el.style.filter = '';
+      }
+    }
+
+    if (portrait) {
+
+      portrait.style.transform =
+        'translate3d(' + PORT_OFF_X.toFixed(1) + 'px,' +
+        PORT_OFF_Y.toFixed(2) + 'px,0) ' +
+        'translate(-50%,-50%) translateZ(0)';
+    }
+  }
+
+  place(performance.now());
+
+  var onScreen = true;
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) {
+      es.forEach(function (en) { onScreen = en.isIntersecting; });
+    }, { threshold: 0 }).observe(stage);
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (!onScreen) return;
+    if (!dragging) {
+      spin += DRIFT + vel;
+      vel *= FRICTION;
+      if (Math.abs(vel) < 0.00006) vel = 0;
+    }
+
+    camera.style.transform = '';
+    place(now || performance.now());
+  }
+
+  requestAnimationFrame(frame);
 })();
