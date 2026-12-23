@@ -245,12 +245,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   grid-template-areas: 'num name';
   align-items: center;
   gap: 0 8px;
-  padding: 9px 12px 9px 18px;
-  min-height: 34px;
+  padding: 13px 12px 13px 18px;
+  min-height: 44px;
   color: var(--dim);
   transition: color var(--speed) linear;
 }
 .epoch:hover { color: var(--ivory); }
+.epoch:focus-visible { color: var(--ivory); }
 .epoch-numeral {
   grid-area: num;
   font-family: var(--display);
@@ -272,18 +273,23 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 44px;
+  padding-inline: 4px;
+  margin-inline: -4px;
   color: var(--dim);
   font-family: var(--body);
   font-size: var(--t-small);
   transition: color var(--speed) linear;
 }
 .kbd-btn:hover { color: var(--brass); }
+.kbd-btn:focus-visible { color: var(--brass); }
 .kbd-btn kbd {
   font-family: var(--body);
   font-size: var(--t-small);
   color: var(--brass-dim);
 }
 .kbd-btn:hover kbd { color: var(--brass); }
+.kbd-btn:focus-visible kbd { color: var(--brass); }
 @media (hover: none) and (pointer: coarse) {
   .meridian-foot { border: 0; padding: 0; margin: 0; }
   .kbd-btn { display: inline-flex; }
@@ -392,7 +398,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 520ms var(--ease), visibility 0s linear 520ms;
+  transition: opacity var(--dur-reveal) var(--ease), visibility 0s linear var(--dur-reveal);
 }
 
 .meridian:focus-within {
@@ -478,7 +484,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 520ms var(--ease), visibility 0s;
+  transition: opacity var(--dur-reveal) var(--ease), visibility 0s;
 }
 @media (prefers-reduced-motion: reduce) {
   .meridian { transition: none; }
@@ -673,6 +679,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   transition: color var(--speed) linear;
 }
 .hero-cue:hover { color: var(--brass); }
+.hero-cue:focus-visible { color: var(--brass); }
 .hero-cue-line {
   width: 1px;
   height: 42px;
@@ -914,6 +921,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   transition: filter var(--speed) linear;
 }
 .plate:hover img { filter: saturate(1); }
+.plate:focus-visible img { filter: saturate(1); }
 .plate figcaption {
   padding: 7px 10px;
   border-top: var(--rule) solid var(--border-soft);
@@ -1167,6 +1175,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   transition: color var(--dur-micro) var(--ease-out);
 }
 .about-record a:hover { color: var(--brass); }
+.about-record a:focus-visible { color: var(--brass); }
 .about-principles {
   counter-reset: principle;
   display: grid;
@@ -1226,6 +1235,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   color: var(--ivory);
 }
 .about-contact:hover { border-color: var(--brass-dim); background: var(--midnight); }
+.about-contact:focus-visible { border-color: var(--brass-dim); background: var(--midnight); }
 @media (max-width: 900px) {
   .about-page-grid { grid-template-columns: 1fr; }
   .about-page-aside { position: static; order: -1; }
@@ -1241,6 +1251,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   margin-inline: -6px;
 }
 .foot a:hover { color: var(--brass); border-bottom-color: var(--brass-dim); }
+.foot a:focus-visible { color: var(--brass); border-bottom-color: var(--brass-dim); }
 
 .foot {
   scroll-snap-align: end;
@@ -1430,6 +1441,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: var(--surface-3);
   border-left-color: var(--brass);
 }
+.palette-item:focus-visible {
+  background: var(--surface-3);
+  border-left-color: var(--brass);
+}
 .palette-label {
   font-family: var(--body);
   font-size: var(--t-small);
@@ -1442,6 +1457,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .palette-item:hover .palette-label,
 .palette-item.is-cur .palette-label { color: var(--ivory); }
+.palette-item:focus-visible .palette-label { color: var(--ivory); }
 .palette-meta {
   flex: 0 0 auto;
   max-width: 58%;
@@ -1456,6 +1472,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .palette-item:hover .palette-meta,
 .palette-item.is-cur .palette-meta { color: var(--stellar); }
+.palette-item:focus-visible .palette-meta { color: var(--stellar); }
 
 .palette-label mark,
 .palette-meta mark {
@@ -1950,6 +1967,7 @@ section[id] { scroll-margin-top: 0; }
 
 .con-star:hover .con-core { width: 12px; height: 12px; }
 .con-star.is-centre:hover .con-core { width: 17px; height: 17px; }
+.con-star.is-centre:focus-visible .con-core { width: 17px; height: 17px; }
 
 .con-name {
   position: absolute;
@@ -2390,7 +2408,7 @@ section[id] { scroll-margin-top: 0; }
   .pq-shift .pq-node.is-cur > circle {
     opacity: 0.5;
     transform: scale(1);
-    animation: pq-halo 520ms var(--ease-out) both;
+    animation: pq-halo var(--dur-reveal) var(--ease-out) both;
   }
 }
 
@@ -2542,7 +2560,7 @@ html.js.skip-intro .hero-grid > .hero-col {
   pointer-events: none;
   opacity: 0;
   contain: strict;
-  transition: opacity 240ms var(--ease-out);
+  transition: opacity var(--speed) var(--ease-out);
 }
 .warp.is-flying { opacity: 1; transition-duration: 90ms; }
 
@@ -2603,9 +2621,9 @@ html.js.skip-intro .hero-grid > .hero-col {
   align-items: center;
   justify-items: center;
   gap: 0;
-  height: 26px;
-  min-height: 26px;
-  line-height: 26px;
+  height: 44px;
+  min-height: 44px;
+  line-height: 44px;
   padding: 0 10px;
   margin: 0;
   border-radius: 3px;
@@ -2654,6 +2672,14 @@ html.js.skip-intro .hero-grid > .hero-col {
   box-shadow: inset 0 0 0 1px rgba(200, 164, 92, 0.46);
 }
 .radial-node:hover:not([aria-current='true']) {
+  background:
+    linear-gradient(var(--deg, 0)deg,
+      rgba(200, 164, 92, 0.22) 0%,
+      rgba(200, 164, 92, 0.08) 44%,
+      rgba(200, 164, 92, 0) 100%);
+  box-shadow: none;
+}
+.radial-node:focus-visible:not([aria-current='true']) {
   background:
     linear-gradient(var(--deg, 0)deg,
       rgba(200, 164, 92, 0.22) 0%,
@@ -2810,8 +2836,22 @@ html.js.skip-intro .hero-grid > .hero-col {
   color: var(--dim);
   margin-bottom: clamp(24px, 4vh, 48px);
 }
-.dossier-back a { color: var(--dim); border-bottom: 1px solid transparent; }
+.dossier-back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--dim);
+  border-bottom: 1px solid transparent;
+}
 .dossier-back a:hover { color: var(--brass); border-bottom-color: var(--brass-dim); }
+.dossier-back a:focus-visible { color: var(--brass); border-bottom-color: var(--brass-dim); }
+.dossier-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 6px;
+  margin-inline: -6px;
+}
 .dossier-back-sep { color: var(--border); }
 
 .dossier-head { margin-bottom: clamp(32px, 6vh, 72px); }
@@ -2876,6 +2916,7 @@ html.js.skip-intro .hero-grid > .hero-col {
   margin-bottom: 7px;
 }
 .dossier-facts dd { margin: 0; font-size: var(--t-small); color: var(--ivory); line-height: 1.5; }
+
 
 .dossier-section { margin-bottom: clamp(36px, 6vh, 68px); }
 
@@ -3033,6 +3074,7 @@ html.js.skip-intro .hero-grid > .hero-col {
   transition: color var(--dur-micro) var(--ease-out), padding-left var(--dur-micro) var(--ease-out);
 }
 .dossier-links a:hover { color: var(--brass); padding-left: 10px; }
+.dossier-links a:focus-visible { color: var(--brass); padding-left: 10px; }
 .dossier-link-arrow { color: var(--brass); }
 
 .dossier-pager {
@@ -3053,6 +3095,7 @@ html.js.skip-intro .hero-grid > .hero-col {
   transition: background-color var(--dur-micro) var(--ease-out);
 }
 .dossier-pager-link:hover { background: var(--surface); }
+.dossier-pager-link:focus-visible { background: var(--surface); }
 .dossier-pager-link--next { text-align: right; }
 .dossier-pager-dir {
   font-family: var(--mono);
@@ -3081,6 +3124,7 @@ html.js.skip-intro .hero-grid > .hero-col {
   transition: background-color var(--dur-micro) var(--ease-out);
 }
 .dossier-pager-return:hover { background: var(--surface); }
+.dossier-pager-return:focus-visible { background: var(--surface); }
 @media (max-width: 720px) {
   .dossier-pager { grid-template-columns: 1fr; }
   .dossier-pager-link--next { text-align: left; }
@@ -3099,6 +3143,7 @@ html.js.skip-intro .hero-grid > .hero-col {
 }
 .dossier-foot a { color: var(--dim); }
 .dossier-foot a:hover { color: var(--brass); }
+.dossier-foot a:focus-visible { color: var(--brass); }
 
 .dossier-exhibit {
   width: min(100%, 760px);
@@ -3425,8 +3470,8 @@ html.js.skip-intro .hero-grid > .hero-col {
   color: var(--brass);
 }
 .lightbox-close {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   padding: 0;
@@ -3484,6 +3529,7 @@ html.js.skip-intro .hero-grid > .hero-col {
 }
 .dossier-decision[open] > summary::after { content: '−'; color: var(--brass); }
 .dossier-decision > summary:hover::after { color: var(--brass); }
+.dossier-decision > summary:focus-visible::after { color: var(--brass); }
 .dossier-decision > summary:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
 .dossier-decision-body { padding-top: 8px; }
 
@@ -3511,13 +3557,23 @@ html.js.skip-intro .hero-grid > .hero-col {
 .meridian.radial .radial-tick,
 .meridian.radial .radial-node[aria-current='true'] .radial-tick { display: none; }
 
-.meridian.radial .radial-node { padding-inline: 0; }
+.meridian.radial .radial-node { padding-inline: 0; position: relative; }
 
 .meridian.radial .radial-node {
   height: auto;
   min-height: 0;
   line-height: 1;
   align-items: center;
+}
+
+.meridian.radial .radial-node::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  transform: translateY(-50%);
 }
 
 .meridian.radial .radial-node[aria-current='true'] {
@@ -3637,6 +3693,7 @@ html.js.skip-intro .hero-grid > .hero-col {
   padding: 4px 6px;
 }
 .star-popup-close:hover { color: var(--ivory); }
+.star-popup-close:focus-visible { color: var(--ivory); }
 
 .star-card[hidden] { display: none; }
 .star-card-head {
@@ -3698,6 +3755,7 @@ html.js.skip-intro .hero-grid > .hero-col {
 }
 .star-card-links a { color: var(--brass); border-bottom: 1px solid transparent; }
 .star-card-links a:hover { border-bottom-color: var(--brass); }
+.star-card-links a:focus-visible { border-bottom-color: var(--brass); }
 .star-card-private { color: var(--dim); }
 
 @media (max-width: 700px) {
@@ -3729,6 +3787,7 @@ html.js.skip-intro .hero-grid > .hero-col {
 }
 .star-card-open span { transition: transform var(--dur-micro) var(--ease-out); }
 .star-card-open:hover span { transform: translateX(3px); }
+.star-card-open:focus-visible span { transform: translateX(3px); }
 
 @media (min-width: 1000px) {
   .constellation .star-popup { max-width: 360px; }
@@ -3742,7 +3801,20 @@ html.js.skip-intro .hero-grid > .hero-col {
   --dial-h: min(calc(var(--dial-w) * 20 / 11), 74vh);
   --handle-w: 24px;
   padding-inline: 0;
-  transition: width 260ms var(--ease-out), background-color 200ms var(--ease-out);
+  transform: translate3d(-10px, 0, 0);
+  transition: width 260ms var(--ease-out),
+              background-color 200ms var(--ease-out),
+              opacity var(--dur-reveal) linear,
+              transform var(--dur-reveal) var(--ease-out),
+              visibility 0s linear var(--dur-reveal);
+}
+.meridian.radial.is-shown {
+  transform: translate3d(0, 0, 0);
+  transition: width 260ms var(--ease-out),
+              background-color 200ms var(--ease-out),
+              opacity var(--dur-reveal) linear,
+              transform var(--dur-reveal) var(--ease-out),
+              visibility 0s;
 }
 .meridian.radial .meridian-brand { padding-inline: 0; align-self: stretch; }
 .meridian.radial .radial-strip-name {
@@ -3814,6 +3886,10 @@ html.js.skip-intro .hero-grid > .hero-col {
 }
 
 .radial-node:not([aria-current='true']):hover .epoch-numeral::before {
+  box-shadow: inset 0 0 0 1px var(--brass),
+              0 0 10px 1px rgba(200, 164, 92, 0.22);
+}
+.radial-node:not([aria-current='true']):focus-visible .epoch-numeral::before {
   box-shadow: inset 0 0 0 1px var(--brass),
               0 0 10px 1px rgba(200, 164, 92, 0.22);
 }
@@ -3949,6 +4025,62 @@ html.js.skip-intro .hero-grid > .hero-col {
                 0 0 110px 0 rgba(5, 8, 14, 0.34);
   }
   .meridian.radial .rail-handle { display: none; }
+
+  /* Rail fades as one panel, then its contents settle in behind it.
+     Stagger keeps the reveal a sequence instead of a single flash. */
+  .meridian.radial > .meridian-brand,
+  .meridian.radial > .radial-strip-name,
+  .meridian.radial > .radial-dial,
+  .meridian.radial > .radial-engine,
+  .meridian.radial > .meridian-foot {
+    opacity: 0;
+    transition: opacity 220ms var(--ease-out);
+  }
+  .meridian.radial.is-shown > .meridian-brand,
+  .meridian.radial.is-shown > .radial-strip-name,
+  .meridian.radial:focus-within > .meridian-brand,
+  .meridian.radial:focus-within > .radial-strip-name {
+    opacity: 1;
+    transition-delay: 180ms;
+  }
+  .meridian.radial.is-shown > .radial-dial,
+  .meridian.radial.is-shown > .radial-engine,
+  .meridian.radial:focus-within > .radial-dial,
+  .meridian.radial:focus-within > .radial-engine {
+    opacity: 1;
+    transition-delay: 260ms;
+  }
+  .meridian.radial.is-shown > .meridian-foot,
+  .meridian.radial:focus-within > .meridian-foot {
+    opacity: 1;
+    transition-delay: 320ms;
+  }
+  .meridian.radial:focus-within > .meridian-brand,
+  .meridian.radial:focus-within > .radial-strip-name,
+  .meridian.radial:focus-within > .radial-dial,
+  .meridian.radial:focus-within > .radial-engine,
+  .meridian.radial:focus-within > .meridian-foot {
+    transition-delay: 0ms;
+  }
+}
+
+@media (min-width: 1580px) and (prefers-reduced-motion: reduce) {
+  .meridian.radial,
+  .meridian.radial > .meridian-brand,
+  .meridian.radial > .radial-strip-name,
+  .meridian.radial > .radial-dial,
+  .meridian.radial > .radial-engine,
+  .meridian.radial > .meridian-foot {
+    transition: none;
+    transform: none;
+  }
+  .meridian.radial > .meridian-brand,
+  .meridian.radial > .radial-strip-name,
+  .meridian.radial > .radial-dial,
+  .meridian.radial > .radial-engine,
+  .meridian.radial > .meridian-foot {
+    opacity: 1;
+  }
 }
 
 @media (min-width: 901px) and (max-width: 1579px) {
@@ -4186,8 +4318,30 @@ html.js.skip-intro .hero-grid > .hero-col {
 }
 .orbit-card:hover::before,
 .orbit-card:hover::after { opacity: 1; }
+.orbit-card:focus-visible::before, .orbit-card:focus-visible::after { opacity: 1; }
 
 .orbit-card:hover {
+
+  transform: translateZ(46px) scale(1.045);
+  border-color: rgba(224, 188, 116, 0.72);
+  background:
+    radial-gradient(120% 78% at 50% -14%,
+      rgba(146, 174, 240, 0.26) 0%,
+      rgba(98, 122, 196, 0.12) 40%,
+      transparent 70%),
+    linear-gradient(148deg,
+      rgba(40, 52, 88, 0.97) 0%,
+      rgba(23, 32, 60, 0.98) 52%,
+      rgba(15, 22, 44, 0.99) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(224, 188, 116, 0.22),
+    inset 0 1px 0 rgba(236, 242, 255, 0.16),
+    inset 0 0 40px rgba(120, 156, 232, 0.16),
+    0 0 30px rgba(150, 178, 246, 0.12),
+    0 0 54px rgba(206, 158, 58, 0.20),
+    0 14px 38px -16px rgba(2, 5, 14, 0.9);
+}
+.orbit-card:focus-visible {
 
   transform: translateZ(46px) scale(1.045);
   border-color: rgba(224, 188, 116, 0.72);
@@ -4212,6 +4366,7 @@ html.js.skip-intro .hero-grid > .hero-col {
 @media (prefers-reduced-motion: reduce) {
   .orbit-card { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
   .orbit-card:hover { transform: none; }
+.orbit-card:focus-visible { transform: none; }
 }
 .orbit-card-title {
   margin: 0 0 0.30rem;
@@ -4423,4 +4578,12 @@ html.js.skip-intro .hero-grid > .hero-col {
 }
 @media (max-width: 640px) {
   .con-star:not(.con-star--service) .con-name { transform: translate(-50%, 8px); }
+}
+
+.about-record a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 2px;
+  margin-inline: -2px;
 }

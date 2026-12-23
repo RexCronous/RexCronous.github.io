@@ -74,7 +74,10 @@
 
   function normalizeBrandHref() {
     var brand = $('.meridian-brand');
-    if (brand) brand.setAttribute('href', '/#top');
+    if (!brand) return;
+    var here = (location.pathname.replace(/\/index\.html$/, '/') || '/');
+    if (here === '/') return;
+    brand.setAttribute('href', '/#top');
   }
 
   function activeIdFromHash(hash) {
@@ -410,6 +413,12 @@
       event.preventDefault();
       event.stopPropagation();
       navigate('/' + href, { history: 'push' });
+      return;
+    }
+    if (href.charAt(0) === '#' && anchor.classList.contains('meridian-brand')) {
+      event.preventDefault();
+      jumpToHash(href);
+      anchor.blur();
       return;
     }
     if (href.charAt(0) === '#') return;
