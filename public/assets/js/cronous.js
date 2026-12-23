@@ -1016,30 +1016,9 @@
     var camRaf = 0;
     var MAXV = 1.7;
 
-    // Half-extent of the authored star field, in stage pixels. Measured by
-    // layoutStars from the world coordinates it is about to draw.
+
     var fieldHalf = { x: 0, y: 0 };
 
-    var OPT_INNER = 0.62;
-    var OPT_END = 0.99;
-
-    function optical(y, x, w, h) {
-      if (!w || !h) return 1;
-      var nx = (x - w / 2) / (w / 2);
-      var ny = (y - h / 2) / (h / 2);
-      var r = Math.sqrt(nx * nx + ny * ny);
-      if (r <= OPT_INNER) return 1 - (r / OPT_INNER) * 0.04;
-      var t = (r - OPT_INNER) / (OPT_END - OPT_INNER);
-      if (t > 1) t = 1;
-      var e = t * t * (3 - 2 * t);
-      return 0.96 * (1 - e);
-    }
-
-    // Panning is bounded by the field itself. A star drawn at world offset wx
-    // reaches the centre when the camera has travelled exactly wx, so clamping
-    // the camera at the field's own half-extent is both the tightest useful
-    // limit and the one that guarantees every edge star can be brought to the
-    // middle. Past that point there is nothing left to uncover.
     function camMove(dx, dy) {
       cam.x += dx;
       cam.y += dy;
@@ -1134,26 +1113,8 @@
       }
       var pad = w < 520 ? 26 : 44;
 
-      // The field is a map, not an illustration. Scaling it down to fit every
-      // star defeats the pan gesture entirely: everything would always be on
-      // screen and dragging would reveal nothing. Stars that fall outside the
-      // stage are simply off-map until dragged into view, which is the point.
-      // The floor keeps a pathological coordinate list from shrinking the whole
-      // map into an unreadable knot.
-      // No auto-fit at all. Any fit factor — even floored — rescales the whole
-      // map so that it still lands inside the stage, which is exactly the
-      // behaviour that made dragging pointless. The map is authored at the size
-      // it should appear at 1x, and whatever falls outside the stage is reached
-      // by panning. Small screens get a modest downscale so the field is not
-      // just one star per screen.
       var scale = w < 700 ? 0.72 : 1;
 
-      // The drag limit is the field's own half-extent, plus a small margin. The
-      // margin exists so the outermost star can be dragged PAST the centre rather
-      // than arriving exactly as the camera hits its stop — at a bare maxWX the
-      // edge star lands on the centre pixel at the same instant the drag locks,
-      // which reads as hitting a wall. Overshoot is capped so the camera still
-      // never wanders into empty space.
       var DRAG_MARGIN = 1.12;
       fieldHalf.x = maxWX * scale * DRAG_MARGIN;
       fieldHalf.y = maxWY * scale * DRAG_MARGIN;
@@ -1164,23 +1125,12 @@
         var y = cy + d.wy * scale;
         d.el.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px)';
 
-        d.el.style.setProperty('--falloff', optical(y, x, w, h).toFixed(3));
-        // No --lab-shift clamp here. Pinning a label to the stage edge made the
-        // name detach from its star and ride the container wall while the star
-        // panned away. The label is a child of the star, so it simply leaves the
-        // frame with it.
         d.sx = x;
         d.sy = y;
       }
       drawLinks(data, w, h);
     }
 
-    // ── Connections ────────────────────────────────────────────────────────
-    // Each star links to at most LINKS_PER_STAR others. A candidate is rejected
-    // when it sits within MIN_SEPARATION degrees of an already-chosen one, so
-    // the lines radiate instead of bunching into a single bright direction.
-    // Opacity falls off toward the middle of the field: the centre is where the
-    // eye already is, and a bright web there would compete with the stars.
     var LINKS_PER_STAR = 6;
     var MIN_SEPARATION = 60;
 
@@ -1188,9 +1138,6 @@
     var lineGroup = null;
     var lineDefs = null;
 
-    // Along-line opacity profile. Each connection is brightest at the two stars
-    // and dimmest where it crosses the middle of the field, so the web reads as
-    // depth rather than as a uniform net. Fixed by design, not computed.
     var LINK_STOPS = [
       { off: '0%', op: 1 },
       { off: '25%', op: 0.5 },
@@ -1210,14 +1157,10 @@
         lineSvg.appendChild(lineDefs);
         lineGroup = document.createElementNS(NS0, 'g');
         lineSvg.appendChild(lineGroup);
-        // Must hang off the stage, not the cluster: .con-cluster is a 0x0
-        // anchor, so any child of it inherits a zero-width containing block and
-        // the SVG collapses even when its width attribute is set.
+
         stageEl.insertBefore(lineSvg, stageEl.firstChild);
       }
-      // An absolutely-positioned SVG with percentage sizing has no intrinsic
-      // size to resolve against and lays out 0x0, so the viewport box is set in
-      // real pixels on every pass.
+
       lineSvg.setAttribute('width', w);
       lineSvg.setAttribute('height', h);
       lineSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
@@ -1231,7 +1174,6 @@
       var n = data.length;
       if (!n) return;
 
-      // Every candidate pair, nearest first.
       var pairs = [];
       var i, j;
       for (i = 0; i < n; i++) {
@@ -1244,12 +1186,6 @@
       }
       pairs.sort(function (p, q) { return p.d - q.d; });
 
-      // Greedy global acceptance. An edge is only taken when the angle it would
-      // make at BOTH ends clears MIN_SEPARATION against every edge already
-      // accepted there, and neither end has reached LINKS_PER_STAR. Checking one
-      // side only is what let a 26.9-degree pair through: star A would honour the
-      // rule among its own picks while B silently accumulated edges from several
-      // different neighbours that were never compared with each other.
       var adj = [];
       for (i = 0; i < n; i++) adj.push([]);
 
@@ -1281,7 +1217,6 @@
         }
       }
 
-      // Nodes are reused across frames; only the overflow is trimmed, at the end.
       var NS = 'http://www.w3.org/2000/svg';
 
       for (i = 0; i < out.length; i++) {
@@ -1292,17 +1227,12 @@
           node.setAttribute('class', 'con-link');
           lineGroup.appendChild(node);
         }
-        // sx/sy are already stage-space pixels, and the SVG box is the stage.
+
         node.setAttribute('x1', pa.sx.toFixed(1));
         node.setAttribute('y1', pa.sy.toFixed(1));
         node.setAttribute('x2', pb.sx.toFixed(1));
         node.setAttribute('y2', pb.sy.toFixed(1));
 
-        // A gradient cannot be shared between two lines, so each connection
-        // carries its own, pinned to the line's own endpoints in user space.
-        // objectBoundingBox units are unusable here: a perfectly horizontal or
-        // vertical line has a zero-area bounding box, and the spec says such an
-        // element is not rendered at all, so those connections would vanish.
         var gid = 'con-grad-' + i;
         var grad = lineDefs.childNodes[i];
         if (!grad) {
@@ -1312,8 +1242,8 @@
           for (var q = 0; q < LINK_STOPS.length; q++) {
             var st = document.createElementNS(NS, 'stop');
             st.setAttribute('offset', LINK_STOPS[q].off);
-            // Presentation attributes are not CSS declarations, so var() does
-            // not resolve here. The token's literal value is used instead.
+
+
             st.setAttribute('stop-color', '#7E9CC0');
             st.setAttribute('stop-opacity', String(LINK_STOPS[q].op));
             grad.appendChild(st);
@@ -2467,191 +2397,6 @@
     return { init: initTimeline };
   }
 
-  function createPalette() {
-  function initPalette() {
-    var root = $('#palette');
-    var input = $('#palette-input');
-    var list = $('#palette-list');
-    var openBtn = $('#palette-open');
-    var dataEl = $('#palette-data');
-    if (!root || !input || !list || !dataEl) return;
-
-    var items = [];
-    try { items = JSON.parse(dataEl.textContent || '[]'); } catch (e) { items = []; }
-    if (!items.length) return;
-
-    var cursor = 0;
-    var filtered = items.slice();
-    var opener = null;
-    var optionId = function (i) { return 'palette-opt-' + i; };
-
-    var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), ' +
-                    '[tabindex]:not([tabindex="-1"])';
-    function focusables() {
-      return $$(FOCUSABLE, root).filter(function (el) {
-        return el.offsetParent !== null || el === document.activeElement;
-      });
-    }
-
-    function render() {
-      list.innerHTML = '';
-      filtered.forEach(function (it, i) {
-        var li = document.createElement('li');
-        li.className = 'palette-item' + (i === cursor ? ' is-cur' : '');
-        li.id = optionId(i);
-        li.setAttribute('role', 'option');
-        li.setAttribute('aria-selected', i === cursor ? 'true' : 'false');
-        li.innerHTML = '<span class="palette-label">' + it.label + '</span>' +
-                       '<span class="palette-kind">' + it.kind + '</span>';
-        li.addEventListener('click', function () { choose(it); });
-        list.appendChild(li);
-      });
-      if (!filtered.length) {
-        var empty = document.createElement('li');
-        empty.className = 'palette-empty';
-        empty.textContent = 'nothing matches';
-        list.appendChild(empty);
-      }
-      syncActiveDescendant();
-    }
-
-    function syncActiveDescendant() {
-      if (filtered.length) {
-        input.setAttribute('aria-activedescendant', optionId(cursor));
-        input.setAttribute('aria-expanded', 'true');
-      } else {
-        input.removeAttribute('aria-activedescendant');
-        input.setAttribute('aria-expanded', 'false');
-      }
-    }
-
-    function moveCursor(next) {
-      var prev = cursor;
-      cursor = next;
-      if (prev === cursor) return;
-      var prevEl = document.getElementById(optionId(prev));
-      var nextEl = document.getElementById(optionId(cursor));
-      if (prevEl) {
-        prevEl.classList.remove('is-cur');
-        prevEl.setAttribute('aria-selected', 'false');
-      }
-      if (nextEl) {
-        nextEl.classList.add('is-cur');
-        nextEl.setAttribute('aria-selected', 'true');
-        nextEl.scrollIntoView({ block: 'nearest' });
-      }
-      syncActiveDescendant();
-    }
-
-    function choose(it) {
-      close();
-      if (it.href && it.href.charAt(0) === '#') {
-        var target = document.querySelector(it.href);
-        if (target) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          history.replaceState(null, '', it.href);
-        }
-      } else if (it.href) {
-        if (window.cronousWarpHref) window.cronousWarpHref(it.href);
-        else window.location.href = it.href;
-      }
-    }
-
-    function open() {
-      if (document.body.classList.contains('dossier-body')) return;
-      opener = document.activeElement && document.activeElement !== document.body
-        ? document.activeElement : openBtn;
-      root.classList.add('is-open');
-      input.value = '';
-      filtered = items.slice();
-      cursor = 0;
-      render();
-      window.setTimeout(function () { input.focus(); }, 20);
-    }
-
-    function close() {
-      if (!root.classList.contains('is-open')) return;
-      root.classList.remove('is-open');
-      input.removeAttribute('aria-activedescendant');
-      input.setAttribute('aria-expanded', 'false');
-      input.blur();
-      var candidates = [opener, openBtn];
-      for (var i = 0; i < candidates.length; i++) {
-        var c = candidates[i];
-        if (!c || !c.isConnected || !c.focus) continue;
-        c.focus();
-        if (document.activeElement === c) break;
-      }
-      opener = null;
-    }
-
-    function wireFilter() {
-      input.addEventListener('input', function () {
-        var q = input.value.trim().toLowerCase();
-        filtered = !q ? items.slice() : items.filter(function (it) {
-          return (it.label + ' ' + it.kind).toLowerCase().indexOf(q) !== -1;
-        });
-        cursor = 0;
-        render();
-      });
-    }
-
-    function wireKeys() {
-      input.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          moveCursor(Math.min(filtered.length - 1, cursor + 1));
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          moveCursor(Math.max(0, cursor - 1));
-        } else if (e.key === 'Enter') {
-          e.preventDefault();
-          if (filtered[cursor]) choose(filtered[cursor]);
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          close();
-        } else if (e.key === 'Tab') {
-          var f = focusables();
-          if (!f.length) return;
-          var first = f[0];
-          var last = f[f.length - 1];
-          var active = document.activeElement;
-          if (e.shiftKey) {
-            if (active === first || !root.contains(active)) {
-              e.preventDefault();
-              last.focus();
-            }
-          } else if (active === last || !root.contains(active)) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-      });
-    }
-
-    function wireOpeners() {
-      root.addEventListener('click', function (e) {
-        if (e.target === root) close();
-      });
-      if (openBtn) openBtn.addEventListener('click', open);
-      document.addEventListener('keydown', function (e) {
-        var meta = e.metaKey || e.ctrlKey;
-        if (meta && (e.key === 'k' || e.key === 'K')) {
-          e.preventDefault();
-          root.classList.contains('is-open') ? close() : open();
-        } else if (e.key === 'Escape' && root.classList.contains('is-open')) {
-          close();
-        }
-      });
-    }
-
-    wireFilter();
-    wireKeys();
-    wireOpeners();
-  }
-
-    return { init: initPalette };
-  }
 
   function readReturnIntent() {
     var raw;
@@ -2861,7 +2606,6 @@
     createNavState().init();
     createConstellation().init();
     createTimeline().init();
-    createPalette().init();
     createSectionSnap().init();
     window.__cronousHomeBooted = !!document.getElementById('top');
   }

@@ -101,21 +101,6 @@
     if (rail && showRail) rail.classList.add('is-shown');
   }
 
-  function showPalette() {
-    var palette = $('#palette');
-    if (!palette) return;
-    palette.hidden = false;
-    palette.removeAttribute('aria-hidden');
-  }
-
-  function hidePalette() {
-    var palette = $('#palette');
-    if (!palette) return;
-    palette.classList.remove('is-open');
-    palette.hidden = true;
-    palette.setAttribute('aria-hidden', 'true');
-  }
-
   function showSkip() {
     var skip = $('.skip');
     if (skip) skip.hidden = false;
@@ -132,24 +117,6 @@
     });
     var img = $('#lightbox-img');
     if (img) img.removeAttribute('src');
-  }
-
-  function insertPalette(doc) {
-    if ($('#palette')) return;
-    var palette = doc.getElementById('palette');
-    var data = doc.getElementById('palette-data');
-    var before = $('#warp') || $('#pageWarp');
-    if (palette) {
-      var copy = document.importNode(palette, true);
-      copy.hidden = true;
-      if (before && before.parentNode) before.parentNode.insertBefore(copy, before);
-      else document.body.appendChild(copy);
-    }
-    if (data) {
-      var dataCopy = document.importNode(data, true);
-      if (before && before.parentNode) before.parentNode.insertBefore(dataCopy, before);
-      else document.body.appendChild(dataCopy);
-    }
   }
 
   function insertSkip(doc) {
@@ -285,8 +252,6 @@
       if (current && current !== state.homeMain) current.remove();
       if (!state.homeMain) {
         state.homeMain = document.importNode(targetMain, true);
-        state.homePalette = doc.getElementById('palette');
-        insertPalette(doc);
         insertSkip(doc);
         insertHomeNav(doc);
       }
@@ -297,7 +262,6 @@
       document.body.classList.remove('dossier-body');
       document.body.classList.add('is-revealed');
       document.documentElement.classList.add('booted', 'sky-open');
-      showPalette();
       showSkip();
       syncNav(activeIdFromHash(url.hash), false);
       var homeRail = $('#meridian');
@@ -317,7 +281,6 @@
 
       document.body.classList.add('dossier-body', 'is-revealed');
       document.body.classList.remove('is-vellum');
-      hidePalette();
       hideSkip();
       syncNav('catalogue', true);
     }
@@ -435,14 +398,6 @@
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     var target = event.target;
     if (!target || !target.closest) return;
-
-    var paletteButton = target.closest('#palette-open');
-    if (paletteButton && document.body.classList.contains('dossier-body')) {
-      event.preventDefault();
-      event.stopPropagation();
-      navigate('/#catalogue', { history: 'push' });
-      return;
-    }
 
     var anchor = target.closest('a[href]');
     if (!anchor) return;

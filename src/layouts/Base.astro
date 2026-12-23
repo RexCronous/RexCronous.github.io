@@ -1,10 +1,13 @@
 ---
 import { getCollection } from 'astro:content';
 import MeridianNav from '../components/MeridianNav.astro';
+import { paletteData } from '../lib/palette';
 
 const profileEntry = (await getCollection('profile')).find((p) => p.data.id === 'identity');
 const meta = profileEntry.data;
 const who = meta.identity;
+
+const paletteEntries = await paletteData();
 
 const {
   title = `${who.name} — ${who.system}`,
@@ -17,12 +20,6 @@ const {
   noindex = false,
 } = Astro.props;
 
-// Canonical is derived from the build's own `site` plus the current pathname so
-// every page declares exactly one preferred URL. `trailingSlash: 'always'` in the
-// Astro config already guarantees the pathname arrives in the form the server
-// redirects to, so no normalisation is needed here. The 404 page is served from
-// arbitrary paths, so it has no canonical of its own: pointing one at /404/ would
-// advertise a URL that does not exist.
 const canonical = noindex ? null : new URL(Astro.url.pathname, Astro.site).href;
 
 const epochs = [
@@ -98,6 +95,18 @@ const tangent = (deg) => {
   </div>
 
   <canvas class="warp" id="warp" aria-hidden="true"></canvas>
+  <div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Jump to">
+    <div class="palette-box">
+      <div class="palette-field">
+        <svg class="palette-caret" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.75" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <input id="palette-input" type="text" placeholder="Jump to a section, record or service…" autocomplete="off" spellcheck="false" aria-label="Search sections, records and services" role="combobox" aria-controls="palette-list" aria-expanded="false" aria-autocomplete="list">
+      </div>
+      <ul class="palette-list" id="palette-list" role="listbox" aria-label="Results"></ul>
+      <div class="palette-hint" aria-hidden="true"><span><b>↑↓</b> move</span><span><b>↵</b> open</span><span><b>esc</b> close</span></div>
+    </div>
+  </div>
+  <script type="application/json" id="palette-data" set:html={JSON.stringify(paletteEntries)}></script>
+  <script src="/assets/js/palette.js?v=20261308a" defer></script>
   <script src="/assets/js/starryNight.js?v=20261308a" defer></script>
   <script src="/assets/js/cursorComet.js?v=20261308a" defer></script>
   <script src="/assets/js/pageNav.js?v=20261308a" defer></script>

@@ -389,10 +389,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 .meridian {
   opacity: 0;
-  /* Opacity alone leaves every rail link in the tab order, so the first
-     five keypresses land on numerals nobody can see. visibility takes the
-     whole subtree out of the tab order; the delay lets the 520ms fade
-     finish before the element stops painting. */
+  
   visibility: hidden;
   pointer-events: none;
   transition: opacity 520ms var(--ease), visibility 0s linear 520ms;
@@ -1234,7 +1231,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .about-page-aside { position: static; order: -1; }
   .about-plate-frame { aspect-ratio: 7 / 9; max-height: none; }
 }
-.foot a { color: var(--muted); border-bottom: 1px solid transparent; }
+.foot a {
+  color: var(--muted);
+  border-bottom: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 6px;
+  margin-inline: -6px;
+}
 .foot a:hover { color: var(--brass); border-bottom-color: var(--brass-dim); }
 
 .foot {
@@ -1327,81 +1332,167 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   z-index: 90;
   display: none;
   padding: 12vh var(--pad) 0;
-  background: rgba(8, 13, 26, 0.82);
-  backdrop-filter: blur(4px);
+  background: rgba(7, 10, 18, 0.86);
+  backdrop-filter: blur(10px) saturate(0.9);
+  overscroll-behavior: contain;
 }
 .palette.is-open { display: block; }
-
-.palette.is-open {
-  animation: palette-scrim var(--dur-ui) var(--ease-out) both;
-}
-.palette.is-open .palette-box {
-  animation: palette-box var(--dur-ui) var(--ease-out) both;
-}
+.palette.is-open { animation: palette-scrim var(--dur-ui) var(--ease-out) both; }
+.palette.is-open .palette-box { animation: palette-box var(--dur-ui) var(--ease-out) both; }
 @keyframes palette-scrim {
   from { opacity: 0; }
   to   { opacity: 1; }
 }
 @keyframes palette-box {
-  from { opacity: 0; transform: translate3d(0, -6px, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  from { opacity: 0; transform: translate3d(0, -8px, 0) scale(0.995); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 .palette-box {
-  width: min(100%, 560px);
+  width: min(100%, 620px);
   margin-inline: auto;
   background: var(--surface);
+  border: var(--rule) solid var(--border-soft);
+  border-radius: 3px;
+  box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.72), 0 2px 8px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.palette-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  border-bottom: var(--rule) solid var(--border-soft);
+}
+.palette-caret {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--brass);
+  opacity: 0.9;
 }
 .palette-box input {
-  width: 100%;
-  padding: 14px 16px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 17px 0;
   border: 0;
-  border-bottom: var(--rule) solid var(--border-soft);
   background: transparent;
   color: var(--ivory);
   font-family: var(--body);
   font-size: var(--t-small);
+  letter-spacing: 0.01em;
 }
 .palette-box input:focus { outline: 0; }
-.palette-box input:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: -2px;
-}
 .palette-box input::placeholder { color: var(--dim); }
-.palette-list { margin: 0; padding: 6px; list-style: none; max-height: 46vh; overflow-y: auto; }
-.palette-list li { padding: 0; }
-.palette-item {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 9px 12px;
-  cursor: pointer;
-  font-family: var(--body);
-  color: var(--muted);
-  border-radius: 2px;
+
+.palette-list {
+  margin: 0;
+  padding: 8px 8px 10px;
+  list-style: none;
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-3) transparent;
 }
-.palette-item:hover,
-.palette-item.is-cur { background: var(--surface-2); color: var(--ivory); }
-.palette-label { font-size: var(--t-small); }
-.palette-kind {
+.palette-list::-webkit-scrollbar { width: 8px; }
+.palette-list::-webkit-scrollbar-track { background: transparent; }
+.palette-list::-webkit-scrollbar-thumb {
+  background: var(--surface-3);
+  border-radius: 8px;
+  border: 2px solid var(--surface);
+}
+
+.palette-group {
+  padding: 14px 10px 6px 12px;
   font-family: var(--mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
+  font-size: 0.625rem;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--dim);
-  flex: 0 0 auto;
 }
-.con-fallback{
-  margin: 22px 0 0;
-  padding-left: 1.1em;
-  font-size: var(--t-small);
-  line-height: 1.7;
-  color: var(--muted);
-}
-.palette-empty{ padding: 12px 16px; font-family: var(--body); font-size: var(--t-small); color: var(--dim); }
+.palette-group:first-child { padding-top: 4px; }
 
-.palette-list button:hover { background: var(--surface-2); color: var(--ivory); }
+.palette-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 10px;
+  cursor: pointer;
+  border-radius: 2px;
+  border-left: 2px solid transparent;
+  transition: background 120ms linear, border-color 120ms linear;
+}
+.palette-item:hover,
+.palette-item.is-cur {
+  background: var(--surface-3);
+  border-left-color: var(--brass);
+}
+.palette-label {
+  font-family: var(--body);
+  font-size: var(--t-small);
+  line-height: 1.4;
+  color: var(--muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-item:hover .palette-label,
+.palette-item.is-cur .palette-label { color: var(--ivory); }
+.palette-meta {
+  flex: 0 0 auto;
+  max-width: 58%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.02em;
+  color: var(--dim);
+  text-align: right;
+}
+.palette-item:hover .palette-meta,
+.palette-item.is-cur .palette-meta { color: var(--stellar); }
+
+.palette-label mark,
+.palette-meta mark {
+  background: transparent;
+  color: var(--brass);
+  font-weight: 500;
+}
+
+.palette-empty {
+  padding: 18px 12px 20px;
+  font-family: var(--body);
+  font-size: var(--t-small);
+  color: var(--dim);
+}
+.palette-hint {
+  display: flex;
+  gap: 18px;
+  padding: 9px 18px;
+  border-top: var(--rule) solid var(--border-soft);
+  font-family: var(--mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.palette-hint b {
+  font-weight: 400;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+@media (max-width: 620px) {
+  .palette { padding: 8vh 14px 0; }
+  .palette-meta { display: none; }
+  .palette-hint { display: none; }
+  .palette-list { max-height: 64vh; }
+}
 
 html:not(.js) #loader { display: none; }
 html.js body > .shell { visibility: hidden; }
@@ -1547,7 +1638,6 @@ html.js body.is-revealed > .shell { visibility: visible; }
 .chapter--vellum :is(.meridian, .meridian *) { color: inherit; }
 
 #journey.section--tall { padding-block: clamp(28px, 4vh, 56px); }
-.chapter--vellum .skill-note { color: var(--vellum-dim); }
 .chapter--vellum .sec-title { color: var(--vellum-ink); }
 .chapter--vellum .sec-note { color: var(--vellum-dim); }
 
@@ -1577,7 +1667,7 @@ html.js body.is-revealed > .shell { visibility: visible; }
   border-bottom: var(--rule) solid var(--border-soft);
 }
 
-.limits-list li, .limits-aside p, .chart figcaption, .certs-rule, .hero-thesis{
+.limits-list li, .limits-aside p, .chart figcaption, .hero-thesis{
   max-width: 68ch;
 }
 
@@ -1685,7 +1775,7 @@ html.js body.is-revealed > .shell { visibility: visible; }
 
 section[id] { scroll-margin-top: 0; }
 
-.record, .about-record, .certs, .skill-col, .limits-list{
+.record, .about-record, .skill-col, .limits-list{
   position: relative;
   z-index: 1;
 }
@@ -1771,8 +1861,14 @@ section[id] { scroll-margin-top: 0; }
   user-select: none;
   background: none;
   border: 0;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 10%, #000 90%, transparent),
+    linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 10%, #000 90%, transparent),
+    linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent);
+  mask-composite: intersect;
 }
 
 .constellation-stage { cursor: grab; touch-action: none; }
@@ -1808,12 +1904,8 @@ section[id] { scroll-margin-top: 0; }
 .constellation.con-in .con-star { opacity: 1; }
 .con-star .con-core,
 .con-star .con-glow {
-  opacity: var(--falloff, 1);
   transition: opacity var(--dur-micro) linear, width var(--dur-micro) var(--ease-out),
               height var(--dur-micro) var(--ease-out), fill var(--dur-ui) var(--ease-out);
-}
-.con-star .con-name {
-  opacity: var(--falloff, 1);
 }
 .con-star:hover .con-core,
 .con-star:hover .con-glow,
@@ -1952,10 +2044,7 @@ section[id] { scroll-margin-top: 0; }
 .con-star--experimental .con-core { fill: var(--stellar); }
 .con-star--dev .con-core { fill: var(--brass); }
 
-/* Hierarchy by scale, not by shrinking services: a project is a bigger star.
-   Records read blue so they separate from the brass chrome around them, and the
-   size difference alone is what marks rank — the service cores stay at the
-   base diameter. */
+
 .con-star:not(.con-star--service) .con-core {
   width: 13px;
   height: 13px;
@@ -1967,10 +2056,9 @@ section[id] { scroll-margin-top: 0; }
 .con-star:not(.con-star--service).con-star--experimental .con-core,
 .con-star:not(.con-star--service).con-star--dev .con-core { fill: var(--record-blue); }
 
-/* Service cores keep the base geometry. Access is shown by stroke, not by size. */
+
 .con-star--service .con-core {
-  /* Base diameter is 8px; services sit 20% above that at 9.6px so their rings
-     read at a glance while still staying clearly below a 13px record star. */
+  
   width: 9.6px;
   height: 9.6px;
   fill: none;
@@ -1984,23 +2072,12 @@ section[id] { scroll-margin-top: 0; }
 .con-star--svc-sso .con-glow { stroke: var(--dim); opacity: 0.5; }
 .con-star--svc-internal .con-core { stroke: var(--brass-dim); stroke-dasharray: 2 2; }
 .con-star--svc-internal .con-glow { opacity: 0; }
-.con-star--service .con-name {
-  font-size: 0.58rem;
-  letter-spacing: 0.04em;
-  /* Labels are visible: with the ledger gone these names are the only place the
-     services are written down. 0.62 read at 2.97:1 on the night ground — legible
-     only if you already knew the word. 0.85 gives 4.68:1, still visibly quieter
-     than a project label at full strength. */
-  opacity: 0.85;
-  transition: opacity 160ms var(--ease-out);
-}
-/* Service stars are context, not case files: same position, half the presence. */
 
 .con-star--service:hover .con-name,
 .con-star--service:focus-visible .con-name,
 .con-star--service.is-active .con-name { opacity: 0.95; }
 
-/* Access badges reuse the status pill shape so the two systems read as one. */
+
 .star-card-host { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
 .star-card-host-name { font-size: var(--t-small); color: var(--dim); letter-spacing: 0.02em; }
 .star-card-svcnote { font-size: var(--t-small); color: var(--dim); margin: 8px 0 0; line-height: 1.55; }
@@ -2008,8 +2085,6 @@ section[id] { scroll-margin-top: 0; }
 .status--svc-public { color: var(--stellar); border-color: rgba(143, 184, 222, 0.45); }
 .status--svc-sso { color: var(--dim); border-color: rgba(140, 143, 153, 0.45); }
 .status--svc-internal { color: var(--brass-dim); border-color: rgba(122, 90, 31, 0.55); }
-
-
 
 .con-star.is-centre .con-core {
   fill: var(--brass);
@@ -2176,10 +2251,7 @@ section[id] { scroll-margin-top: 0; }
   --pq-graph-h: calc(var(--pq-track-h) - clamp(250px, 30vh, 320px) - var(--pq-copy-gap));
   margin-top: 18px;
   cursor: grab;
-  /* The track advances on horizontal drag, so it must claim horizontal
-     gestures and release vertical ones. Without this the browser reads
-     every swipe as a scroll and the panels cannot be reached by touch.
-     Arrow keys already drive goTo(); this is the touch equivalent. */
+  
   touch-action: pan-y;
 }
 .pq-track.is-dragging { cursor: grabbing; }
@@ -2201,11 +2273,7 @@ section[id] { scroll-margin-top: 0; }
   width: clamp(268px, 30vw, 372px);
   padding-left: 34px;
   margin-right: max(28px, var(--gap, 96px));
-  /* Off-centre panels dim by colour, not by opacity, so the accessible
-     ratio stays above AA. Multiplied opacity was the problem: at 0.28 the
-     vellum-soft ink fell to 1.61:1 against the vellum ground and the
-     panel read as blank. 0.76 is the floor (4.57:1); the resting value
-     sits above it. */
+  
   opacity: 0.76;
   transition: opacity var(--dur-ui) var(--ease-out);
   position: relative;
@@ -4325,13 +4393,6 @@ html.js.skip-intro .hero-grid > .hero-col {
   .orbit-camera { transition: none; }
 }
 
-
-/* ── Constellation connections ───────────────────────────────────────────────
-   One SVG under the stars. Coordinates are written in world space by layoutStars
-   so the lines pan with the field instead of being recomputed per frame. */
-/* The stage-sized box is set on the element from JS (an absolutely-positioned
-   SVG resolves percentage sizing to 0x0). Here it only needs to sit at the
-   stage origin and accept coordinates as drawn. */
 .con-lines {
   position: absolute;
   left: 0;
@@ -4340,8 +4401,7 @@ html.js.skip-intro .hero-grid > .hero-col {
   pointer-events: none;
   z-index: 0;
 }
-/* Stroke is set per-line to a gradient reference, so it is deliberately not
-   declared here — a CSS stroke would beat the presentation attribute. */
+
 .con-link {
   stroke-width: 1.2;
   stroke-dasharray: 4 7;
@@ -4350,10 +4410,7 @@ html.js.skip-intro .hero-grid > .hero-col {
   stroke-linecap: round;
 }
 
-/* The label belongs to its star, not to the viewport. It used to be nudged back
-   inside the stage edge (--lab-shift), which made a name detach from its star and
-   stick to the container wall while the star kept panning. Labels now hang
-   directly beneath the core and simply leave the frame with it. */
+
 .con-star:not(.con-star--service) .con-name {
   top: 100%;
   left: 50%;

@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import { epochLabel, decimalYear } from '../lib/epoch';
 import MeridianNav from '../components/MeridianNav.astro';
+import { paletteData } from '../lib/palette';
 
 
 const epochs = [
@@ -11,8 +12,6 @@ const epochs = [
   { numeral: 'IV',  name: 'Limits',    href: '#limits'    },
   { numeral: 'V',   name: 'Contact',   href: '#contact'   },
 ];
-
-const paletteSections = [{"kind":"section","label":"Catalogue","href":"#catalogue"},{"kind":"section","label":"Journey","href":"#journey"},{"kind":"section","label":"Arsenal","href":"#arsenal"},{"kind":"section","label":"Limits","href":"#limits"},{"kind":"section","label":"Contact","href":"#contact"}];
 
 const profileEntry = (await getCollection('profile')).find((p) => p.data.id === 'identity');
 if (!profileEntry) throw new Error('profile collection is missing the `identity` record');
@@ -121,11 +120,7 @@ const roleOf = (e) => {
   return metaFor(e).pruned ? 'pruned thread' : 'running thread';
 };
 
-/* Horizontal spacing is proportional to elapsed time, not to panel count.
-   Each panel gets --w = its own span in years, and --gap = the years since the
-   previous panel; CSS turns those into widths. Without this every event sat on
-   an even grid and the timeline implied a uniform cadence that the dates do
-   not have. */
+
 const yearOf = (e) => {
   const v = decimalYear(String(e.data.startDate));
   return v === null ? 0 : v;
@@ -141,7 +136,7 @@ const timeMetrics = (() => {
   timeline.forEach((e, i) => {
     const y = starts[i];
     const gapYears = prev === null ? 0 : Math.max(0, y - prev);
-    /* Only the gap encodes elapsed time; the card keeps a constant width. */
+    
     out[recordKey(e)] = {
       gap: Math.max(28, Math.round(gapYears * perYear * 0.55)),
     };
@@ -173,24 +168,11 @@ const person = {
 const recordList = (await getCollection('records', ({ data }) => data.order))
   .sort((a, b) => a.data.order - b.data.order);
 const recordHref = (r) => `/projects/${r.id.replace(/^\d+-/, '')}/`;
-const paletteData = paletteSections.concat(recordList.map((r) => ({
-  kind: 'record',
-  label: r.data.name,
-  href: recordHref(r),
-})));
 
+const paletteEntries = await paletteData({ home: true });
 const serviceList = (await getCollection('services', ({ data }) => data.order))
   .sort((a, b) => a.data.order - b.data.order);
 
-// Services occupy their own ring inside the constellation, because they are not
-// case files: no thesis, no challenge, no evidence. Placing them on a second
-// ring keeps the six project stars where NODE_POS puts them while making the
-// shape of the thing being run visible in the same view.
-// Services are scattered rather than ringed. A ring looks tidy but reads as one
-// object, and the pan gesture has nothing to discover. These offsets are
-// deliberately uneven and pushed well past the stage width, so reaching each
-// service means moving the field. The order is stable, so a star does not jump
-// between builds.
 const SVC_OFFSETS = [
   { x:  -880, y:  -340 },  // Anti-Entropy
   { x:   760, y:  -620 },  // Music
@@ -209,10 +191,6 @@ const serviceAt = (i) => {
 };
 const ACCESS_LABEL = { public: 'Public', sso: 'Sign-in', internal: 'Internal' };
 
-// The stage is a pannable field, not a viewport that must contain everything.
-// Positions are therefore set for a world far larger than the visible stage:
-// the interesting part of the map only appears once you drag. Keeping the old
-// tight cluster would leave the pan gesture with nothing to reveal.
 const WORLD_SCALE = 2.35;
 const NODE_POS = {
   'PayRo':           { cx: 232, cy:  78, centre: false },
@@ -231,9 +209,7 @@ const WORLD = {
 const nodeAt = (name) => {
   const n = NODE_POS[name];
   return {
-    // Halfway between "old tight cluster" (no drag needed) and "scaled to fill"
-    // (unreadable at 1x). At 1.55 the six projects span roughly 980 x 815, so
-    // the centre star is in view and the outer four require a short drag.
+
     x: (n.cx - 500) * 1.55,
     y: (n.cy - 322) * 1.55,
     centre: n.centre,
@@ -454,6 +430,6 @@ const structuredData = {
               <p class="orbit-hint">drag to spin · ← → keys · scroll sideways</p>
             </div>
           </div></div></section><section class="section" id="limits" aria-labelledby="limits-title"><div class="wrap"><div class="sec-head"><h2 class="sec-title" id="limits-title">What is not finished.</h2><p class="sec-note">stated, not discovered later</p></div><div class="limits-grid"><ol class="limits-list">{limitsEntry.data.items.map((it) => (<li>{it}</li>))}</ol><div class="limits-aside"><div class="aside-byline"><span class="aside-avatar"><img src="/assets/img/avatar-rex.webp" alt="" width="144" height="144" decoding="async" /></span><p class="aside-lede">Who is saying this<span class="aside-byline-name">{who.name} · {who.alias}</span></p></div><p>I came to software through hardware, and the order still shows. An ESP32 with a sensor on it teaches you quickly that a system is only as good as its weakest connection — and that being wrong is not an opinion, it is a voltage.</p><p>That is why the work I care about is the kind that has to be correct: payroll that cannot silently rewrite a paid month, a game world that has to hold twenty ticks a second, a host that carries every service I depend on.</p><p>I study at PENS — Teknik Informatika dan Komputer, a D4 applied degree built around shipped work rather than theory alone. That suits me: I would rather have a system running than a document describing one.</p><dl class="about-record"><div><dt>Name</dt><dd>{who.name}</dd></div><div><dt>Handle</dt><dd>{who.alias}</dd></div><div><dt>Study</dt><dd>{edu.institution}</dd></div><div><dt>Programme</dt><dd>{edu.programme}</dd></div><div><dt>Base</dt><dd>{who.location}</dd></div><div><dt>Server</dt><dd>online · 20.0 tps · 1.21.1</dd></div></dl></div></div></div></section><section class="section" id="contact" aria-labelledby="contact-title"><div class="wrap contact"><h2 class="contact-lede" id="contact-title">If it has to be <em>correct</em>, I would like to hear about it.</h2><p class="record-thesis">{who.availabilityNote} I answer within a day, and I will say plainly when a problem sits outside what I have actually shipped.</p><div class="contact-rows"><a class="contact-row" href={`mailto:${who.email}`}><span class="label">Email</span><b>{who.email}</b><span>the reliable one</span></a><a class="contact-row" href={who.github} target="_blank" rel="noopener noreferrer"><span class="label">GitHub</span><b>{who.github.replace(/^https?:\/\//, "")}</b><span>public repositories</span></a><div class="contact-row"><span class="label">Base</span><b>{who.location}</b><span>UTC+07:00</span></div></div></div><figure class="contact-portrait"><img src="/assets/img/renza-solo-03-hands-pockets.webp" alt={`Portrait of ${who.name}`} width="806" height="1800" decoding="async" /></figure></section><footer class="wrap foot"><b>{who.system}</b><span>{who.name}</span><a href="about/">About</a><span>{who.location}</span><span>Astro · self-hosted · Caddy</span><span>Plates: public-domain astronomical instruments</span></footer></main>
-</div><div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Jump to"><div class="palette-box"><input id="palette-input" type="text" placeholder="Jump to a section or record…" autocomplete="off" spellcheck="false" aria-label="Search sections and records" role="combobox" aria-controls="palette-list" aria-expanded="false" aria-autocomplete="list"><ul class="palette-list" id="palette-list" role="listbox" aria-label="Results"></ul></div></div><script type="application/json" id="palette-data" set:html={JSON.stringify(paletteData)}></script><canvas class="warp" id="warp" aria-hidden="true"></canvas><script src="/assets/js/cursorComet.js?v=20261308a" defer></script><script src="/assets/js/starryNight.js?v=20261308a" defer></script><script src="/assets/js/chronometer.js?v=20261308a" defer></script><script src="/assets/js/hoverIntent.js?v=20261308a" defer></script><script src="/assets/js/cronous.js?v=20261308a" defer></script><script src="/assets/js/portrait-plate.js?v=20261308a" defer></script><script src="/assets/js/pageNav.js?v=20261308a" defer></script><script src="/assets/js/pageWarp.js?v=20261308a" defer></script>
+</div><canvas class="warp" id="warp" aria-hidden="true"></canvas><div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Jump to"><div class="palette-box"><div class="palette-field"><svg class="palette-caret" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.75" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input id="palette-input" type="text" placeholder="Jump to a section, record or service…" autocomplete="off" spellcheck="false" aria-label="Search sections, records and services" role="combobox" aria-controls="palette-list" aria-expanded="false" aria-autocomplete="list"></div><ul class="palette-list" id="palette-list" role="listbox" aria-label="Results"></ul><div class="palette-hint" aria-hidden="true"><span><b>↑↓</b> move</span><span><b>↵</b> open</span><span><b>esc</b> close</span></div></div></div><script type="application/json" id="palette-data" set:html={JSON.stringify(paletteEntries)}></script><script src="/assets/js/palette.js?v=20261308a" defer></script><script src="/assets/js/cursorComet.js?v=20261308a" defer></script><script src="/assets/js/starryNight.js?v=20261308a" defer></script><script src="/assets/js/chronometer.js?v=20261308a" defer></script><script src="/assets/js/hoverIntent.js?v=20261308a" defer></script><script src="/assets/js/cronous.js?v=20261308a" defer></script><script src="/assets/js/portrait-plate.js?v=20261308a" defer></script><script src="/assets/js/pageNav.js?v=20261308a" defer></script><script src="/assets/js/pageWarp.js?v=20261308a" defer></script>
 </body>
 </html>

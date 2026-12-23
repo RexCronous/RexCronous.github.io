@@ -18,33 +18,23 @@ const { epochs, who, variant = 'home', active = '', shown = false, reveal } = As
 
 const n = epochs.length;
 
-/* Figma "Radial Nav" (24:61) geometry. The circle is 800px across with its
-   centre 40px from the frame's left edge, so only the right 440px is on
-   canvas and the arc deliberately runs off the left side. Stations ride a
-   144 degree fan (-72..+72), matching the five "Section Name" rotations in
-   the hidden Hover group (-72, -36, 0, +36, +72). */
+
 const VB_W = 440;
 const VB_H = 800;
 const CX = 40;
 const CY = 400;
 const R_RING = 400;
-/* Stations ride the measurement ring ITSELF, so each rhombus is centred on
-   the graduated circle rather than floating inside it. */
+
 const R_ST = R_RING;
-/* Stations sit on EXACT 45 degree positions, so the first and last land on
-   the vertical axis through the hub: -90, -45, 0, +45, +90. */
+
 const SPREAD = 90;
-/* The hover band sits INSIDE the measurement ring: a thick arc hugging the
-   graduated circle from within, so the highlight is contained by the dial's
-   own measurement line instead of spilling past it. */
+
 const R_BAND_IN = R_RING - 46;
 const R_BAND_OUT = R_RING - 3;
 
 const instrumentAngle = (i: number) => (n === 1 ? 0 : -SPREAD + i * ((SPREAD * 2) / (n - 1)));
 
-/* Tangential rotation keeps each station pill readable as it rides the arc;
-   the numeral then supplies only the delta that lands it at deg + 90, the
-   centre-facing angle used by the reference dial. */
+
 const tangent = (deg: number) => {
   let r = deg + 90;
   while (r > 90) r -= 180;
@@ -54,9 +44,7 @@ const tangent = (deg: number) => {
 
 const stations = epochs.map((_, i) => instrumentAngle(i));
 
-/* Wedges stay square with their numerals: 45 degrees each, centred on the
-   station. The two end wedges overrun the visible half-circle by 22.5
-   degrees, which falls off-canvas behind the hub. */
+
 const STEP = n > 1 ? (SPREAD * 2) / (n - 1) : 0;
 const edges = [
   ...stations.map((d) => d - STEP / 2),
@@ -68,8 +56,7 @@ const pt = (deg: number, r: number) => {
   return [CX + r * Math.cos(a), CY + r * Math.sin(a)];
 };
 
-/* Outer annulus segment: two radii and two arcs, so the highlight reads as a
-   ring band outside the dial instead of a pie slice cut into it. */
+
 const wedgePath = (a0: number, a1: number) => {
   const [x0, y0] = pt(a0, R_BAND_IN);
   const [x1, y1] = pt(a1, R_BAND_IN);

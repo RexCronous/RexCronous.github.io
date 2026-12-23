@@ -86,12 +86,6 @@ const records = defineCollection({
         .default([]),
       linkNote: z.string().nullable().default(null),
 
-      // Services used to live in their own collection with their own star ring.
-      // They are folded in here instead: each record now carries the thing it
-      // runs, so one star can open a project and the entry for it at once. The
-      // fields stay nullable because a project need not expose a hostname, and
-      // `access` is the load-bearing fact a reader would otherwise only learn
-      // by trying the URL.
       host: z.string().nullable().default(null),
       access: z.enum(['public', 'sso', 'internal']).nullable().default(null),
       licence: z.string().nullable().default(null),
@@ -179,8 +173,8 @@ const profile = defineCollection({
       github: z.string().url(),
       available: z.boolean(),
       availabilityNote: z.string(),
-      // A date makes the availability claim falsifiable: "available for work"
-      // has a shelf life, "as of 2026-12" is a fact a reader can judge.
+
+
       availableSince: z.string().regex(/^\d{4}-\d{2}$/),
     }),
     education: z.object({
@@ -264,11 +258,6 @@ const certificates = defineCollection({
     }),
 });
 
-// Services are not projects. A project has a thesis, a challenge and decisions;
-// a service has a hostname, a port and an access policy. Forcing them into the
-// `records` schema would mean inventing a narrative for every container, so this
-// is deliberately a thinner shape. `access` is the load-bearing field: it is the
-// one fact a visitor could otherwise only learn by trying the URL.
 const services = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/services' }),
   schema: z.object({
@@ -279,8 +268,8 @@ const services = defineCollection({
     access: z.enum(['public', 'sso', 'internal']),
     licence: z.string().min(2),
     note: z.string().nullable().default(null),
-    // A bot has no host to open: the only addressable thing is its install URL.
-    // Kept separate from `host` so "no public host" stays truthful.
+
+
     invite: z.string().url().nullable().default(null),
   }),
 });
